@@ -388,8 +388,6 @@ class BattleScreen(
             centered(letterLabels[engine.tiles[index] - 'A'], drawX, drawY, 1.0f - 0.12f * eased, ink)
         }
 
-        centered("CLEAR", 130f, 101f, 0.9f, parchmentBright)
-        centered("ATTACK", 345f, 101f, 1.05f, if (engine.canSubmitWord) parchmentBright else muted)
         centered(statusLine(), 240f, 48f, 0.62f, statusColor)
 
         if (overlay == Overlay.VICTORY) {
