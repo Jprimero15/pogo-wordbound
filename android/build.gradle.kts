@@ -31,8 +31,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     sourceSets.getByName("main").apply {
-        jniLibs.srcDir(layout.buildDirectory.dir("generated/jniLibs"))
-        assets.srcDirs("../assets")
+        jniLibs.srcDir("$buildDir/generated/jniLibs")
+        assets.srcDir("../assets")
     }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
