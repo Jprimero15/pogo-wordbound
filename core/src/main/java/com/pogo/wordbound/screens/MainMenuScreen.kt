@@ -47,6 +47,7 @@ class MainMenuScreen(
     private val haloSoftColor = Color(0.73f, 0.82f, 0.42f, 0.06f)
     private val shadowColor = Color(0.015f, 0.035f, 0.03f, 0.45f)
     private val scarfColor = Color(0.70f, 0.20f, 0.16f, 1f)
+    private val scarfShadow = Color(0.43f, 0.12f, 0.11f, 1f)
     private val gold = Color(0.91f, 0.64f, 0.23f, 1f)
     private val goldBright = Color(1f, 0.82f, 0.43f, 1f)
     private val disabled = Color(0.35f, 0.37f, 0.30f, 1f)
@@ -135,6 +136,11 @@ class MainMenuScreen(
         shapes.ellipse(cx - 91f, cy - 73f + bob, 20f, 52f)
         shapes.ellipse(cx - 56f, cy - 74f + bob, 18f, 48f)
         shapes.color = furDark
+        shapes.ellipse(cx - 84f, cy - 70f + bob, 6f, 38f)
+        shapes.ellipse(cx - 48f, cy - 69f + bob, 6f, 35f)
+        shapes.color = furLight
+        shapes.ellipse(cx - 84f, cy - 71f + bob, 3f, 25f)
+        shapes.color = furDark
         shapes.ellipse(cx + 51f, cy - 77f + bob, 67f, 58f)
         shapes.color = fur
         shapes.ellipse(cx + 58f, cy - 71f + bob, 54f, 46f)
@@ -167,6 +173,9 @@ class MainMenuScreen(
         shapes.color = furLight
         shapes.triangle(cx - 80f, cy + 58f + bob, cx - 73f, cy + 119f + bob, cx - 39f, cy + 72f + bob)
         shapes.triangle(cx + 39f, cy + 72f + bob, cx + 73f, cy + 119f + bob, cx + 80f, cy + 58f + bob)
+        shapes.color = furDark
+        shapes.triangle(cx - 70f, cy + 78f + bob, cx - 73f, cy + 111f + bob, cx - 50f, cy + 83f + bob)
+        shapes.triangle(cx + 50f, cy + 83f + bob, cx + 73f, cy + 111f + bob, cx + 70f, cy + 78f + bob)
         shapes.color = fur
         shapes.circle(cx, cy + 28f + bob, 91f)
         shapes.color = cream
@@ -180,6 +189,14 @@ class MainMenuScreen(
         shapes.color = ink
         shapes.circle(cx - 28f, cy + 31f + bob, 4.5f)
         shapes.circle(cx + 34f, cy + 31f + bob, 4.5f)
+        shapes.color = eyeWhite
+        shapes.circle(cx - 30f, cy + 35f + bob, 2.5f)
+        shapes.circle(cx + 32f, cy + 35f + bob, 2.5f)
+        shapes.color = furDark
+        shapes.circle(cx - 47f, cy - 8f + bob, 2f)
+        shapes.circle(cx - 39f, cy - 3f + bob, 2f)
+        shapes.circle(cx + 39f, cy - 3f + bob, 2f)
+        shapes.circle(cx + 47f, cy - 8f + bob, 2f)
         shapes.circle(cx, cy - 4f + bob, 11f)
         shapes.color = furDark
         shapes.ellipse(cx - 20f, cy - 21f + bob, 40f, 5f)
@@ -187,6 +204,8 @@ class MainMenuScreen(
         // Flowing scarf, buckle and satchel details.
         shapes.color = goldBright
         shapes.circle(cx + 1f, cy - 54f + bob, 8f)
+        shapes.color = scarfShadow
+        shapes.triangle(cx - 44f, cy - 31f + bob, cx + 41f, cy - 31f + bob, cx + 16f, cy - 72f + bob)
         shapes.color = scarfColor
         shapes.triangle(cx - 40f, cy - 34f + bob, cx + 39f, cy - 34f + bob, cx + 13f, cy - 68f + bob)
         shapes.triangle(cx - 45f, cy - 29f + bob, cx - 99f, cy - 2f + bob, cx - 49f, cy - 48f + bob)

@@ -3,6 +3,11 @@ package com.pogo.wordbound.screens
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputProcessor
+import com.badlogic.gdx.InputMultiplexer
+import com.badlogic.gdx.scenes.scene2d.InputEvent
+import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
@@ -12,7 +17,9 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.FitViewport
+import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.game.WordResult
@@ -38,7 +45,15 @@ class BattleScreen(
     private val shapes = ShapeRenderer()
     private val font = BitmapFont()
     private val layout = GlyphLayout()
-    private val touchPoint = Vector2()
+    private val uiTheme = GameUiTheme()
+    private val uiStage = Stage(viewport)
+    private val inputMultiplexer = InputMultiplexer(uiStage, this)
+    private val tileButtons = ArrayList<TextButton>(BattleEngine.TILE_COUNT)
+    private lateinit var clearButton: TextButton
+    private lateinit var attackButton: TextButton
+    private lateinit var victoryContinueButton: TextButton
+    private lateinit var defeatNewAdventureButton: TextButton
+    private lateinit var defeatMenuButton: TextButton
 
     private val forest = Color(0.055f, 0.12f, 0.105f, 1f)
     private val forestDeep = Color(0.025f, 0.07f, 0.065f, 1f)
@@ -56,7 +71,8 @@ class BattleScreen(
     private val clearButton = Color(0.40f, 0.31f, 0.20f, 1f)
     private val disabledAttack = Color(0.40f, 0.38f, 0.29f, 1f)
     private val readyAttack = Color(0.58f, 0.36f, 0.13f, 1f)
-    private val attackShine = Color(0.75f, 1f, 0.76f, 0.7f)
+    private val scarfTeal = Color(0.12f, 0.51f, 0.60f, 1f)
+    private val scarfShadow = Color(0.07f, 0.31f, 0.39f, 1f)
     private val gold = Color(0.91f, 0.65f, 0.24f, 1f)
     private val goldLight = Color(1f, 0.82f, 0.42f, 1f)
     private val green = Color(0.18f, 0.68f, 0.35f, 1f)
@@ -96,10 +112,11 @@ class BattleScreen(
 
     init {
         font.data.setScale(1f)
+        buildScene2dUi()
     }
 
     override fun show() {
-        Gdx.input.inputProcessor = this
+        Gdx.input.inputProcessor = inputMultiplexer
     }
 
     override fun render(delta: Float) {
@@ -120,6 +137,9 @@ class BattleScreen(
 
         drawScene()
         drawText()
+        uiStage.act(frame)
+        syncScene2dUi()
+        uiStage.draw()
     }
 
     private fun drawScene() {
@@ -157,7 +177,6 @@ class BattleScreen(
         drawCombatants(shake)
         drawHealthBars()
         drawWordBoard()
-        drawActionButtons()
 
         if (overlay != Overlay.NONE) {
             roundedRect(30f, 315f, 420f, 224f, 22f, panelEdge)
@@ -213,6 +232,12 @@ class BattleScreen(
         shapes.color = cream
         shapes.ellipse(cx - 54f, cy - 55f, 13f, 34f)
         shapes.ellipse(cx - 28f, cy - 56f, 12f, 32f)
+        // Distinct pale rings make Pogo's red-panda tail readable at battle scale.
+        shapes.color = furDark
+        shapes.ellipse(cx - 58f, cy - 48f, 8f, 29f)
+        shapes.ellipse(cx - 39f, cy - 50f, 7f, 26f)
+        shapes.color = furLight
+        shapes.ellipse(cx - 58f, cy - 49f, 4f, 20f)
 
         // Boots, tunic and belt.
         shapes.color = furDark
@@ -237,6 +262,9 @@ class BattleScreen(
         shapes.color = furLight
         shapes.triangle(cx - 30f, cy + 36f, cx - 27f, cy + 67f, cx - 9f, cy + 41f)
         shapes.triangle(cx + 24f, cy + 42f, cx + 39f, cy + 65f, cx + 40f, cy + 35f)
+        shapes.color = furDark
+        shapes.triangle(cx - 26f, cy + 42f, cx - 25f, cy + 62f, cx - 14f, cy + 44f)
+        shapes.triangle(cx + 27f, cy + 45f, cx + 35f, cy + 60f, cx + 35f, cy + 42f)
         shapes.color = fur
         shapes.circle(cx + 5f, cy + 24f, 51f)
         shapes.color = cream
@@ -255,8 +283,11 @@ class BattleScreen(
         shapes.rect(cx + 6f, cy - 10f, 15f, 2f)
 
         // Teal-blue scarf and brass clasp make Pogo's silhouette recognizable.
-        shapes.color = red
+        shapes.color = scarfShadow
+        shapes.triangle(cx - 23f, cy - 22f, cx + 29f, cy - 18f, cx + 7f, cy - 43f)
+        shapes.color = scarfTeal
         shapes.triangle(cx - 19f, cy - 23f, cx + 27f, cy - 19f, cx + 4f, cy - 39f)
+        shapes.triangle(cx - 18f, cy - 24f, cx - 45f, cy - 45f, cx - 12f, cy - 40f)
         shapes.color = goldLight
         shapes.circle(cx + 10f, cy - 25f, 4f)
         shapes.color = furLight
@@ -270,6 +301,40 @@ class BattleScreen(
         shapes.triangle(cx + 12f, cy + 31f, cx + 41f, cy + 79f, cx + 53f, cy + 20f)
         shapes.color = bodyColor
         shapes.circle(cx, cy + 5f, 51f)
+
+        // Every chapter foe gets a distinct silhouette accent, not just a new label.
+        when ((engine.wave - 1) % 4) {
+            0 -> {
+                shapes.color = enemyLight
+                shapes.triangle(cx - 35f, cy + 39f, cx - 51f, cy + 83f, cx - 8f, cy + 54f)
+                shapes.triangle(cx + 8f, cy + 54f, cx + 51f, cy + 83f, cx + 35f, cy + 39f)
+                shapes.color = enemyGold
+                shapes.circle(cx, cy + 61f, 8f)
+            }
+            1 -> {
+                shapes.color = enemyDark
+                shapes.triangle(cx - 43f, cy + 6f, cx - 61f, cy + 35f, cx - 22f, cy + 27f)
+                shapes.triangle(cx + 22f, cy + 27f, cx + 61f, cy + 35f, cx + 43f, cy + 6f)
+                shapes.color = enemyLight
+                shapes.circle(cx - 39f, cy - 15f, 9f)
+                shapes.circle(cx + 39f, cy - 15f, 9f)
+            }
+            2 -> {
+                shapes.color = enemyDark
+                shapes.triangle(cx - 31f, cy + 27f, cx - 86f, cy + 68f, cx - 57f, cy - 18f)
+                shapes.triangle(cx + 31f, cy + 27f, cx + 86f, cy + 68f, cx + 57f, cy - 18f)
+                shapes.color = enemyLight
+                shapes.triangle(cx - 35f, cy + 17f, cx - 73f, cy + 50f, cx - 54f, cy - 8f)
+                shapes.triangle(cx + 35f, cy + 17f, cx + 73f, cy + 50f, cx + 54f, cy - 8f)
+            }
+            else -> {
+                shapes.color = enemyGold
+                shapes.triangle(cx - 34f, cy + 39f, cx - 48f, cy + 89f, cx - 12f, cy + 49f)
+                shapes.triangle(cx + 12f, cy + 49f, cx + 48f, cy + 89f, cx + 34f, cy + 39f)
+                shapes.triangle(cx - 9f, cy + 48f, cx, cy + 90f, cx + 9f, cy + 48f)
+            }
+        }
+
         shapes.color = enemyLight
         shapes.circle(cx - 21f, cy - 23f, 23f)
         shapes.circle(cx + 22f, cy - 23f, 23f)
@@ -301,42 +366,7 @@ class BattleScreen(
             roundedRect(trayStart + slot * (slotWidth + slotGap), 543f, slotWidth, 23f, 5f, parchment)
         }
 
-        for (index in engine.tiles.indices) {
-            val column = index % BattleEngine.COLUMNS
-            val row = index / BattleEngine.COLUMNS
-            val x = boardX + column * (tileWidth + tileGap)
-            val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
-            val selectedOrder = engine.selectedIndices.indexOf(index)
-            val pulse = if (selectedOrder >= 0) sin(elapsed * 7f + index) * 1.5f else 0f
-
-            roundedRect(x + 1f, y - 3f, tileWidth, tileHeight, 8f, tileShadow)
-            roundedRect(x, y + pulse, tileWidth, tileHeight, 8f, if (selectedOrder >= 0) gold else parchmentBright)
-            roundedRect(x + 3f, y + 3f + pulse, tileWidth - 6f, tileHeight - 6f, 6f,
-                if (selectedOrder >= 0) goldLight else tileBase)
-            if (selectedOrder >= 0) {
-                roundedRect(x + 4f, y + 4f + pulse, tileWidth - 8f, tileHeight - 8f, 6f, gold)
-                roundedRect(x + 7f, y + 7f + pulse, tileWidth - 14f, tileHeight - 14f, 5f, parchmentBright)
-            }
-        }
-    }
-
-    private fun drawActionButtons() {
-        roundedRect(35f, 76f, 190f, 62f, 13f, panelEdge)
-        roundedRect(40f, 81f, 180f, 52f, 10f, clearButton)
-
-        val attackColor = when {
-            engine.canSubmitWord -> green
-            engine.selectedWord.isNotEmpty() -> disabledAttack
-            else -> readyAttack
-        }
-        roundedRect(245f, 76f, 200f, 62f, 13f, panelEdge)
-        roundedRect(250f, 81f, 190f, 52f, 10f, attackColor)
-        if (engine.canSubmitWord) {
-            val shine = 0.5f + (sin(elapsed * 5f) + 1f) * 0.12f
-            attackShine.a = shine
-            shapes.color = attackShine
-            shapes.rect(260f, 125f, 170f, 3f)
-        }
+        // Letter tiles and action controls are Scene2D actors, drawn by uiStage.
     }
 
     private fun roundedRect(x: Float, y: Float, width: Float, height: Float, radius: Float, color: Color) {
@@ -366,17 +396,6 @@ class BattleScreen(
             centered("TAP LETTERS TO BUILD A WORD", 240f, 560f, 0.82f, ink)
         }
 
-        for (index in engine.tiles.indices) {
-            val column = index % BattleEngine.COLUMNS
-            val row = index / BattleEngine.COLUMNS
-            val x = boardX + column * (tileWidth + tileGap)
-            val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
-            val selectedOrder = engine.selectedIndices.indexOf(index)
-            if (selectedOrder < 0) {
-                centered(letterLabels[engine.tiles[index] - 'A'], x + tileWidth / 2f, y + 17f, 1.15f, ink)
-            }
-        }
-
         val selected = engine.selectedIndices
         val slotWidth = 25f
         val slotGap = 2f
@@ -397,21 +416,16 @@ class BattleScreen(
             centered(letterLabels[engine.tiles[index] - 'A'], drawX, drawY, 1.0f - 0.12f * eased, ink)
         }
 
-        centered("CLEAR", 130f, 101f, 0.9f, parchmentBright)
-        centered("ATTACK", 345f, 101f, 1.05f, if (engine.canSubmitWord) parchmentBright else muted)
         centered(statusLine(), 240f, 48f, 0.62f, statusColor)
 
         if (overlay == Overlay.VICTORY) {
             centered("VICTORY!", 240f, 478f, 1.8f, ink)
             centered(defeatedEnemyName + " has been defeated.", 240f, 445f, 0.82f, ink)
             centered("Your journey continues!", 240f, 426f, 0.76f, ink)
-            centered("CONTINUE", 240f, 372f, 0.95f, parchmentBright)
         } else if (overlay == Overlay.DEFEAT) {
             centered("ADVENTURE PAUSED", 240f, 478f, 1.4f, ink)
             centered("Pogo needs a new beginning.", 240f, 445f, 0.82f, ink)
             centered("BEST WAVE " + progress.bestWave + "  SCORE " + progress.bestScore, 240f, 426f, 0.70f, ink)
-            centered("NEW ADVENTURE", 142f, 372f, 0.72f, parchmentBright)
-            centered("MAIN MENU", 337f, 372f, 0.72f, parchmentBright)
         }
         batch.end()
         font.data.setScale(1f)
@@ -444,51 +458,130 @@ class BattleScreen(
         font.draw(batch, layout, cx - layout.width / 2f, y)
     }
 
-    private fun worldPoint(screenX: Int, screenY: Int): Vector2 =
-        viewport.unproject(touchPoint.set(screenX.toFloat(), screenY.toFloat()))
+    private fun buildScene2dUi() {
+        for (index in engine.tiles.indices) {
+            val column = index % BattleEngine.COLUMNS
+            val row = index / BattleEngine.COLUMNS
+            val x = boardX + column * (tileWidth + tileGap)
+            val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
+            val button = TextButton(engine.tiles[index].toString(), uiTheme.tileStyle)
+            button.pad(0f)
+            button.label.setAlignment(Align.center)
+            button.label.setFontScale(1.22f)
+            button.setSize(tileWidth, tileHeight)
+            button.setPosition(x, y)
+            button.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    selectTile(index)
+                }
+            })
+            tileButtons.add(button)
+            uiStage.addActor(button)
+        }
 
-    private fun handleWorldTouch(x: Float, y: Float) {
-        if (overlay == Overlay.VICTORY) {
-            if (x in 93f..387f && y in 350f..408f) {
-                overlay = Overlay.NONE
-                statusText = "FIND YOUR NEXT WORD."
-            }
-            return
+        clearButton = TextButton("CLEAR", uiTheme.clearButtonStyle).apply {
+            pad(0f)
+            label.setAlignment(Align.center)
+            label.setFontScale(1.05f)
+            setBounds(40f, 81f, 180f, 52f)
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    engine.clearSelection()
+                    tileFlights.clear()
+                    statusText = "SELECTION CLEARED."
+                    statusColor = muted
+                }
+            })
         }
-        if (overlay == Overlay.DEFEAT) {
-            if (x in 60f..225f && y in 350f..408f) onNewAdventure()
-            else if (x in 255f..420f && y in 350f..408f) onMenu()
-            return
+        attackButton = TextButton("ATTACK", uiTheme.attackIdleStyle).apply {
+            pad(0f)
+            label.setAlignment(Align.center)
+            label.setFontScale(1.12f)
+            setBounds(250f, 81f, 190f, 52f)
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    if (engine.canSubmitWord) showResult(engine.submitWord())
+                    else statusText = "ATTACK IS READY WHEN A REAL WORD IS FORMED."
+                }
+            })
+        }
+        victoryContinueButton = TextButton("CONTINUE", uiTheme.overlayButtonStyle).apply {
+            pad(0f)
+            label.setAlignment(Align.center)
+            label.setFontScale(1.05f)
+            setBounds(93f, 350f, 294f, 58f)
+            isVisible = false
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    overlay = Overlay.NONE
+                    statusText = "FIND YOUR NEXT WORD."
+                }
+            })
+        }
+        defeatNewAdventureButton = TextButton("NEW ADVENTURE", uiTheme.primaryButtonStyle).apply {
+            pad(0f)
+            label.setAlignment(Align.center)
+            label.setFontScale(0.82f)
+            setBounds(60f, 350f, 165f, 58f)
+            isVisible = false
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    onNewAdventure()
+                }
+            })
+        }
+        defeatMenuButton = TextButton("MAIN MENU", uiTheme.secondaryButtonStyle).apply {
+            pad(0f)
+            label.setAlignment(Align.center)
+            label.setFontScale(0.9f)
+            setBounds(255f, 350f, 165f, 58f)
+            isVisible = false
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    onMenu()
+                }
+            })
         }
 
-        if (x in 245f..445f && y in 76f..138f) {
-            if (engine.canSubmitWord) showResult(engine.submitWord())
-            else statusText = "ATTACK IS READY WHEN A REAL WORD IS FORMED."
-            return
+        uiStage.addActor(clearButton)
+        uiStage.addActor(attackButton)
+        uiStage.addActor(victoryContinueButton)
+        uiStage.addActor(defeatNewAdventureButton)
+        uiStage.addActor(defeatMenuButton)
+    }
+
+    private fun syncScene2dUi() {
+        val active = overlay == Overlay.NONE
+        tileButtons.forEachIndexed { index, button ->
+            val selected = engine.isSelected(index)
+            button.setText(if (selected) "" else engine.tiles[index].toString())
+            button.style = if (selected) uiTheme.selectedTileStyle else uiTheme.tileStyle
+            button.isVisible = active
+            button.isDisabled = !active
+            val pulse = if (selected) sin(elapsed * 7f + index) * 0.012f else 0f
+            button.setScale(1f + pulse)
         }
-        if (x in 35f..225f && y in 76f..138f) {
-            engine.clearSelection()
-            tileFlights.clear()
-            statusText = "SELECTION CLEARED."
+
+        clearButton.isVisible = active
+        clearButton.isDisabled = !active
+        attackButton.isVisible = active
+        attackButton.isDisabled = !active
+        attackButton.style = if (engine.canSubmitWord) uiTheme.attackReadyStyle else uiTheme.attackIdleStyle
+        val glow = if (engine.canSubmitWord) 0.94f + sin(elapsed * 5f) * 0.06f else 1f
+        attackButton.color.set(1f, glow, glow, 1f)
+
+        victoryContinueButton.isVisible = overlay == Overlay.VICTORY
+        defeatNewAdventureButton.isVisible = overlay == Overlay.DEFEAT
+        defeatMenuButton.isVisible = overlay == Overlay.DEFEAT
+    }
+
+    private fun selectTile(index: Int) {
+        if (overlay != Overlay.NONE) return
+        val wasSelected = engine.isSelected(index)
+        if (engine.selectTile(index)) {
+            if (wasSelected) tileFlights.remove(index) else tileFlights[index] = elapsed
+            statusText = "TAP ANOTHER LETTER OR REMOVE A PICKED TILE."
             statusColor = muted
-            return
-        }
-        if (x >= boardX && y >= boardY && x < boardX + boardWidth && y < boardY + boardHeight) {
-            val column = ((x - boardX) / (tileWidth + tileGap)).toInt()
-            val visualRow = ((y - boardY) / (tileHeight + tileGap)).toInt()
-            val inTileX = (x - boardX) % (tileWidth + tileGap)
-            val inTileY = (y - boardY) % (tileHeight + tileGap)
-            if (column !in 0 until BattleEngine.COLUMNS || visualRow !in 0 until BattleEngine.ROWS ||
-                inTileX > tileWidth || inTileY > tileHeight
-            ) return
-            val row = BattleEngine.ROWS - 1 - visualRow
-            val index = row * BattleEngine.COLUMNS + column
-            val wasSelected = engine.isSelected(index)
-            if (engine.selectTile(index)) {
-                if (wasSelected) tileFlights.remove(index) else tileFlights[index] = elapsed
-                statusText = "TAP ANOTHER LETTER OR REMOVE A PICKED TILE."
-                statusColor = muted
-            }
         }
     }
 
@@ -547,14 +640,12 @@ class BattleScreen(
         batch.dispose()
         shapes.dispose()
         font.dispose()
-        if (Gdx.input.inputProcessor === this) Gdx.input.inputProcessor = null
+        uiStage.dispose()
+        uiTheme.dispose()
+        if (Gdx.input.inputProcessor === inputMultiplexer) Gdx.input.inputProcessor = null
     }
 
-    override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        val p = worldPoint(screenX, screenY)
-        handleWorldTouch(p.x, p.y)
-        return true
-    }
+    override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean = false
 
     override fun keyDown(keycode: Int): Boolean {
         if (keycode == Input.Keys.BACK) {

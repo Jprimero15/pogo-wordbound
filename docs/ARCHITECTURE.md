@@ -22,4 +22,4 @@ A word is built in the exact order letters are tapped. Any board position can be
 
 ## Rendering and performance
 
-Screens own and dispose their SpriteBatch, ShapeRenderer, BitmapFont, and viewport. Colors, text layout helpers, and character/tile drawing parameters are reused. The main render loop performs no asset loading, file I/O, or dictionary construction.
+Screens own and dispose their SpriteBatch, ShapeRenderer, BitmapFont, Scene2D Stage, and viewport. The main menu and battle controls are Scene2D TextButton actors backed by a shared code-generated skin; all 35 letter tiles are individual Scene2D actors so hit testing, pressed states, and selected states are managed by the UI framework. Character staging and environmental effects remain in the lightweight ShapeRenderer layer, while the selected-letter flight animation is drawn over the board. The main render loop performs no file I/O or dictionary construction.
