@@ -6,13 +6,13 @@ import org.junit.Test
 
 class GameConfigTest {
     @Test
-    fun `virtual world uses a 16 by 9 aspect ratio`() {
-        assertEquals(16f / 9f, GameConfig.aspectRatio, 0.0001f)
+    fun `virtual world uses a portrait aspect ratio`() {
+        assertEquals(480f / 854f, GameConfig.aspectRatio, 0.0001f)
     }
 
     @Test
-    fun `virtual world dimensions are landscape`() {
-        assertTrue(GameConfig.WORLD_WIDTH > GameConfig.WORLD_HEIGHT)
+    fun `virtual world dimensions are portrait`() {
+        assertTrue(GameConfig.WORLD_HEIGHT > GameConfig.WORLD_WIDTH)
     }
 
     @Test
