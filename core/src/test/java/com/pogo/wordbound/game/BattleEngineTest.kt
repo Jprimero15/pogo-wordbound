@@ -104,8 +104,11 @@ class BattleEngineTest {
     }
 
     @Test
-    fun longerWordsScoreMoreThanShortWords() {
-        assertTrue(WordScoring.score("WORD") > WordScoring.score("CAT"))
+    fun everyLetterHasEqualValueAndOnlyWordLengthChangesDamage() {
+        assertEquals(24, WordScoring.score("CAT"))
+        assertEquals(24, WordScoring.score("XYZ"))
+        assertEquals(32, WordScoring.score("WORD"))
+        assertEquals(40, WordScoring.score("STORY"))
         assertTrue(WordScoring.score("STORY") > WordScoring.score("WORD"))
     }
 
