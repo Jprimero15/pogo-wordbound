@@ -45,6 +45,22 @@ class BattleScreen(
     private val darkInk = Color(0.13f, 0.16f, 0.19f, 1f)
     private val selectedTile = Color(0.96f, 0.78f, 0.42f, 1f)
     private val statusColor = Color(0.70f, 0.86f, 0.83f, 1f)
+    private val starBright = Color(0.23f, 0.40f, 0.43f, 0.26f)
+    private val starDim = Color(0.28f, 0.35f, 0.43f, 0.15f)
+    private val overlayPanel = Color(0.018f, 0.027f, 0.055f, 0.96f)
+    private val barBackground = Color(0.12f, 0.16f, 0.20f, 1f)
+    private val pogoTail = Color(0.66f, 0.28f, 0.17f, 1f)
+    private val pogoFur = Color(0.92f, 0.51f, 0.26f, 1f)
+    private val pogoMuzzle = Color(0.91f, 0.82f, 0.70f, 1f)
+    private val pogoMask = Color(0.22f, 0.16f, 0.17f, 1f)
+    private val pogoEyes = Color(0.98f, 0.91f, 0.78f, 1f)
+    private val pogoNose = Color(0.19f, 0.14f, 0.16f, 1f)
+    private val enemySkin = Color(0.24f, 0.45f, 0.34f, 1f)
+    private val enemyLight = Color(0.36f, 0.59f, 0.42f, 1f)
+    private val enemyDark = Color(0.13f, 0.20f, 0.17f, 1f)
+    private val enemyTeeth = Color(0.96f, 0.78f, 0.48f, 1f)
+    private val enemyMouth = Color(0.10f, 0.15f, 0.14f, 1f)
+    private val letterLabels = Array(26) { ('A' + it).toString() }
 
     private var statusText = "FIND A WORD. STRIKE THE CREATURE."
     private val boardX = 66f
@@ -84,8 +100,7 @@ class BattleScreen(
         for (i in 0 until 48) {
             val x = ((i * 97) % 1260 + 10).toFloat()
             val y = ((i * 173) % 700 + 10).toFloat()
-            shapes.color = if (i % 4 == 0) Color(0.23f, 0.40f, 0.43f, 0.26f)
-            else Color(0.28f, 0.35f, 0.43f, 0.15f)
+            shapes.color = if (i % 4 == 0) starBright else starDim
             shapes.circle(x, y, if (i % 5 == 0) 2.2f else 1.2f)
         }
 
@@ -106,7 +121,7 @@ class BattleScreen(
         drawEnemy(1030f, 440f)
 
         if (engine.isGameOver) {
-            roundedRect(210f, 190f, 860f, 330f, 28f, Color(0.018f, 0.027f, 0.055f, 0.96f))
+            roundedRect(210f, 190f, 860f, 330f, 28f, overlayPanel)
             roundedRect(496f, 230f, 288f, 66f, 18f, gold)
         }
         shapes.end()
@@ -152,53 +167,53 @@ class BattleScreen(
         val playerRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth
         val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth
 
-        roundedRect(876f, 155f, 330f, 18f, 8f, Color(0.12f, 0.16f, 0.20f, 1f))
+        roundedRect(876f, 155f, 330f, 18f, 8f, barBackground)
         roundedRect(876f, 155f, 330f * playerRatio, 18f, 8f, green)
 
-        roundedRect(710f, 375f, 500f, 18f, 8f, Color(0.12f, 0.16f, 0.20f, 1f))
+        roundedRect(710f, 375f, 500f, 18f, 8f, barBackground)
         roundedRect(710f, 375f, 500f * enemyRatio, 18f, 8f, red)
     }
 
     private fun drawPogo(cx: Float, cy: Float) {
-        shapes.color = Color(0.66f, 0.28f, 0.17f, 1f)
+        shapes.color = pogoTail
         shapes.circle(cx - 22f, cy - 14f, 23f)
         shapes.circle(cx + 8f, cy - 18f, 31f)
         shapes.circle(cx + 45f, cy - 4f, 14f)
-        shapes.color = Color(0.92f, 0.51f, 0.26f, 1f)
+        shapes.color = pogoFur
         shapes.triangle(cx - 36f, cy + 29f, cx - 10f, cy + 68f, cx + 1f, cy + 27f)
         shapes.triangle(cx + 17f, cy + 27f, cx + 45f, cy + 67f, cx + 47f, cy + 21f)
         shapes.circle(cx + 7f, cy + 22f, 43f)
-        shapes.color = Color(0.91f, 0.82f, 0.70f, 1f)
+        shapes.color = pogoMuzzle
         shapes.circle(cx - 8f, cy + 16f, 18f)
         shapes.circle(cx + 22f, cy + 16f, 18f)
-        shapes.color = Color(0.22f, 0.16f, 0.17f, 1f)
+        shapes.color = pogoMask
         shapes.circle(cx - 9f, cy + 25f, 12f)
         shapes.circle(cx + 24f, cy + 25f, 12f)
-        shapes.color = Color(0.98f, 0.91f, 0.78f, 1f)
+        shapes.color = pogoEyes
         shapes.circle(cx - 9f, cy + 25f, 5f)
         shapes.circle(cx + 24f, cy + 25f, 5f)
         shapes.circle(cx + 7f, cy + 5f, 14f)
-        shapes.color = Color(0.19f, 0.14f, 0.16f, 1f)
+        shapes.color = pogoNose
         shapes.circle(cx + 7f, cy + 11f, 5f)
         shapes.color = gold
         shapes.circle(cx + 7f, cy - 20f, 4f)
     }
 
     private fun drawEnemy(cx: Float, cy: Float) {
-        shapes.color = Color(0.24f, 0.45f, 0.34f, 1f)
+        shapes.color = enemySkin
         shapes.triangle(cx - 62f, cy + 24f, cx - 50f, cy + 76f, cx - 24f, cy + 28f)
         shapes.triangle(cx + 22f, cy + 28f, cx + 54f, cy + 78f, cx + 66f, cy + 21f)
         shapes.circle(cx, cy, 58f)
-        shapes.color = Color(0.36f, 0.59f, 0.42f, 1f)
+        shapes.color = enemyLight
         shapes.circle(cx - 29f, cy - 24f, 20f)
         shapes.circle(cx + 29f, cy - 24f, 20f)
-        shapes.color = Color(0.13f, 0.20f, 0.17f, 1f)
+        shapes.color = enemyDark
         shapes.circle(cx - 20f, cy + 12f, 7f)
         shapes.circle(cx + 20f, cy + 12f, 7f)
-        shapes.color = Color(0.96f, 0.78f, 0.48f, 1f)
+        shapes.color = enemyTeeth
         shapes.triangle(cx - 28f, cy + 5f, cx - 20f, cy - 5f, cx - 12f, cy + 5f)
         shapes.triangle(cx + 12f, cy + 5f, cx + 20f, cy - 5f, cx + 28f, cy + 5f)
-        shapes.color = Color(0.10f, 0.15f, 0.14f, 1f)
+        shapes.color = enemyMouth
         shapes.rect(cx - 18f, cy - 22f, 36f, 5f)
     }
 
@@ -221,7 +236,7 @@ class BattleScreen(
         drawTextAt("GOLD  " + engine.gold, 1070f, 648f, 1.0f, paleGold)
 
         drawTextAt("ENCOUNTER", 714f, 558f, 0.82f, muted)
-        drawTextAt(engine.enemy.name.uppercase(), 714f, 525f, 1.5f, cream)
+        drawTextAt(engine.enemy.name, 714f, 525f, 1.5f, cream)
         drawTextAt(engine.enemy.epithet, 714f, 498f, 0.85f, muted)
         drawTextAt("HP  " + engine.enemyHealth + " / " + engine.enemyMaxHealth, 714f, 402f, 0.82f, cream)
 
@@ -236,7 +251,7 @@ class BattleScreen(
             val row = index / BattleEngine.COLUMNS
             val centerX = boardX + column * (tileSize + tileGap) + tileSize / 2f
             val centerY = boardY + (BattleEngine.ROWS - 1 - row) * (tileSize + tileGap) + tileSize / 2f + 11f
-            drawCentered(engine.tiles[index].toString(), centerX, centerY, 1.85f, darkInk)
+            drawCentered(letterLabels[engine.tiles[index] - 'A'], centerX, centerY, 1.85f, darkInk)
         }
 
         val wordDisplay = if (engine.selectedWord.isEmpty()) "CONNECT LETTERS TO BUILD A WORD"
