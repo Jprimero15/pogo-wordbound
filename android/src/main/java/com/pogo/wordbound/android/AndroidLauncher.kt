@@ -6,6 +6,9 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.pogo.wordbound.PogoWordboundGame
 
 class AndroidLauncher : AndroidApplication() {
+    lateinit var game: PogoWordboundGame
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val configuration = AndroidApplicationConfiguration().apply {
@@ -13,6 +16,7 @@ class AndroidLauncher : AndroidApplication() {
             useWakelock = false
             numSamples = 0
         }
-        initialize(PogoWordboundGame(), configuration)
+        game = PogoWordboundGame()
+        initialize(game, configuration)
     }
 }
