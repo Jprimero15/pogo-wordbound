@@ -41,6 +41,12 @@ class MainMenuScreen(
     private val parchmentBright = Color(0.99f, 0.96f, 0.85f, 1f)
     private val ink = Color(0.15f, 0.19f, 0.13f, 1f)
     private val muted = Color(0.67f, 0.73f, 0.60f, 1f)
+    private val starColor = Color(0.16f, 0.27f, 0.18f, 1f)
+    private val dimStarColor = Color(0.02f, 0.055f, 0.05f, 1f)
+    private val haloColor = Color(0.73f, 0.82f, 0.42f, 0.09f)
+    private val haloSoftColor = Color(0.73f, 0.82f, 0.42f, 0.06f)
+    private val shadowColor = Color(0.015f, 0.035f, 0.03f, 0.45f)
+    private val scarfColor = Color(0.70f, 0.20f, 0.16f, 1f)
     private val gold = Color(0.91f, 0.64f, 0.23f, 1f)
     private val goldBright = Color(1f, 0.82f, 0.43f, 1f)
     private val disabled = Color(0.35f, 0.37f, 0.30f, 1f)
@@ -64,6 +70,8 @@ class MainMenuScreen(
         elapsed += delta.coerceIn(0f, 0.05f)
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         viewport.apply()
         shapes.projectionMatrix = camera.combined
         batch.projectionMatrix = camera.combined
@@ -75,7 +83,7 @@ class MainMenuScreen(
         for (i in 0 until 78) {
             val x = ((i * 173) % 470 + 5).toFloat()
             val y = ((i * 89) % 840 + 7).toFloat()
-            shapes.color = if (i % 4 == 0) forestGlow else forestDeep
+            shapes.color = if (i % 4 == 0) starColor else dimStarColor
             shapes.circle(x, y, if (i % 6 == 0) 2.4f else 1.1f)
         }
 
@@ -84,15 +92,15 @@ class MainMenuScreen(
         roundedRect(27f, 27f, 426f, 800f, 18f, forestDeep)
 
         // A soft halo keeps the mascot visually dominant without obscuring the world.
-        shapes.color = Color(0.73f, 0.82f, 0.42f, 0.09f)
+        shapes.color = haloColor
         shapes.circle(240f, 602f, 154f)
-        shapes.color = Color(0.73f, 0.82f, 0.42f, 0.06f)
+        shapes.color = haloSoftColor
         shapes.circle(240f, 602f, 185f)
 
         drawPogo(240f, 590f + sin(elapsed * 2.1f) * 5f)
 
         // Ground shadow.
-        shapes.color = Color(0.015f, 0.035f, 0.03f, 0.45f)
+        shapes.color = shadowColor
         shapes.ellipse(150f, 475f, 180f, 25f)
 
         roundedRect(42f, 278f, 396f, 76f, 17f, panelEdge)
@@ -145,7 +153,7 @@ class MainMenuScreen(
         shapes.color = goldBright
         shapes.circle(cx, cy - 53f, 7f)
         // Small scarf and satchel details.
-        shapes.color = Color(0.70f, 0.20f, 0.16f, 1f)
+        shapes.color = scarfColor
         shapes.triangle(cx - 38f, cy - 36f, cx + 38f, cy - 36f, cx + 13f, cy - 64f)
         shapes.color = gold
         shapes.circle(cx + 65f, cy - 76f, 11f)
