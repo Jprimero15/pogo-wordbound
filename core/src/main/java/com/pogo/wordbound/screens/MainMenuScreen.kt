@@ -269,7 +269,11 @@ class MainMenuScreen(
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean = false
 
-    override fun keyDown(keycode: Int): Boolean = keycode == Input.Keys.BACK
+    override fun keyDown(keycode: Int): Boolean {
+        if (keycode != Input.Keys.BACK) return false
+        Gdx.app.exit()
+        return true
+    }
     override fun keyUp(keycode: Int): Boolean = false
     override fun keyTyped(character: Char): Boolean = false
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean = true
