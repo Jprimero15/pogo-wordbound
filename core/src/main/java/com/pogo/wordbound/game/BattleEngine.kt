@@ -51,6 +51,14 @@ class BattleEngine(
             "ooooooooonnnnnnrrrrrrrrttttttttllllll" +
             "ssssssssuuuuuuddddgggbbbccmmppffhhvvwwyykjxqz"
 
+        // Inject only words that are present in the shipped dictionary.
+        private val boardSafetyWords = listOf(
+            "THE", "AND", "ARE", "YOU", "NOT", "ONE", "TWO", "CAT", "DOG", "SUN",
+            "FOX", "PLAY", "WORD", "EAT", "TEA", "SEA", "ART", "RED", "TOP", "RUN",
+            "MAP", "PEN", "NET", "HOT", "LOW", "NEW", "OLD", "BIG", "GET", "SET",
+            "CAR", "CAN", "HAT", "BOX", "KEY", "DAY", "TRY", "USE", "WIN", "FUN"
+        )
+
         private val enemyTemplates = listOf(
             EnemyProfile("Bramble Sprite", "A mischievous woodland trickster", 54, 6, 9),
             EnemyProfile("Mossback", "An old guardian covered in living bark", 72, 7, 10),
@@ -99,9 +107,13 @@ class BattleEngine(
     var isGameOver: Boolean = false
         private set
 
+    /** A defeated enemy remains visible until the victory transition is acknowledged. */
+    var isAwaitingVictory: Boolean = false
+        private set
+
     /** Used by the Attack button to react immediately as the player taps letters. */
     val canSubmitWord: Boolean
-        get() = !isGameOver &&
+        get() = !isGameOver && !isAwaitingVictory &&
             selectedWord.length in 3..MAX_WORD_LENGTH &&
             selectedWord !in usedWords &&
             dictionary.contains(selectedWord)
@@ -126,7 +138,7 @@ class BattleEngine(
      * Tapping a selected tile again removes it without disturbing the remaining order.
      */
     fun selectTile(index: Int): Boolean {
-        if (isGameOver || index !in tiles.indices) return false
+        if (isGameOver || isAwaitingVictory || index !in tiles.indices) return false
 
         val existingPosition = chosenTiles.indexOf(index)
         if (existingPosition >= 0) {
@@ -150,6 +162,7 @@ class BattleEngine(
 
     fun submitWord(): WordResult {
         if (isGameOver) return WordResult(WordResultKind.DEFEAT)
+        if (isAwaitingVictory) return WordResult(WordResultKind.VICTORY, enemyName = enemy.name)
 
         val word = selectedWord
         if (word.length < 3) {
@@ -176,9 +189,7 @@ class BattleEngine(
             val defeatedName = enemy.name
             gold += 12 + wave * 3
             heroHealth = (heroHealth + 18).coerceAtMost(heroMaxHealth)
-            usedWords.clear()
-            spawnEnemy(wave + 1)
-            generateBoard()
+            isAwaitingVictory = true
             return WordResult(
                 kind = WordResultKind.VICTORY,
                 word = word,
@@ -211,7 +222,18 @@ class BattleEngine(
         )
     }
 
+    /** Advance only after the victory transition is acknowledged. */
+    fun continueAfterVictory(): Boolean {
+        if (!isAwaitingVictory) return false
+        isAwaitingVictory = false
+        usedWords.clear()
+        spawnEnemy(wave + 1)
+        generateBoard()
+        return true
+    }
+
     fun restart() {
+        isAwaitingVictory = false
         wave = 1
         heroHealth = heroMaxHealth
         score = 0
@@ -233,6 +255,22 @@ class BattleEngine(
     private fun generateBoard() {
         for (index in tiles.indices) {
             tiles[index] = letterBag[random.nextInt(letterBag.length)].uppercaseChar()
+        }
+
+        // Avoid dead boards by injecting one real dictionary word at random cells.
+        val availableWords = boardSafetyWords.filter { it !in usedWords && dictionary.contains(it) }
+        if (availableWords.isNotEmpty()) {
+            val guaranteedWord = availableWords[random.nextInt(availableWords.size)]
+            val positions = tiles.indices.toMutableList()
+            for (i in positions.lastIndex downTo 1) {
+                val swapIndex = random.nextInt(i + 1)
+                val value = positions[i]
+                positions[i] = positions[swapIndex]
+                positions[swapIndex] = value
+            }
+            guaranteedWord.forEachIndexed { letterIndex, letter ->
+                tiles[positions[letterIndex]] = letter
+            }
         }
         clearSelection()
     }
