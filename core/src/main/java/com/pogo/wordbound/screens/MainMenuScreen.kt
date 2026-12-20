@@ -124,39 +124,75 @@ class MainMenuScreen(
     }
 
     private fun drawPogo(cx: Float, cy: Float) {
-        // Red panda hero in a forward-facing, ready-for-adventure pose.
+        // Layered 2D mascot illustration: striped tail, soft fur silhouette,
+        // adventurer tunic, scarf, satchel, expressive face and warm highlights.
+        val bob = sin(elapsed * 2.1f) * 2.5f
         shapes.color = furDark
-        shapes.circle(cx - 55f, cy - 55f, 42f)
+        shapes.ellipse(cx - 118f, cy - 86f + bob, 105f, 78f)
         shapes.color = fur
-        shapes.circle(cx - 44f, cy - 52f, 31f)
-        shapes.color = furDark
-        shapes.circle(cx + 54f, cy - 48f, 31f)
-        shapes.color = fur
-        shapes.circle(cx + 42f, cy - 49f, 23f)
-        shapes.color = furLight
-        shapes.triangle(cx - 70f, cy + 38f, cx - 51f, cy + 120f, cx - 13f, cy + 42f)
-        shapes.triangle(cx + 12f, cy + 42f, cx + 54f, cy + 120f, cx + 72f, cy + 38f)
-        shapes.color = fur
-        shapes.circle(cx, cy + 22f, 93f)
+        shapes.ellipse(cx - 111f, cy - 80f + bob, 91f, 66f)
         shapes.color = cream
-        shapes.ellipse(cx - 58f, cy - 26f, 116f, 75f)
-        shapes.color = mask
-        shapes.ellipse(cx - 55f, cy + 9f, 48f, 39f)
-        shapes.ellipse(cx + 7f, cy + 9f, 48f, 39f)
-        shapes.color = eyeWhite
-        shapes.circle(cx - 30f, cy + 30f, 9f)
-        shapes.circle(cx + 30f, cy + 30f, 9f)
-        shapes.color = ink
-        shapes.circle(cx - 28f, cy + 30f, 4f)
-        shapes.circle(cx + 32f, cy + 30f, 4f)
-        shapes.circle(cx, cy - 4f, 12f)
-        shapes.color = goldBright
-        shapes.circle(cx, cy - 53f, 7f)
-        // Small scarf and satchel details.
-        shapes.color = scarfColor
-        shapes.triangle(cx - 38f, cy - 36f, cx + 38f, cy - 36f, cx + 13f, cy - 64f)
+        shapes.ellipse(cx - 91f, cy - 73f + bob, 20f, 52f)
+        shapes.ellipse(cx - 56f, cy - 74f + bob, 18f, 48f)
+        shapes.color = furDark
+        shapes.ellipse(cx + 51f, cy - 77f + bob, 67f, 58f)
+        shapes.color = fur
+        shapes.ellipse(cx + 58f, cy - 71f + bob, 54f, 46f)
+
+        // Boots and tunic establish a readable adventurer silhouette.
+        shapes.color = furDark
+        shapes.ellipse(cx - 69f, cy - 107f + bob, 54f, 27f)
+        shapes.ellipse(cx + 18f, cy - 107f + bob, 54f, 27f)
+        shapes.color = panelEdge
+        shapes.ellipse(cx - 65f, cy - 98f + bob, 48f, 38f)
+        shapes.ellipse(cx + 17f, cy - 98f + bob, 48f, 38f)
         shapes.color = gold
-        shapes.circle(cx + 65f, cy - 76f, 11f)
+        shapes.rect(cx - 47f, cy - 88f + bob, 7f, 17f)
+        shapes.rect(cx + 35f, cy - 88f + bob, 7f, 17f)
+
+        shapes.color = furDark
+        shapes.ellipse(cx - 77f, cy - 56f + bob, 154f, 124f)
+        shapes.color = scarfColor
+        shapes.ellipse(cx - 69f, cy - 51f + bob, 138f, 106f)
+        shapes.color = panel
+        shapes.ellipse(cx - 49f, cy - 62f + bob, 98f, 83f)
+        shapes.color = gold
+        shapes.rect(cx - 47f, cy - 62f + bob, 94f, 5f)
+        shapes.circle(cx + 37f, cy - 57f + bob, 7f)
+
+        // Head and ears.
+        shapes.color = furDark
+        shapes.triangle(cx - 91f, cy + 51f + bob, cx - 78f, cy + 137f + bob, cx - 27f, cy + 74f + bob)
+        shapes.triangle(cx + 27f, cy + 74f + bob, cx + 78f, cy + 137f + bob, cx + 91f, cy + 51f + bob)
+        shapes.color = furLight
+        shapes.triangle(cx - 80f, cy + 58f + bob, cx - 73f, cy + 119f + bob, cx - 39f, cy + 72f + bob)
+        shapes.triangle(cx + 39f, cy + 72f + bob, cx + 73f, cy + 119f + bob, cx + 80f, cy + 58f + bob)
+        shapes.color = fur
+        shapes.circle(cx, cy + 28f + bob, 91f)
+        shapes.color = cream
+        shapes.ellipse(cx - 58f, cy - 23f + bob, 116f, 72f)
+        shapes.color = mask
+        shapes.ellipse(cx - 56f, cy + 6f + bob, 49f, 43f)
+        shapes.ellipse(cx + 7f, cy + 6f + bob, 49f, 43f)
+        shapes.color = eyeWhite
+        shapes.circle(cx - 31f, cy + 31f + bob, 10f)
+        shapes.circle(cx + 31f, cy + 31f + bob, 10f)
+        shapes.color = ink
+        shapes.circle(cx - 28f, cy + 31f + bob, 4.5f)
+        shapes.circle(cx + 34f, cy + 31f + bob, 4.5f)
+        shapes.circle(cx, cy - 4f + bob, 11f)
+        shapes.color = furDark
+        shapes.ellipse(cx - 20f, cy - 21f + bob, 40f, 5f)
+
+        // Flowing scarf, buckle and satchel details.
+        shapes.color = goldBright
+        shapes.circle(cx + 1f, cy - 54f + bob, 8f)
+        shapes.color = scarfColor
+        shapes.triangle(cx - 40f, cy - 34f + bob, cx + 39f, cy - 34f + bob, cx + 13f, cy - 68f + bob)
+        shapes.triangle(cx - 45f, cy - 29f + bob, cx - 99f, cy - 2f + bob, cx - 49f, cy - 48f + bob)
+        shapes.color = gold
+        shapes.circle(cx + 66f, cy - 77f + bob, 11f)
+        shapes.rect(cx + 59f, cy - 88f + bob, 14f, 4f)
     }
 
     private fun roundedRect(x: Float, y: Float, w: Float, h: Float, r: Float, color: Color) {
