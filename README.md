@@ -1,0 +1,67 @@
+# Pogo: Wordbound
+
+An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX.
+
+> Every word has power. Every adventure tells a story.
+
+## Status
+
+**Milestone 1 — Android foundation.** This repository establishes the Android application shell, a procedural title-screen prototype, modular game architecture, and CI. Word gameplay, combat, campaign content, and final artwork are not implemented yet.
+
+## Technology baseline
+
+| Component | Version |
+|---|---|
+| Kotlin | 2.5.0 |
+| LibGDX | 1.14.2 |
+| Android Gradle Plugin | 9.5.0 |
+| Gradle | 9.6.0 |
+| JDK | 17 |
+| Compile SDK | 37 |
+| Target SDK | 36 |
+| Minimum SDK | 24 |
+
+Build scripts use Gradle Kotlin DSL and a centralized version catalog. Android uses AGP's built-in Kotlin support; the platform-independent core uses Kotlin/JVM.
+
+## Requirements and build
+
+Install JDK 17 and Android SDK Platform 37 / Build Tools 36.0.0.
+
+Once the Gradle Wrapper is committed, run:
+
+```bash
+./gradlew :core:test
+./gradlew :android:lintDebug
+./gradlew :android:assembleDebug
+```
+
+Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
+
+## Architecture
+
+- `:core`: platform-independent game rules, screens, rendering, and future word/combat/progression systems.
+- `:android`: Android launcher, lifecycle, manifest, and native packaging.
+- `assets/`: original art, audio, and data.
+- `docs/`: architecture and roadmap.
+- `.github/workflows/`: CI.
+
+## Engineering principles
+
+1. Gameplay logic must not depend on Android APIs or rendering classes.
+2. Keep word validation and combat deterministic and unit-tested.
+3. Store chapters, enemies, equipment, and balance data in versioned JSON.
+4. Offline-first: no login, ads, analytics, or network requirement.
+5. Use a 1280×720 virtual world with `FitViewport` for landscape scaling.
+6. Reuse rendering objects and avoid allocations inside the frame loop.
+7. Screens dispose resources they own; shared assets belong to a future asset service.
+8. Keep the project Android-only unless the product direction changes.
+
+## CI
+
+GitHub Actions runs core tests, Android lint, and a debug APK build on pushes and pull requests to `main`. The APK is uploaded as a workflow artifact.
+
+## Creative/IP boundary
+
+Pogo: Wordbound is an original game inspired by the broad word-puzzle RPG genre. Do not copy or redistribute Bookworm Adventures characters, names, artwork, music, story, or other protected assets.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
