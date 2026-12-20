@@ -64,11 +64,12 @@ jobs:
           test -n "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
           printf '%s\n' "$BADGING"
-          grep -q "^package: name='com.pogo.wordbound'" <<< "$BADGING"
+          grep -q "^package: name='com.pogo.wordbound.debug'" <<< "$BADGING"
           grep -q "^launchable-activity: name='com.pogo.wordbound.android.AndroidLauncher'" <<< "$BADGING"
           grep -q "sdkVersion:'24'" <<< "$BADGING"
-          unzip -l "$APK" | grep -q 'assets/data/dictionary/scowl-us-60.txt'
-          unzip -l "$APK" | grep -q 'classes.dex'
+          APK_CONTENTS="$(unzip -l "$APK")"
+          grep -q 'assets/data/dictionary/scowl-us-60.txt' <<< "$APK_CONTENTS"
+          grep -q 'classes.dex' <<< "$APK_CONTENTS"
           echo "APK smoke test passed: package, launcher activity, minimum SDK, game dex, and offline dictionary are packaged."
       - name: Upload debug APK
         if: success()
