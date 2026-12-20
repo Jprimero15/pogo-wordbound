@@ -13,6 +13,13 @@ class BattleEngineTest {
     )
 
     @Test
+    fun boardUsesFiveColumnsAndSevenRows() {
+        assertEquals(5, BattleEngine.COLUMNS)
+        assertEquals(7, BattleEngine.ROWS)
+        assertEquals(35, BattleEngine.TILE_COUNT)
+    }
+
+    @Test
     fun lettersCanBeSelectedFromAnywhereInTapOrder() {
         val engine = BattleEngine(dictionary, Random(7))
         putWord(engine, "CAT", intArrayOf(0, 17, 34))
