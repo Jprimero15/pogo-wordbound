@@ -130,6 +130,7 @@ class BattleScreen(
 
         drawScene()
         drawSpriteLayer()
+        drawOverlay()
         drawText()
     }
 
@@ -171,16 +172,6 @@ class BattleScreen(
         drawWordBoard()
         drawActionButtons()
 
-        if (overlay != Overlay.NONE) {
-            roundedRect(30f, 315f, 420f, 224f, 22f, panelEdge)
-            roundedRect(37f, 322f, 406f, 210f, 18f, parchmentBright)
-            roundedRect(54f, 338f, 372f, 178f, 14f, parchment)
-            roundedRect(93f, 350f, 294f, 58f, 14f, if (overlay == Overlay.VICTORY) green else gold)
-            if (overlay == Overlay.DEFEAT) {
-                roundedRect(60f, 350f, 165f, 58f, 12f, panelEdge)
-                roundedRect(255f, 350f, 165f, 58f, 12f, panelEdge)
-            }
-        }
         shapes.end()
     }
 
@@ -330,6 +321,19 @@ class BattleScreen(
         batch.end()
     }
 
+    private fun drawOverlay() {
+        if (overlay == Overlay.NONE) return
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        roundedRect(30f, 315f, 420f, 224f, 22f, panelEdge)
+        roundedRect(37f, 322f, 406f, 210f, 18f, parchmentBright)
+        roundedRect(54f, 338f, 372f, 178f, 14f, parchment)
+        roundedRect(93f, 350f, 294f, 58f, 14f, if (overlay == Overlay.VICTORY) green else gold)
+        if (overlay == Overlay.DEFEAT) {
+            roundedRect(60f, 350f, 165f, 58f, 12f, panelEdge)
+            roundedRect(255f, 350f, 165f, 58f, 12f, panelEdge)
+        }
+        shapes.end()
+    }
     private fun drawText() {
         batch.begin()
         drawAt("POGO: WORDBOUND", 43f, 824f, 1.05f, parchmentBright)
@@ -369,7 +373,7 @@ class BattleScreen(
             val sourceX = boardX + column * (tileWidth + tileGap) + tileWidth / 2f
             val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap) + 17f
             val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
-            val targetY = 559f
+            val targetY = 549f
             val start = tileFlights[index] ?: elapsed
             val progress = ((elapsed - start) / 0.24f).coerceIn(0f, 1f)
             val eased = 1f - (1f - progress) * (1f - progress) * (1f - progress)
@@ -431,8 +435,13 @@ class BattleScreen(
     private fun handleWorldTouch(x: Float, y: Float) {
         if (overlay == Overlay.VICTORY) {
             if (x in 93f..387f && y in 350f..408f) {
-                overlay = Overlay.NONE
-                statusText = "FIND YOUR NEXT WORD."
+                if (engine.continueAfterVictory()) {
+                    progress.saveCheckpoint(engine)
+                    overlay = Overlay.NONE
+                    heroState = HeroState.IDLE
+                    heroAnimationTime = 0f
+                    statusText = "FIND YOUR NEXT WORD."
+                }
             }
             return
         }
@@ -491,9 +500,12 @@ class BattleScreen(
             WordResultKind.ATTACK -> {
                 statusText = result.word + "  -" + result.damage + " FOE HP"
                 statusColor = green
+                heroState = HeroState.ATTACK
+                heroAnimationTime = 0f
                 attackAnimation = 0.34f
                 hitAnimation = 0.42f
                 heroHitAnimation = 0.32f
+                enemyAttackAnimation = 0.30f
                 screenShake = 0.22f
                 progress.saveCheckpoint(engine)
             }
@@ -501,15 +513,18 @@ class BattleScreen(
                 defeatedEnemyName = result.enemyName
                 statusText = result.enemyName + " DEFEATED!"
                 statusColor = green
+                heroState = HeroState.VICTORY
+                heroAnimationTime = 0f
                 attackAnimation = 0.34f
                 hitAnimation = 0.55f
                 screenShake = 0.28f
-                progress.saveCheckpoint(engine)
                 overlay = Overlay.VICTORY
             }
             WordResultKind.DEFEAT -> {
                 statusText = "POGO HAS FALLEN. BEGIN A NEW ADVENTURE."
                 statusColor = red
+                heroState = HeroState.HIT
+                heroAnimationTime = 0f
                 progress.finishRun(engine)
                 overlay = Overlay.DEFEAT
             }
@@ -517,7 +532,7 @@ class BattleScreen(
     }
 
     override fun pause() {
-        if (!engine.isGameOver) progress.saveCheckpoint(engine)
+        if (!engine.isGameOver && !engine.isAwaitingVictory) progress.saveCheckpoint(engine)
     }
 
     override fun resize(width: Int, height: Int) {
@@ -539,7 +554,11 @@ class BattleScreen(
 
     override fun keyDown(keycode: Int): Boolean {
         if (keycode == Input.Keys.BACK) {
-            progress.saveCheckpoint(engine)
+            if (overlay == Overlay.VICTORY && engine.continueAfterVictory()) {
+                overlay = Overlay.NONE
+                heroState = HeroState.IDLE
+            }
+            if (!engine.isGameOver && !engine.isAwaitingVictory) progress.saveCheckpoint(engine)
             onMenu()
             return true
         }
