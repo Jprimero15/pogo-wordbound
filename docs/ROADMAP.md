@@ -2,42 +2,41 @@
 
 ## Milestone 1 — Android foundation
 - [x] Kotlin + LibGDX Android modules.
-- [x] Android-only launcher and landscape orientation.
-- [x] 16:9 virtual viewport.
+- [x] Android-only landscape launcher and 16:9 virtual viewport.
 - [x] Gradle Kotlin DSL and centralized version catalog.
-- [x] Android native ABI packaging.
-- [x] GitHub Actions tests, lint, and debug APK workflow.
+- [x] Android native ABI packaging and CI.
 
-## Milestone 2 — Word puzzle prototype
-- [x] 7 × 5 letter tile model and board generation.
-- [x] Tap selection and drag-to-connect word construction.
-- [x] Tile cancellation and selection clearing.
-- [x] Offline SCOWL/ESDB dictionary plus Pogo vocabulary additions.
-- [x] Word scoring based on letter values and length.
-- [x] Deterministic, renderer-independent unit tests.
+## Milestone 2 — Word puzzle and battle prototype
+- [x] 7 × 5 weighted letter board.
+- [x] Tap-to-pick letters in any order; tap again to remove.
+- [x] Official offline US English SCOWL/ESDB dictionary.
+- [x] Live dictionary recognition and enabled Attack feedback.
+- [x] Word scoring, enemy counterattacks, and deterministic tests.
 
-## Milestone 3 — Battle loop
-- [x] Player and enemy battle state.
-- [x] Turn state machine.
-- [x] Damage and enemy attack calculation.
-- [x] Enemy defeat, wave advancement, gold, and healing.
-- [x] Victory/defeat resolution and restart.
+## Milestone 3 — Storybook adventure loop
+- [x] Original parchment/wood battle interface and procedural Pogo/creature silhouettes.
+- [x] Main menu with New Adventure and Continue.
+- [x] Wave-based encounters, victory transition, rewards, and healing.
+- [x] Local checkpoint persistence, including health and used words.
+- [x] Chapter naming and scaling enemy encounters.
+- [ ] Dedicated map screen with chapter nodes and boss milestones.
+- [ ] More varied original enemy illustrations and attack animations.
 
 ## Milestone 4 — RPG systems
-- [ ] Equipment and passive effects.
-- [ ] Consumables and status effects.
-- [ ] Rewards, experience, and progression.
-- [ ] Save/load schema and migrations.
+- [ ] Equipment, passive effects, and upgrade choices.
+- [ ] Consumables, status effects, and inventory.
+- [ ] Experience, level-ups, and permanent progression.
+- [ ] Versioned save schema and migration coverage.
 
 ## Milestone 5 — Adventure content
-- [ ] Original world and chapter structure.
-- [ ] Enemy roster and boss encounters.
-- [ ] Story and dialogue framework.
-- [ ] Original Pogo character art and animation.
+- [ ] Original world chapters, story scenes, and dialogue.
+- [ ] Boss encounters and unique enemy abilities.
+- [ ] Original Pogo animation and expressive character art.
+- [ ] Rewards and word discoveries tied to story progression.
 
 ## Milestone 6 — Production polish
+- [ ] Custom font and UI/audio settings.
 - [ ] Accessibility and touch-target review on real devices.
-- [ ] Audio, haptics, and settings.
-- [ ] Performance profiling on physical Android devices.
+- [ ] Audio, haptics, and animation performance profiling.
 - [ ] Release signing and AAB pipeline.
 - [ ] Store assets and release checklist.

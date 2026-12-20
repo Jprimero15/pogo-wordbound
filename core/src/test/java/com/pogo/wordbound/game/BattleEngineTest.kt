@@ -8,36 +8,48 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BattleEngineTest {
-    private val featuredWords = listOf(
-        "STORY", "MAGIC", "QUEST", "PANDA", "WORD", "PLAY",
-        "SHINE", "BRAVE", "SPARK", "GLOW", "WISDOM", "ORACLE", "FABLE"
+    private val dictionary = SetWordDictionary(
+        listOf("cat", "dog", "word", "story", "quest", "play", "sun", "fox")
     )
 
     @Test
-    fun generatedBoardAlwaysContainsAConnectedDictionaryWord() {
-        val engine = BattleEngine(SetWordDictionary(featuredWords), Random(42))
+    fun lettersCanBeSelectedFromAnywhereInTapOrder() {
+        val engine = BattleEngine(dictionary, Random(7))
+        putWord(engine, "CAT", intArrayOf(0, 17, 34))
 
-        assertTrue(engine.featuredWord in featuredWords)
-        selectFeaturedWord(engine)
-        assertEquals(engine.featuredWord, engine.selectedWord)
+        assertTrue(engine.selectTile(0))
+        assertTrue(engine.selectTile(17))
+        assertTrue(engine.selectTile(34))
+        assertEquals("CAT", engine.selectedWord)
+        assertTrue(engine.canSubmitWord)
     }
 
     @Test
-    fun nonAdjacentTilesCannotBeJoined() {
-        val engine = BattleEngine(SetWordDictionary(featuredWords), Random(7))
-        val first = engine.featuredStartIndex
-        assertTrue(engine.selectTile(first))
-        assertFalse(engine.selectTile(first + 2))
-        assertEquals(1, engine.selectedIndices.size)
+    fun tappingAnySelectedTileRemovesItAndRebuildsTheWord() {
+        val engine = BattleEngine(dictionary, Random(8))
+        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        engine.selectTile(0)
+        engine.selectTile(17)
+        engine.selectTile(34)
+
+        assertTrue(engine.selectTile(17))
+        assertEquals("CT", engine.selectedWord)
+        assertFalse(engine.canSubmitWord)
+        assertEquals(listOf(0, 34), engine.selectedIndices)
     }
 
     @Test
-    fun validWordDamagesEnemyAndTriggersEnemyTurn() {
-        val engine = BattleEngine(SetWordDictionary(featuredWords), Random(13))
-        selectFeaturedWord(engine)
+    fun validWordEnablesAttackAndDamagesEnemy() {
+        val engine = BattleEngine(dictionary, Random(13))
+        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        engine.selectTile(0)
+        assertFalse(engine.canSubmitWord)
+        engine.selectTile(17)
+        engine.selectTile(34)
+        assertTrue(engine.canSubmitWord)
+
         val oldEnemyHealth = engine.enemyHealth
         val oldHeroHealth = engine.heroHealth
-
         val result = engine.submitWord()
 
         assertEquals(WordResultKind.ATTACK, result.kind)
@@ -51,8 +63,10 @@ class BattleEngineTest {
     @Test
     fun invalidWordDoesNotGiveEnemyAFreeTurn() {
         val engine = BattleEngine(SetWordDictionary(emptyList()), Random(21))
-        val first = engine.featuredStartIndex
-        repeat(3) { offset -> engine.selectTile(first + offset) }
+        putWord(engine, "XYZ", intArrayOf(0, 17, 34))
+        engine.selectTile(0)
+        engine.selectTile(17)
+        engine.selectTile(34)
         val oldEnemyHealth = engine.enemyHealth
         val oldHeroHealth = engine.heroHealth
 
@@ -65,14 +79,30 @@ class BattleEngineTest {
     }
 
     @Test
+    fun duplicateWordCannotBeUsedTwiceInTheSameFight() {
+        val engine = BattleEngine(dictionary, Random(23))
+        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        engine.selectTile(0)
+        engine.selectTile(17)
+        engine.selectTile(34)
+        assertTrue(engine.canSubmitWord)
+        assertEquals(WordResultKind.ATTACK, engine.submitWord().kind)
+
+        putWord(engine, "CAT", intArrayOf(1, 18, 33))
+        engine.selectTile(1)
+        engine.selectTile(18)
+        engine.selectTile(33)
+        assertFalse(engine.canSubmitWord)
+        assertEquals(WordResultKind.ALREADY_USED, engine.submitWord().kind)
+    }
+
+    @Test
     fun longerWordsScoreMoreThanShortWords() {
         assertTrue(WordScoring.score("WORD") > WordScoring.score("CAT"))
         assertTrue(WordScoring.score("STORY") > WordScoring.score("WORD"))
     }
 
-    private fun selectFeaturedWord(engine: BattleEngine) {
-        engine.featuredWord.indices.forEach { offset ->
-            assertTrue(engine.selectTile(engine.featuredStartIndex + offset))
-        }
+    private fun putWord(engine: BattleEngine, word: String, indices: IntArray) {
+        word.forEachIndexed { i, character -> engine.tiles[indices[i]] = character }
     }
 }

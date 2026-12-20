@@ -6,16 +6,17 @@ An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX
 
 ## Current playable build
 
-**Milestone 2/3 — first playable battle.** The app now opens directly into a complete first-encounter loop instead of the original static title mock-up:
+**Milestone 3 — storybook adventure battle.** The game now opens to an original storybook-style main menu and a persistent adventure loop.
 
-- A 7 × 5 letter board with tap-to-select and drag-to-connect input. Consecutive tiles must touch horizontally, vertically, or diagonally; a tile cannot be reused in the same word.
-- Offline English word validation using the US size-35 SCOWL / English Speller Database list, plus a small curated Pogo vocabulary layer.
-- Word scoring combines letter values and a length bonus. Longer words hit harder.
-- Enemies take turns after valid attacks. Defeating an enemy advances the wave, awards gold, and restores some health.
-- Player health, enemy health, score, wave progression, word reuse protection, defeat, and restart are implemented.
-- Pogo and the first grove creatures are drawn from lightweight LibGDX primitives, so the first playable build needs no network or external art downloads.
+- 7 × 5 weighted English letter board, selected by tapping tiles in any order. There is no adjacency, path, or diagonal rule; tile order is the order tapped.
+- The Attack button turns green immediately when the selected letters form an unused dictionary word. Invalid and incomplete selections cannot trigger enemy turns.
+- Offline validation uses the official US English SCOWL/ESDB size-60 wordlist, pinned to release `rel-2026.02.25`. The project adds no custom or Pogo-specific dictionary words.
+- Scoring combines letter values and a word-length bonus. Successful attacks trigger enemy turns; victories advance the wave, award gold, and restore health.
+- Storybook-inspired parchment, carved-wood frames, bevelled letter tiles, character panels, health bars, and original procedural Pogo/creature art replace the first rough prototype UI.
+- Main menu includes New Adventure and Continue. Local preferences save wave, score, gold, health, enemy health, and words already used in the current fight.
+- Four original chapter names rotate as the adventure advances, with enemy health and attacks scaling over time.
 
-This is a **playable vertical slice**, not yet the full campaign. Equipment, save data, chapter progression, audio, animations, and final character/creature illustrations remain future milestones.
+This remains a gameplay milestone, not the finished campaign. Equipment, consumables, story scenes, additional original enemy art, audio, animation, and release polish remain future work.
 
 ## Technology baseline
 
@@ -30,8 +31,6 @@ This is a **playable vertical slice**, not yet the full campaign. Equipment, sav
 | Target SDK | 36 |
 | Minimum SDK | 24 |
 
-Build scripts use Gradle Kotlin DSL and a centralized version catalog.
-
 ## Build
 
 Install JDK 17 and Android SDK Platform 36 / Build Tools 36.0.0.
@@ -42,44 +41,33 @@ Install JDK 17 and Android SDK Platform 36 / Build Tools 36.0.0.
 ./gradlew :android:assembleDebug
 ```
 
-The Gradle Wrapper downloads the pinned Gradle 9.9.4 distribution and verifies its SHA-256 checksum. Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
+Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
 
 ## Architecture
 
-- `:core`: renderer-independent battle rules, word scoring, dictionary access, and LibGDX screens.
+- `:core`: word dictionary, turn-based battle rules, local progression, and LibGDX screens.
 - `:android`: Android launcher, lifecycle, manifest, and native packaging.
-- `assets/`: offline dictionary and future original art/audio.
+- `assets/data/dictionary/`: offline SCOWL/ESDB wordlist and attribution.
 - `docs/`: architecture and roadmap.
 - `.github/workflows/`: Android CI.
 
-The battle engine is deterministic when supplied a seeded random source and a dictionary implementation. Its unit tests cover board paths, adjacency, word validation, combat turns, and scoring. Rendering code does not own battle rules.
+Gameplay rules are renderer-independent and deterministically testable with a seeded random source. The screen reacts to `BattleEngine.canSubmitWord` on every render so its Attack affordance reflects the currently selected letters without a delay or extra dictionary scan when the user presses it.
 
-## Offline dictionary and attribution
+## Dictionary source and policy
 
-The bundled base list is the US size-35 English Speller Database (formerly SCOWLv2), generated from [wordlist.aspell.net](https://wordlist.aspell.net/). The file is kept in `assets/data/dictionary/scowl-us-35.txt`; a small hand-curated additions file supplies common three-letter words and Pogo-world terms. The loader normalizes case, accepts alphabetic entries only, applies a conservative length window, and excludes a starter set of profanity. The upstream notice is included at `assets/data/dictionary/SCOWL-LICENSE.txt`.
+The bundled list is generated from the official American English wordlist in the English Speller Database (formerly SCOWLv2), release `rel-2026.02.25`, at [en-wl/wordlist-diff](https://github.com/en-wl/wordlist-diff). The generated in-game data keeps lowercase alphabetic words of 3–15 characters, excluding capitalized proper names, abbreviations, punctuation forms, and entries too long for the selection limit. No hand-written additions or Pogo-specific words are included. The upstream redistribution notice is at `assets/data/dictionary/SCOWL-LICENSE.txt`.
 
-The SCOWL/ESDB list is a general spelling resource, not a game-specific official tournament dictionary. Its contents and regional variants will be reviewed and tuned as the campaign and word tiers grow.
+The source data is a general-purpose spelling dictionary rather than a bespoke game word list. The game uses its included spellings and inflections as-is within the supported character and length constraints.
 
 ## LibGDX native packaging
 
 The Android module resolves LibGDX 1.14.2 native JARs and extracts shared libraries into generated Android JNI directories before `preBuild`. The APK includes `libgdx.so` for `arm64-v8a`, `armeabi-v7a`, and `x86_64`. CI inspects the assembled APK and fails if any configured ABI is missing its LibGDX native library.
 
-## Engineering principles
+## Visual and creative direction
 
-1. Keep gameplay logic independent of Android and rendering APIs.
-2. Keep word validation, scoring, and combat deterministic and unit-tested.
-3. Package the complete playable dictionary for offline use.
-4. Avoid allocations and expensive work inside the frame-render loop.
-5. Use a 1280 × 720 virtual world with `FitViewport` for landscape scaling.
-6. Keep the project Android-only unless the product direction changes.
-7. Use original Pogo characters, story, artwork, music, and game assets.
+The interface uses familiar word-adventure conventions—letter board, character-versus-creature framing, health bars, score, and a clear attack action—while all Pogo characters, interface artwork, chapter names, and visual assets are original. Do not copy Bookworm Adventures artwork, characters, animations, story, music, or proprietary assets.
 
 ## CI
 
 GitHub Actions runs core unit tests, Android lint, and a debug APK build on pushes and pull requests to `main`. The APK is uploaded as a workflow artifact.
 
-## Creative/IP boundary
-
-Pogo: Wordbound is an original game inspired by the broad word-puzzle RPG genre. Do not copy or redistribute Bookworm Adventures characters, names, artwork, music, story, or other protected assets.
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [CONTRIBUTING.md](CONTRIBUTING.md).

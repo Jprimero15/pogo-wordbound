@@ -1,7 +1,6 @@
 package com.pogo.wordbound.game
 
 import com.pogo.wordbound.dictionary.WordDictionary
-import kotlin.math.abs
 import kotlin.random.Random
 
 enum class WordResultKind {
@@ -31,23 +30,26 @@ data class EnemyProfile(
 
 class BattleEngine(
     private val dictionary: WordDictionary,
-    private val random: Random = Random.Default
+    private val random: Random = Random.Default,
+    initialWave: Int = 1,
+    initialScore: Int = 0,
+    initialGold: Int = 0,
+    initialHeroHealth: Int = 100,
+    initialEnemyHealth: Int? = null,
+    initialWordsPlayed: Int = 0,
+    initialUsedWords: List<String> = emptyList()
 ) {
     companion object {
         const val COLUMNS = 7
         const val ROWS = 5
         const val TILE_COUNT = COLUMNS * ROWS
+        const val MAX_WORD_LENGTH = 15
 
+        // Weighted toward common English letters, with all letters represented.
         private val letterBag =
-            "eeeeeeeeeeeeaaaaaaaaaiiiiiiiiii" +
-            "ooooooooonnnnnnrrrrrrttttttllll" +
-            "ssssssuuuuddddgggbbbccmmppffhhvv" +
-            "wwyykjxqz"
-
-        private val featuredWords = listOf(
-            "STORY", "MAGIC", "QUEST", "PANDA", "WORD", "PLAY",
-            "SHINE", "BRAVE", "SPARK", "GLOW", "WISDOM", "ORACLE", "FABLE"
-        )
+            "eeeeeeeeeeeeeeaaaaaaaaaaaaiiiiiiiiii" +
+            "ooooooooonnnnnnrrrrrrrrttttttttllllll" +
+            "ssssssssuuuuuuddddgggbbbccmmppffhhvvwwyykjxqz"
 
         private val enemyTemplates = listOf(
             EnemyProfile("Bramble Sprite", "A mischievous woodland trickster", 54, 6, 9),
@@ -58,19 +60,14 @@ class BattleEngine(
     }
 
     val tiles = CharArray(TILE_COUNT)
-    private val chosenTiles = ArrayList<Int>(12)
+    private val chosenTiles = ArrayList<Int>(MAX_WORD_LENGTH)
     private val usedWords = HashSet<String>()
 
+    /** Ordered tile indices in the order the player tapped them. */
     val selectedIndices: List<Int>
         get() = chosenTiles
 
     var selectedWord: String = ""
-        private set
-
-    var featuredWord: String = ""
-        private set
-
-    var featuredStartIndex: Int = 0
         private set
 
     var wave: Int = 1
@@ -102,37 +99,49 @@ class BattleEngine(
     var isGameOver: Boolean = false
         private set
 
+    /** Used by the Attack button to react immediately as the player taps letters. */
+    val canSubmitWord: Boolean
+        get() = !isGameOver &&
+            selectedWord.length in 3..MAX_WORD_LENGTH &&
+            selectedWord !in usedWords &&
+            dictionary.contains(selectedWord)
+
     init {
-        spawnEnemy(1)
+        score = initialScore.coerceAtLeast(0)
+        gold = initialGold.coerceAtLeast(0)
+        heroHealth = initialHeroHealth.coerceIn(1, heroMaxHealth)
+        wordsPlayed = initialWordsPlayed.coerceAtLeast(0)
+        usedWords.addAll(initialUsedWords)
+        spawnEnemy(initialWave.coerceAtLeast(1))
+        if (initialEnemyHealth != null) {
+            enemyHealth = initialEnemyHealth.coerceIn(1, enemyMaxHealth)
+        }
         generateBoard()
     }
 
     fun isSelected(index: Int): Boolean = chosenTiles.contains(index)
 
+    /**
+     * Tap-to-pick selection: letters may be chosen from anywhere on the board.
+     * Tapping a selected tile again removes it without disturbing the remaining order.
+     */
     fun selectTile(index: Int): Boolean {
         if (isGameOver || index !in tiles.indices) return false
 
         val existingPosition = chosenTiles.indexOf(index)
         if (existingPosition >= 0) {
-            if (existingPosition == chosenTiles.lastIndex) {
-                chosenTiles.removeAt(existingPosition)
-                refreshSelectedWord()
-                return true
-            }
-            return false
+            chosenTiles.removeAt(existingPosition)
+            refreshSelectedWord()
+            return true
         }
 
-        val previous = chosenTiles.lastOrNull()
-        if (previous != null) {
-            val columnDistance = abs(index % COLUMNS - previous % COLUMNS)
-            val rowDistance = abs(index / COLUMNS - previous / COLUMNS)
-            if (columnDistance > 1 || rowDistance > 1) return false
-        }
-
+        if (chosenTiles.size >= MAX_WORD_LENGTH) return false
         chosenTiles.add(index)
         refreshSelectedWord()
         return true
     }
+
+    fun usedWordsForSave(): List<String> = usedWords.toList()
 
     fun clearSelection() {
         chosenTiles.clear()
@@ -147,15 +156,16 @@ class BattleEngine(
             clearSelection()
             return WordResult(WordResultKind.TOO_SHORT)
         }
+        if (word in usedWords) {
+            clearSelection()
+            return WordResult(WordResultKind.ALREADY_USED, word = word)
+        }
         if (!dictionary.contains(word)) {
             clearSelection()
             return WordResult(WordResultKind.NOT_A_WORD, word = word)
         }
-        if (!usedWords.add(word)) {
-            clearSelection()
-            return WordResult(WordResultKind.ALREADY_USED, word = word)
-        }
 
+        usedWords.add(word)
         val damage = WordScoring.score(word)
         wordsPlayed += 1
         score += damage
@@ -224,15 +234,7 @@ class BattleEngine(
         for (index in tiles.indices) {
             tiles[index] = letterBag[random.nextInt(letterBag.length)].uppercaseChar()
         }
-
-        val word = featuredWords[random.nextInt(featuredWords.size)]
-        val row = random.nextInt(ROWS)
-        val startColumn = random.nextInt(COLUMNS - word.length + 1)
-        featuredWord = word
-        featuredStartIndex = row * COLUMNS + startColumn
-        word.forEachIndexed { offset, character ->
-            tiles[featuredStartIndex + offset] = character
-        }
+        clearSelection()
     }
 
     private fun spawnEnemy(nextWave: Int) {
@@ -250,21 +252,20 @@ class BattleEngine(
 }
 
 object WordScoring {
+    fun letterValue(letter: Char): Int = when (letter.lowercaseChar()) {
+        'a', 'e', 'i', 'l', 'n', 'o', 'r', 's', 't', 'u' -> 1
+        'd', 'g' -> 2
+        'b', 'c', 'm', 'p' -> 3
+        'f', 'h', 'v', 'w', 'y' -> 4
+        'k' -> 5
+        'j', 'x' -> 8
+        'q', 'z' -> 10
+        else -> 0
+    }
+
     fun score(word: String): Int {
         var letterPoints = 0
-        word.forEach { letter ->
-            letterPoints += when (letter.lowercaseChar()) {
-                'a', 'e', 'i', 'l', 'n', 'o', 'r', 's', 't', 'u' -> 1
-                'd', 'g' -> 2
-                'b', 'c', 'm', 'p' -> 3
-                'f', 'h', 'v', 'w', 'y' -> 4
-                'k' -> 5
-                'j', 'x' -> 8
-                'q', 'z' -> 10
-                else -> 0
-            }
-        }
-
+        word.forEach { letter -> letterPoints += letterValue(letter) }
         val lengthBonus = when (word.length) {
             3 -> 4
             4 -> 7

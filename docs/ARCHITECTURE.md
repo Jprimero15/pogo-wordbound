@@ -2,43 +2,24 @@
 
 ## Modules
 
-- `:core`: Android library module containing game logic, screens, and rendering. Gameplay rules must remain independent of Android APIs.
-- `:android`: Android application launcher, lifecycle, manifest, orientation, and native library packaging.
+- `:core`: renderer-independent dictionary, battle rules, save/progression model, and LibGDX screens.
+- `:android`: Android lifecycle, landscape manifest, and packaging of LibGDX native libraries.
+- `assets/data/dictionary`: offline official ESDB/SCOWL wordlist and attribution.
 
 ## Runtime flow
 
-```text
-AndroidLauncher
-  └── PogoWordboundGame
-        └── Screen lifecycle
-              ├── TitleScreen
-              ├── ChapterMapScreen (planned)
-              ├── BattleScreen (planned)
-              ├── InventoryScreen (planned)
-              └── ResultsScreen (planned)
-```
+`PogoWordboundGame` loads the word dictionary once at startup and owns the `GameProgress` preferences-backed checkpoint. It presents `MainMenuScreen`, then creates a `BattleEngine` and `BattleScreen` for a new or continued run.
 
-## Planned gameplay boundaries
+`BattleEngine` owns the 7 × 5 letter board, ordered tap selection, dictionary recognition, word scoring, enemy turns, and wave state. It has no rendering or Android dependencies. The screen reads `canSubmitWord` to update the Attack button as the selected letters change.
 
-```text
-BattleScreen (input + presentation)
-  ├── WordSelectionController
-  ├── WordEngine (validation + scoring)
-  ├── CombatEngine (turn and damage resolution)
-  ├── EnemyBehavior (enemy decisions)
-  └── BattleState
-```
+## Word selection
 
-The UI submits player intent to domain systems and renders the resulting state. It must not calculate damage or decide whether a word is valid.
+A word is built in the exact order letters are tapped. Any board position can be selected next; adjacency and diagonal checks are intentionally absent. Tapping a selected letter removes it and rebuilds the sequence. Only unused, dictionary-recognized words of 3–15 letters can deal damage.
 
-## Rendering
+## Persistence
 
-- Virtual resolution: 1280 × 720.
-- Viewport: `FitViewport`.
-- Orientation: landscape.
-- Coordinates are world units, not physical pixels.
-- Avoid allocations inside `render()`; reuse vectors, rectangles, layouts, and collections.
+`GameProgress` stores a checkpoint in Android preferences: wave, score, gold, player health, enemy health, words used in the current fight, and a small save version. It is local and offline. The board is regenerated on continue, while combat state is restored.
 
-## Resource ownership
+## Rendering and performance
 
-A screen disposes resources it creates. Shared assets belong to a future `AssetService` and must not be disposed by individual screens. LibGDX's `Game` lifecycle disposes the active screen.
+Screens own and dispose their SpriteBatch, ShapeRenderer, BitmapFont, and viewport. Colors, text layout helpers, and character/tile drawing parameters are reused. The main render loop performs no asset loading, file I/O, or dictionary construction.
