@@ -83,6 +83,7 @@ class BattleScreen(
     private val boardHeight = BattleEngine.ROWS * tileHeight + (BattleEngine.ROWS - 1) * tileGap
 
     private var overlay = Overlay.NONE
+    private var defeatedEnemyName = ""
     private var statusText = "TAP LETTERS IN ANY ORDER TO SPELL A WORD."
     private var statusColor = inkMuted
 
@@ -144,8 +145,8 @@ class BattleScreen(
             roundedRect(300f, 235f, 680f, 250f, 17f, parchmentBright)
             roundedRect(500f, 246f, 280f, 62f, 15f, if (overlay == Overlay.VICTORY) green else gold)
             if (overlay == Overlay.DEFEAT) {
-                roundedRect(450f, 172f, 180f, 50f, 13f, wood)
-                roundedRect(650f, 172f, 180f, 50f, 13f, wood)
+                roundedRect(430f, 246f, 190f, 62f, 14f, wood)
+                roundedRect(660f, 246f, 190f, 62f, 14f, wood)
             }
         }
         shapes.end()
@@ -318,15 +319,15 @@ class BattleScreen(
 
         if (overlay == Overlay.VICTORY) {
             centered("VICTORY!", 640f, 442f, 2.2f, ink)
-            centered(engine.enemy.name + " has been defeated.", 640f, 397f, 1.1f, inkMuted)
+            centered(defeatedEnemyName + " has been defeated.", 640f, 397f, 1.1f, inkMuted)
             centered("The next encounter awaits. +GOLD  /  +18 HP", 640f, 355f, 0.9f, inkMuted)
             centered("CONTINUE", 640f, 269f, 1.15f, parchmentBright)
         } else if (overlay == Overlay.DEFEAT) {
             centered("THE GROVE GROWS QUIET", 640f, 438f, 1.7f, ink)
             centered("Pogo's adventure pauses here.", 640f, 394f, 1.0f, inkMuted)
             centered("BEST WAVE  " + progress.bestWave + "     BEST SCORE  " + progress.bestScore, 640f, 350f, 0.9f, inkMuted)
-            centered("NEW ADVENTURE", 540f, 190f, 0.80f, parchmentBright)
-            centered("MAIN MENU", 740f, 190f, 0.80f, parchmentBright)
+            centered("NEW ADVENTURE", 525f, 269f, 0.80f, parchmentBright)
+            centered("MAIN MENU", 755f, 269f, 0.80f, parchmentBright)
         }
 
         batch.end()
@@ -372,8 +373,8 @@ class BattleScreen(
             return
         }
         if (overlay == Overlay.DEFEAT) {
-            if (x in 450f..630f && y in 172f..222f) onNewAdventure()
-            else if (x in 650f..830f && y in 172f..222f) onMenu()
+            if (x in 430f..620f && y in 246f..308f) onNewAdventure()
+            else if (x in 660f..850f && y in 246f..308f) onMenu()
             return
         }
 
@@ -435,6 +436,7 @@ class BattleScreen(
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.VICTORY -> {
+                defeatedEnemyName = result.enemyName
                 statusText = result.enemyName + " DEFEATED!  +18 HP  /  GOLD EARNED"
                 statusColor = greenDark
                 progress.saveCheckpoint(engine)
@@ -447,10 +449,6 @@ class BattleScreen(
                 overlay = Overlay.DEFEAT
             }
         }
-    }
-
-    override fun show() {
-        Gdx.input.inputProcessor = this
     }
 
     override fun pause() {
