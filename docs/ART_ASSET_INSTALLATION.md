@@ -13,4 +13,4 @@ The character renderer now supports the generated Pogo animation sheet and Shado
 
 Pogo's sheet is a 4×4 grid: idle, attack, hurt, and victory rows. Shadow Wolf is currently a full-body sprite with lunge, recoil, squash, and fade motion supplied by the battle renderer.
 
-The attack and clear button PNGs are loaded as individual textures. The generated UI collage is preserved as `assets/ui/generated-ui-source-atlas.png` for later slicing; it is source artwork, not a complete LibGDX UI atlas.
+The attack and clear button PNGs are loaded as individual textures, including their embedded labels. The remaining screen panels, letter tiles, HUD, and decorative elements are still rendered by the existing custom drawing code and are not yet replaced by the complete reference UI skin.
