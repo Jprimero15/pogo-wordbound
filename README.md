@@ -6,42 +6,40 @@ An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX
 
 ## Status
 
-**Milestone 1 — Android foundation.** This repository establishes the Android application shell, a procedural title-screen prototype, modular game architecture, and CI. Word gameplay, combat, campaign content, and final artwork are not implemented yet.
+**Milestone 1 — Android foundation.** This repository contains the Android application shell, a procedural title-screen prototype, modular game architecture, and automated CI. Word gameplay, combat, campaign content, and final artwork are not implemented yet.
 
 ## Technology baseline
 
 | Component | Version |
 |---|---|
-| Kotlin | 2.5.0 |
+| Kotlin (AGP built-in) | 2.5.0 |
 | LibGDX | 1.14.2 |
-| Android Gradle Plugin | 9.5.0 |
-| Gradle | 9.6.0 |
+| Android Gradle Plugin | 9.6.0 |
+| Gradle | 9.9.4 |
 | JDK | 17 |
 | Compile SDK | 37 |
 | Target SDK | 36 |
 | Minimum SDK | 24 |
 
-Build scripts use Gradle Kotlin DSL and a centralized version catalog. Android uses AGP's built-in Kotlin support; the platform-independent core uses Kotlin/JVM.
+Build scripts use Gradle Kotlin DSL and a centralized version catalog. AGP 9.6 supplies built-in Kotlin support, avoiding the deprecated `org.jetbrains.kotlin.android` plugin.
 
 ## Requirements and build
 
-Install JDK 17 and Android SDK Platform 37 / Build Tools 36.0.0.
-
-Once the Gradle Wrapper is committed, run:
+Install JDK 17, Gradle 9.9.4, Android SDK Platform 37, and Build Tools 37.0.0.
 
 ```bash
-./gradlew :core:test
-./gradlew :android:lintDebug
-./gradlew :android:assembleDebug
+gradle :core:testDebugUnitTest
+gradle :android:lintDebug
+gradle :android:assembleDebug
 ```
 
-Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
+The CI workflow installs Gradle 9.9.4 automatically. Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
 
 ## Architecture
 
-- `:core`: platform-independent game rules, screens, rendering, and future word/combat/progression systems.
+- `:core`: Android library module containing game rules, screens, rendering, and future word/combat/progression systems. Gameplay logic must not depend on Android APIs.
 - `:android`: Android launcher, lifecycle, manifest, and native packaging.
-- `assets/`: original art, audio, and data.
+- `assets/`: original art, audio, and data; packaged from the repository root.
 - `docs/`: architecture and roadmap.
 - `.github/workflows/`: CI.
 
@@ -58,7 +56,7 @@ Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
 
 ## CI
 
-GitHub Actions runs core tests, Android lint, and a debug APK build on pushes and pull requests to `main`. The APK is uploaded as a workflow artifact.
+GitHub Actions runs core unit tests, Android lint, and a debug APK build on pushes and pull requests to `main`. The APK is uploaded as a workflow artifact.
 
 ## Creative/IP boundary
 
