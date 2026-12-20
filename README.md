@@ -1,22 +1,23 @@
 # Pogo: Wordbound
 
-An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX.
+An Android-only, portrait word-powered fantasy RPG built with Kotlin and LibGDX.
 
 > Every word has power. Every adventure tells a story.
 
 ## Current playable build
 
-**Milestone 3 — storybook adventure battle.** The game now opens to an original storybook-style main menu and a persistent adventure loop.
+**Portrait RPG battle milestone.** Pogo and each enemy face off in a vertical battle scene, with the word board and combat controls arranged for one-handed mobile play.
 
-- 7 × 5 weighted English letter board, selected by tapping tiles in any order. There is no adjacency, path, or diagonal rule; tile order is the order tapped.
+- Portrait-only Android orientation with a 480 × 854 virtual world and FitViewport scaling.
+- 5 × 7 weighted English letter board (35 tiles), selected by tapping tiles in any order. There is no adjacency, path, or diagonal rule; tile order is the order tapped.
 - The Attack button turns green immediately when the selected letters form an unused dictionary word. Invalid and incomplete selections cannot trigger enemy turns.
 - Offline validation uses the official US English SCOWL/ESDB size-60 wordlist, pinned to release `rel-2026.02.25`. The project adds no custom or Pogo-specific dictionary words.
 - Scoring combines letter values and a word-length bonus. Successful attacks trigger enemy turns; victories advance the wave, award gold, and restore health.
-- Storybook-inspired parchment, carved-wood frames, bevelled letter tiles, character panels, health bars, and original procedural Pogo/creature art replace the first rough prototype UI.
+- Original forest-fantasy battle presentation, character-versus-creature staging, health bars, score, large touch-friendly letter tiles, and combat feedback.
 - Main menu includes New Adventure and Continue. Local preferences save wave, score, gold, health, enemy health, and words already used in the current fight.
 - Four original chapter names rotate as the adventure advances, with enemy health and attacks scaling over time.
 
-This remains a gameplay milestone, not the finished campaign. Equipment, consumables, story scenes, additional original enemy art, audio, animation, and release polish remain future work.
+This remains a playable gameplay milestone, not the finished campaign. Equipment, consumables, story scenes, additional original enemy art, audio, and deeper animation remain future work.
 
 ## Technology baseline
 
@@ -45,13 +46,13 @@ Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
 
 ## Architecture
 
-- `:core`: word dictionary, turn-based battle rules, local progression, and LibGDX screens.
-- `:android`: Android launcher, lifecycle, manifest, and native packaging.
+- `:core`: word dictionary, battle rules, local progression, and LibGDX screens.
+- `:android`: Android portrait-only launcher, lifecycle, manifest, and native packaging.
 - `assets/data/dictionary/`: offline SCOWL/ESDB wordlist and attribution.
 - `docs/`: architecture and roadmap.
 - `.github/workflows/`: Android CI.
 
-Gameplay rules are renderer-independent and deterministically testable with a seeded random source. The screen reacts to `BattleEngine.canSubmitWord` on every render so its Attack affordance reflects the currently selected letters without a delay or extra dictionary scan when the user presses it.
+Gameplay rules are renderer-independent and deterministically tested with a seeded random source. The screen reacts to `BattleEngine.canSubmitWord` on every render so its Attack affordance reflects the currently selected letters.
 
 ## Dictionary source and policy
 
@@ -65,9 +66,8 @@ The Android module resolves LibGDX 1.14.2 native JARs and extracts shared librar
 
 ## Visual and creative direction
 
-The interface uses familiar word-adventure conventions—letter board, character-versus-creature framing, health bars, score, and a clear attack action—while all Pogo characters, interface artwork, chapter names, and visual assets are original. Do not copy Bookworm Adventures artwork, characters, animations, story, music, or proprietary assets.
+Pogo: Wordbound is an original word-powered adventure RPG. Bookworm Adventures is a mechanical inspiration only: word formation drives combat, but Pogo uses its own world, characters, enemies, story, interface, and visual identity. Do not copy Bookworm artwork, characters, animations, story, music, or proprietary assets.
 
 ## CI
 
 GitHub Actions runs core unit tests, Android lint, and a debug APK build on pushes and pull requests to `main`. The APK is uploaded as a workflow artifact.
-
