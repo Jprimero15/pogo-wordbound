@@ -4,12 +4,7 @@ import com.pogo.wordbound.dictionary.WordDictionary
 import kotlin.random.Random
 
 enum class WordResultKind {
-    TOO_SHORT,
-    NOT_A_WORD,
-    ALREADY_USED,
-    ATTACK,
-    VICTORY,
-    DEFEAT
+    TOO_SHORT, NOT_A_WORD, ALREADY_USED, ATTACK, SPELL, POTION, NO_RESOURCE, VICTORY, DEFEAT
 }
 
 data class WordResult(
@@ -17,7 +12,12 @@ data class WordResult(
     val word: String = "",
     val damage: Int = 0,
     val enemyName: String = "",
-    val enemyDamage: Int = 0
+    val enemyDamage: Int = 0,
+    val healing: Int = 0,
+    val manaGained: Int = 0,
+    val rewardGold: Int = 0,
+    val rewardXp: Int = 0,
+    val levelUps: Int = 0
 )
 
 data class EnemyProfile(
@@ -25,206 +25,311 @@ data class EnemyProfile(
     val epithet: String,
     val maxHealth: Int,
     val minAttack: Int,
-    val maxAttack: Int
+    val maxAttack: Int,
+    val isBoss: Boolean = false
 )
 
+/**
+ * Renderer-independent rules for a complete word-combat encounter.
+ *
+ * The board permits non-adjacent selection in tap order. Every valid word is a
+ * turn: it damages the enemy, replenishes mana, advances the combo, and allows
+ * a counterattack unless that blow defeats the enemy. A board always contains
+ * at least one dictionary word so a randomized board cannot soft-lock a run.
+ */
 class BattleEngine(
     private val dictionary: WordDictionary,
     private val random: Random = Random.Default,
     initialWave: Int = 1,
     initialScore: Int = 0,
     initialGold: Int = 0,
-    initialHeroHealth: Int = 100,
+    initialHeroHealth: Int = 120,
     initialEnemyHealth: Int? = null,
     initialWordsPlayed: Int = 0,
-    initialUsedWords: List<String> = emptyList()
+    initialUsedWords: List<String> = emptyList(),
+    initialLevel: Int = 1,
+    initialExperience: Int = 0,
+    initialMana: Int = 0,
+    initialPotions: Int = 2,
+    initialCombo: Int = 0,
+    initialBoard: String? = null
 ) {
     companion object {
         const val COLUMNS = 5
         const val ROWS = 7
         const val TILE_COUNT = COLUMNS * ROWS
         const val MAX_WORD_LENGTH = 15
+        const val SPELL_COST = 40
+        const val POTION_HEAL = 38
+        const val BASE_HEALTH = 120
 
-        // Weighted toward common English letters, with all letters represented.
-        private val letterBag =
+        private const val LETTER_BAG =
             "eeeeeeeeeeeeeeaaaaaaaaaaaaiiiiiiiiii" +
             "ooooooooonnnnnnrrrrrrrrttttttttllllll" +
             "ssssssssuuuuuuddddgggbbbccmmppffhhvvwwyykjxqz"
-
-        private val enemyTemplates = listOf(
-            EnemyProfile("Bramble Sprite", "A mischievous woodland trickster", 54, 6, 9),
-            EnemyProfile("Mossback", "An old guardian covered in living bark", 72, 7, 10),
-            EnemyProfile("Duskwing", "A swift shadow of the canopy", 88, 8, 11),
+        private val PLAYABLE_SEEDS = listOf(
+            "cat", "dog", "sun", "fox", "map", "run", "red", "win", "tree", "play"
+        )
+        private val ENEMIES = listOf(
+            EnemyProfile("Bramble Sprite", "A thorny woodland trickster", 58, 6, 9),
+            EnemyProfile("Mossback", "A guardian wrapped in living bark", 76, 7, 10),
+            EnemyProfile("Duskwing", "A swift shadow of the canopy", 92, 8, 11),
             EnemyProfile("Thornroot", "The grove's stubborn champion", 112, 9, 12)
+        )
+        private val BOSSES = listOf(
+            EnemyProfile("Elder Briar", "The ancient heart of the grove", 178, 12, 17, true),
+            EnemyProfile("Bog Matriarch", "Queen beneath the drowned roots", 210, 14, 19, true),
+            EnemyProfile("The Archivore", "Devourer of forgotten words", 244, 16, 22, true),
+            EnemyProfile("Moonveil Warden", "Keeper of the last wild gate", 286, 18, 25, true)
         )
     }
 
-    val tiles = CharArray(TILE_COUNT)
+    val tiles: CharArray = CharArray(TILE_COUNT)
     private val chosenTiles = ArrayList<Int>(MAX_WORD_LENGTH)
-    private val usedWords = HashSet<String>()
+    private val usedWords = LinkedHashSet<String>()
 
-    /** Ordered tile indices in the order the player tapped them. */
     val selectedIndices: List<Int>
-        get() = chosenTiles
+        get() = chosenTiles.toList()
 
     var selectedWord: String = ""
         private set
 
-    var wave: Int = 1
+    var wave: Int = initialWave.coerceAtLeast(1)
         private set
 
-    var heroHealth: Int = 100
+    var level: Int = initialLevel.coerceAtLeast(1)
         private set
 
-    val heroMaxHealth: Int = 100
-
-    var enemy: EnemyProfile = enemyTemplates[0]
+    var experience: Int = initialExperience.coerceAtLeast(0)
         private set
 
-    var enemyHealth: Int = enemy.maxHealth
+    var heroMaxHealth: Int = BASE_HEALTH + (level - 1) * 8
         private set
 
-    var enemyMaxHealth: Int = enemy.maxHealth
+    var heroHealth: Int = initialHeroHealth.coerceIn(1, heroMaxHealth)
         private set
 
-    var score: Int = 0
+    var mana: Int = initialMana.coerceIn(0, 100)
         private set
 
-    var gold: Int = 0
+    var potions: Int = initialPotions.coerceIn(0, 5)
         private set
 
-    var wordsPlayed: Int = 0
+    var combo: Int = initialCombo.coerceIn(0, 8)
+        private set
+
+    var enemy: EnemyProfile = ENEMIES[0]
+        private set
+
+    var enemyHealth: Int = 1
+        private set
+
+    var enemyMaxHealth: Int = 1
+        private set
+
+    var score: Int = initialScore.coerceAtLeast(0)
+        private set
+
+    var gold: Int = initialGold.coerceAtLeast(0)
+        private set
+
+    var wordsPlayed: Int = initialWordsPlayed.coerceAtLeast(0)
         private set
 
     var isGameOver: Boolean = false
         private set
 
-    /** Used by the Attack button to react immediately as the player taps letters. */
+    private var enemyTurns = 0
+
     val canSubmitWord: Boolean
         get() = !isGameOver &&
             selectedWord.length in 3..MAX_WORD_LENGTH &&
-            selectedWord !in usedWords &&
+            selectedWord.lowercase() !in usedWords &&
             dictionary.contains(selectedWord)
 
+    val canCastSpell: Boolean
+        get() = !isGameOver && mana >= SPELL_COST
+
+    val canUsePotion: Boolean
+        get() = !isGameOver && potions > 0 && heroHealth < heroMaxHealth
+
     init {
-        score = initialScore.coerceAtLeast(0)
-        gold = initialGold.coerceAtLeast(0)
-        heroHealth = initialHeroHealth.coerceIn(1, heroMaxHealth)
-        wordsPlayed = initialWordsPlayed.coerceAtLeast(0)
-        usedWords.addAll(initialUsedWords)
-        spawnEnemy(initialWave.coerceAtLeast(1))
+        usedWords.addAll(initialUsedWords.map { it.lowercase() }.filter { it.length in 3..MAX_WORD_LENGTH })
+        spawnEnemy(wave)
         if (initialEnemyHealth != null) {
             enemyHealth = initialEnemyHealth.coerceIn(1, enemyMaxHealth)
         }
-        generateBoard()
+        if (initialBoard != null && initialBoard.length == TILE_COUNT && initialBoard.all { it in 'A'..'Z' }) {
+            initialBoard.forEachIndexed { index, letter -> tiles[index] = letter }
+        } else {
+            generateBoard()
+        }
     }
 
-    fun isSelected(index: Int): Boolean = chosenTiles.contains(index)
+    fun isSelected(index: Int): Boolean = index in chosenTiles
 
-    /**
-     * Tap-to-pick selection: letters may be chosen from anywhere on the board.
-     * Tapping a selected tile again removes it without disturbing the remaining order.
-     */
     fun selectTile(index: Int): Boolean {
         if (isGameOver || index !in tiles.indices) return false
-
-        val existingPosition = chosenTiles.indexOf(index)
-        if (existingPosition >= 0) {
-            chosenTiles.removeAt(existingPosition)
-            refreshSelectedWord()
+        val existing = chosenTiles.indexOf(index)
+        if (existing >= 0) {
+            chosenTiles.removeAt(existing)
+            rebuildSelectedWord()
             return true
         }
-
         if (chosenTiles.size >= MAX_WORD_LENGTH) return false
         chosenTiles.add(index)
-        refreshSelectedWord()
+        rebuildSelectedWord()
         return true
     }
-
-    fun usedWordsForSave(): List<String> = usedWords.toList()
 
     fun clearSelection() {
         chosenTiles.clear()
         selectedWord = ""
     }
 
+    fun usedWordsForSave(): List<String> = usedWords.toList()
+    fun boardForSave(): String = String(tiles)
+
     fun submitWord(): WordResult {
         if (isGameOver) return WordResult(WordResultKind.DEFEAT)
-
         val word = selectedWord
         if (word.length < 3) {
             clearSelection()
-            return WordResult(WordResultKind.TOO_SHORT)
+            return WordResult(WordResultKind.TOO_SHORT, word)
         }
-        if (word in usedWords) {
+        val normalized = word.lowercase()
+        if (normalized in usedWords) {
             clearSelection()
-            return WordResult(WordResultKind.ALREADY_USED, word = word)
+            return WordResult(WordResultKind.ALREADY_USED, word)
         }
         if (!dictionary.contains(word)) {
             clearSelection()
-            return WordResult(WordResultKind.NOT_A_WORD, word = word)
+            return WordResult(WordResultKind.NOT_A_WORD, word)
         }
 
-        usedWords.add(word)
-        val damage = WordScoring.score(word)
+        usedWords.add(normalized)
         wordsPlayed += 1
+        combo = (combo + 1).coerceAtMost(8)
+        val damage = WordScoring.score(word) + combo * 2
         score += damage
-        enemyHealth = (enemyHealth - damage).coerceAtLeast(0)
+        val manaBefore = mana
+        mana = (mana + word.length * 5).coerceAtMost(100)
         clearSelection()
+        enemyHealth = (enemyHealth - damage).coerceAtLeast(0)
 
-        if (enemyHealth == 0) {
-            val defeatedName = enemy.name
-            gold += 12 + wave * 3
-            heroHealth = (heroHealth + 18).coerceAtMost(heroMaxHealth)
-            usedWords.clear()
-            spawnEnemy(wave + 1)
-            generateBoard()
-            return WordResult(
-                kind = WordResultKind.VICTORY,
-                word = word,
-                damage = damage,
-                enemyName = defeatedName
-            )
-        }
-
-        val enemyDamage = random.nextInt(enemy.minAttack, enemy.maxAttack + 1)
-        heroHealth = (heroHealth - enemyDamage).coerceAtLeast(0)
-        generateBoard()
-
+        if (enemyHealth == 0) return winEnemy(word, damage, mana - manaBefore)
+        val enemyDamage = enemyTurn()
         if (heroHealth == 0) {
             isGameOver = true
-            return WordResult(
-                kind = WordResultKind.DEFEAT,
-                word = word,
-                damage = damage,
-                enemyName = enemy.name,
-                enemyDamage = enemyDamage
-            )
+            return WordResult(WordResultKind.DEFEAT, word, damage, enemy.name, enemyDamage,
+                manaGained = mana - manaBefore)
         }
+        generateBoard()
+        return WordResult(WordResultKind.ATTACK, word, damage, enemy.name, enemyDamage,
+            manaGained = mana - manaBefore)
+    }
 
-        return WordResult(
-            kind = WordResultKind.ATTACK,
-            word = word,
-            damage = damage,
-            enemyName = enemy.name,
-            enemyDamage = enemyDamage
-        )
+    fun castSpell(): WordResult {
+        if (!canCastSpell) return WordResult(WordResultKind.NO_RESOURCE)
+        mana -= SPELL_COST
+        val damage = 46 + level * 3
+        enemyHealth = (enemyHealth - damage).coerceAtLeast(0)
+        if (enemyHealth == 0) return winEnemy("ARCANE BURST", damage, 0)
+        val enemyDamage = enemyTurn()
+        if (heroHealth == 0) {
+            isGameOver = true
+            return WordResult(WordResultKind.DEFEAT, "ARCANE BURST", damage, enemy.name, enemyDamage)
+        }
+        generateBoard()
+        return WordResult(WordResultKind.SPELL, "ARCANE BURST", damage, enemy.name, enemyDamage)
+    }
+
+    fun usePotion(): WordResult {
+        if (!canUsePotion) return WordResult(WordResultKind.NO_RESOURCE)
+        val before = heroHealth
+        heroHealth = (heroHealth + POTION_HEAL).coerceAtMost(heroMaxHealth)
+        val healing = heroHealth - before
+        potions -= 1
+        val enemyDamage = enemyTurn()
+        if (heroHealth == 0) {
+            isGameOver = true
+            return WordResult(WordResultKind.DEFEAT, "HEALING TONIC", enemyName = enemy.name,
+                enemyDamage = enemyDamage, healing = healing)
+        }
+        return WordResult(WordResultKind.POTION, "HEALING TONIC", enemyName = enemy.name,
+            enemyDamage = enemyDamage, healing = healing)
     }
 
     fun restart() {
         wave = 1
+        level = 1
+        experience = 0
+        heroMaxHealth = BASE_HEALTH
         heroHealth = heroMaxHealth
+        mana = 0
+        potions = 2
+        combo = 0
         score = 0
         gold = 0
         wordsPlayed = 0
         isGameOver = false
+        enemyTurns = 0
         usedWords.clear()
         clearSelection()
         spawnEnemy(1)
         generateBoard()
     }
 
-    private fun refreshSelectedWord() {
+    private fun winEnemy(word: String, damage: Int, manaGained: Int): WordResult {
+        val defeated = enemy.name
+        val rewardGold = 14 + wave * 4 + if (enemy.isBoss) 35 else 0
+        val rewardXp = 24 + wave * 7 + if (enemy.isBoss) 55 else 0
+        gold += rewardGold
+        val levels = awardExperience(rewardXp)
+        heroHealth = (heroHealth + 24).coerceAtMost(heroMaxHealth)
+        mana = (mana + 12).coerceAtMost(100)
+        potions = (potions + if (enemy.isBoss) 2 else 1).coerceAtMost(5)
+        usedWords.clear()
+        combo = 0
+        wave += 1
+        enemyTurns = 0
+        spawnEnemy(wave)
+        generateBoard()
+        return WordResult(
+            kind = WordResultKind.VICTORY,
+            word = word,
+            damage = damage,
+            enemyName = defeated,
+            manaGained = manaGained,
+            rewardGold = rewardGold,
+            rewardXp = rewardXp,
+            levelUps = levels
+        )
+    }
+
+    private fun awardExperience(amount: Int): Int {
+        experience += amount
+        var gainedLevels = 0
+        while (experience >= level * 50) {
+            experience -= level * 50
+            level += 1
+            heroMaxHealth += 8
+            heroHealth = (heroHealth + 18).coerceAtMost(heroMaxHealth)
+            gainedLevels += 1
+        }
+        return gainedLevels
+    }
+
+    private fun enemyTurn(): Int {
+        enemyTurns += 1
+        val heavyStrike = enemyTurns % 3 == 0
+        val roll = random.nextInt(enemy.minAttack, enemy.maxAttack + 1)
+        val damage = if (heavyStrike) roll + 5 + wave / 5 else roll
+        heroHealth = (heroHealth - damage).coerceAtLeast(0)
+        return damage
+    }
+
+    private fun rebuildSelectedWord() {
         val builder = StringBuilder(chosenTiles.size)
         chosenTiles.forEach { builder.append(tiles[it]) }
         selectedWord = builder.toString()
@@ -232,19 +337,27 @@ class BattleEngine(
 
     private fun generateBoard() {
         for (index in tiles.indices) {
-            tiles[index] = letterBag[random.nextInt(letterBag.length)].uppercaseChar()
+            tiles[index] = LETTER_BAG[random.nextInt(LETTER_BAG.length)].uppercaseChar()
+        }
+        val usableSeeds = PLAYABLE_SEEDS.filter(dictionary::contains)
+        val seed = usableSeeds.takeIf { it.isNotEmpty() }?.let { it[random.nextInt(it.size)] }
+        if (seed != null) {
+            val positions = (tiles.indices).shuffled(random).take(seed.length)
+            seed.forEachIndexed { index, letter -> tiles[positions[index]] = letter.uppercaseChar() }
         }
         clearSelection()
     }
 
-    private fun spawnEnemy(nextWave: Int) {
-        wave = nextWave
-        val template = enemyTemplates[(wave - 1) % enemyTemplates.size]
-        val difficultyTier = (wave - 1) / enemyTemplates.size
-        enemy = template.copy(
-            maxHealth = template.maxHealth + difficultyTier * 22,
-            minAttack = template.minAttack + difficultyTier * 2,
-            maxAttack = template.maxAttack + difficultyTier * 2
+    private fun spawnEnemy(forWave: Int) {
+        val chapterIndex = ((forWave - 1) / 5).coerceAtLeast(0)
+        val inChapter = (forWave - 1) % 5
+        val base = if (inChapter == 4) BOSSES[chapterIndex % BOSSES.size]
+            else ENEMIES[(forWave - 1) % ENEMIES.size]
+        val scaling = forWave - 1
+        enemy = base.copy(
+            maxHealth = base.maxHealth + scaling * if (base.isBoss) 12 else 8,
+            minAttack = base.minAttack + scaling / 3,
+            maxAttack = base.maxAttack + scaling / 3
         )
         enemyMaxHealth = enemy.maxHealth
         enemyHealth = enemyMaxHealth
@@ -252,9 +365,6 @@ class BattleEngine(
 }
 
 object WordScoring {
-    /**
-     * All ordinary letters are equal. Damage is determined only by word length:
-     * longer valid words create stronger attacks, with no hidden letter weights.
-     */
+    /** Every letter has the same value. Length and a short combo bonus drive damage. */
     fun score(word: String): Int = word.length * 8
 }

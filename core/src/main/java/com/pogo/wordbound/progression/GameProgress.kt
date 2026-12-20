@@ -3,44 +3,42 @@ package com.pogo.wordbound.progression
 import com.badlogic.gdx.Preferences
 import com.pogo.wordbound.game.BattleEngine
 
-/** Small, versioned local checkpoint. All state stays on-device and works offline. */
+/**
+ * Versioned local checkpoint. The whole encounter is persisted, including the
+ * current board, so Continue restores the puzzle the player was looking at.
+ */
 class GameProgress(private val preferences: Preferences) {
     companion object {
-        private const val SAVE_VERSION = 1
+        private const val SAVE_VERSION = 2
         private const val KEY_VERSION = "saveVersion"
+        private const val SAVE_PREFIX = "continue"
     }
 
-    val hasContinue: Boolean
-        get() = preferences.getBoolean("hasContinue", false)
+    init {
+        migrateLegacySave()
+    }
 
-    val bestWave: Int
-        get() = preferences.getInteger("bestWave", 1)
-
-    val bestScore: Int
-        get() = preferences.getInteger("bestScore", 0)
-
-    val continueWave: Int
-        get() = preferences.getInteger("continueWave", 1)
-
-    val continueScore: Int
-        get() = preferences.getInteger("continueScore", 0)
-
-    val continueGold: Int
-        get() = preferences.getInteger("continueGold", 0)
-
-    val continueHeroHealth: Int
-        get() = preferences.getInteger("continueHeroHealth", 100)
-
-    val continueEnemyHealth: Int
-        get() = preferences.getInteger("continueEnemyHealth", 0)
-
-    val continueWordsPlayed: Int
-        get() = preferences.getInteger("continueWordsPlayed", 0)
-
+    val hasContinue: Boolean get() = preferences.getBoolean("hasContinue", false)
+    val bestWave: Int get() = preferences.getInteger("bestWave", 1).coerceAtLeast(1)
+    val bestScore: Int get() = preferences.getInteger("bestScore", 0).coerceAtLeast(0)
+    val continueWave: Int get() = preferences.getInteger("continueWave", 1).coerceAtLeast(1)
+    val continueScore: Int get() = preferences.getInteger("continueScore", 0).coerceAtLeast(0)
+    val continueGold: Int get() = preferences.getInteger("continueGold", 0).coerceAtLeast(0)
+    val continueHeroHealth: Int get() = preferences.getInteger("continueHeroHealth", BattleEngine.BASE_HEALTH)
+        .coerceIn(1, BattleEngine.BASE_HEALTH + 400)
+    val continueEnemyHealth: Int get() = preferences.getInteger("continueEnemyHealth", 0).coerceAtLeast(0)
+    val continueWordsPlayed: Int get() = preferences.getInteger("continueWordsPlayed", 0).coerceAtLeast(0)
     val continueUsedWords: List<String>
-        get() = preferences.getString("continueUsedWords", "")
-            .split(',')
-            .filter { it.isNotBlank() }
+        get() = preferences.getString("continueUsedWords", "").split('|').filter { it.isNotBlank() }
+    val continueBoard: String?
+        get() = preferences.getString("continueBoard", "").takeIf {
+            it.length == BattleEngine.TILE_COUNT && it.all { letter -> letter in 'A'..'Z' }
+        }
+    val continueLevel: Int get() = preferences.getInteger("continueLevel", 1).coerceIn(1, 100)
+    val continueExperience: Int get() = preferences.getInteger("continueExperience", 0).coerceAtLeast(0)
+    val continueMana: Int get() = preferences.getInteger("continueMana", 0).coerceIn(0, 100)
+    val continuePotions: Int get() = preferences.getInteger("continuePotions", 2).coerceIn(0, 5)
+    val continueCombo: Int get() = preferences.getInteger("continueCombo", 0).coerceIn(0, 8)
 
     fun startNewRun() {
         preferences.putInteger(KEY_VERSION, SAVE_VERSION)
@@ -48,10 +46,16 @@ class GameProgress(private val preferences: Preferences) {
         preferences.putInteger("continueWave", 1)
         preferences.putInteger("continueScore", 0)
         preferences.putInteger("continueGold", 0)
-        preferences.putInteger("continueHeroHealth", 100)
+        preferences.putInteger("continueHeroHealth", BattleEngine.BASE_HEALTH)
         preferences.putInteger("continueEnemyHealth", 0)
         preferences.putInteger("continueWordsPlayed", 0)
         preferences.putString("continueUsedWords", "")
+        preferences.putString("continueBoard", "")
+        preferences.putInteger("continueLevel", 1)
+        preferences.putInteger("continueExperience", 0)
+        preferences.putInteger("continueMana", 0)
+        preferences.putInteger("continuePotions", 2)
+        preferences.putInteger("continueCombo", 0)
         preferences.flush()
     }
 
@@ -65,7 +69,13 @@ class GameProgress(private val preferences: Preferences) {
         preferences.putInteger("continueHeroHealth", engine.heroHealth)
         preferences.putInteger("continueEnemyHealth", engine.enemyHealth)
         preferences.putInteger("continueWordsPlayed", engine.wordsPlayed)
-        preferences.putString("continueUsedWords", engine.usedWordsForSave().joinToString(","))
+        preferences.putString("continueUsedWords", engine.usedWordsForSave().joinToString("|"))
+        preferences.putString("continueBoard", engine.boardForSave())
+        preferences.putInteger("continueLevel", engine.level)
+        preferences.putInteger("continueExperience", engine.experience)
+        preferences.putInteger("continueMana", engine.mana)
+        preferences.putInteger("continuePotions", engine.potions)
+        preferences.putInteger("continueCombo", engine.combo)
         preferences.putInteger("bestWave", maxOf(bestWave, engine.wave))
         preferences.putInteger("bestScore", maxOf(bestScore, engine.score))
         preferences.flush()
@@ -77,6 +87,23 @@ class GameProgress(private val preferences: Preferences) {
         preferences.putInteger("bestWave", maxOf(bestWave, engine.wave))
         preferences.putInteger("bestScore", maxOf(bestScore, engine.score))
         preferences.putString("continueUsedWords", "")
+        preferences.putString("continueBoard", "")
+        preferences.flush()
+    }
+
+    private fun migrateLegacySave() {
+        val storedVersion = preferences.getInteger(KEY_VERSION, 0)
+        if (storedVersion >= SAVE_VERSION) return
+
+        // Version 1 already stored the main battle fields. Version 2 adds board,
+        // level, mana, potion, and combo data; defaults keep old checkpoints usable.
+        preferences.putString("continueBoard", "")
+        preferences.putInteger("continueLevel", 1)
+        preferences.putInteger("continueExperience", 0)
+        preferences.putInteger("continueMana", 0)
+        preferences.putInteger("continuePotions", 2)
+        preferences.putInteger("continueCombo", 0)
+        preferences.putInteger(KEY_VERSION, SAVE_VERSION)
         preferences.flush()
     }
 }

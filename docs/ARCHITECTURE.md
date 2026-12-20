@@ -1,25 +1,30 @@
 # Architecture
 
-## Modules
+## Runtime ownership
 
-- `:core`: renderer-independent dictionary, battle rules, save/progression model, and LibGDX screens.
-- `:android`: Android lifecycle, portrait-only manifest, and packaging of LibGDX native libraries.
-- `assets/data/dictionary`: offline official ESDB/SCOWL wordlist and attribution.
+PogoWordboundGame loads the offline dictionary once, owns the versioned GameProgress checkpoint, creates battle engines, and performs screen transitions on the LibGDX application thread.
 
-## Runtime flow
+## Domain layer
 
-`PogoWordboundGame` loads the word dictionary once at startup and owns the `GameProgress` preferences-backed checkpoint. It presents `MainMenuScreen`, then creates a `BattleEngine` and `BattleScreen` for a new or continued run.
+BattleEngine is renderer-independent and owns:
+- 5 × 7 board generation, including an embedded valid seed word.
+- Tap-ordered, non-adjacent letter selection and duplicate-word rules.
+- Word damage and combo progression.
+- Enemy turns, heavy strikes, boss encounters, rewards, level-ups, mana, spell casting, and healing tonics.
+- Terminal defeat state and deterministic restart behavior.
 
-`BattleEngine` owns the 5 × 7 letter board, ordered tap selection, dictionary recognition, word scoring, enemy turns, and wave state. It has no rendering or Android dependencies. The portrait battle screen stages the hero and enemy above the board, keeps controls below it, reads `canSubmitWord` to update Attack as letters change, and animates selected glyphs from their board cells into the word tray.
-
-## Word selection
-
-A word is built in the exact order letters are tapped. Any board position can be selected next; adjacency and diagonal checks are intentionally absent. Tapping a selected letter removes it and rebuilds the sequence. Only unused, dictionary-recognized words of 3–15 letters can deal damage. Every ordinary letter has equal value; damage is `word.length × 8`, so only word length affects attack strength. Special gem tiles are deliberately excluded from this milestone.
+The engine accepts an injected kotlin.random.Random instance so combat and board behavior can be tested deterministically.
 
 ## Persistence
 
-`GameProgress` stores a checkpoint in Android preferences: wave, score, gold, player health, enemy health, words used in the current fight, and a small save version. It is local and offline. The board is regenerated on continue, while combat state is restored.
+GameProgress uses local LibGDX Preferences with schema version 2. In addition to score and wave, it persists the exact board, enemy health, used words, HP, mana, tonics, combo, level, and XP. The migration step upgrades older prototype saves with safe defaults.
 
-## Rendering and performance
+## Presentation
 
-Screens own and dispose their SpriteBatch, ShapeRenderer, BitmapFont, Scene2D Stage, and viewport. The main menu and battle controls are Scene2D TextButton actors backed by a shared code-generated skin; all 35 letter tiles are individual Scene2D actors so hit testing, pressed states, and selected states are managed by the UI framework. Character staging and environmental effects remain in the lightweight ShapeRenderer layer, while the selected-letter flight animation is drawn over the board. The main render loop performs no file I/O or dictionary construction.
+MainMenuScreen and BattleScreen use a portrait FitViewport, Scene2D controls, and a small shared generated texture theme. CharacterRenderer owns the original code-rendered character shapes. Tile actor labels and styles are only changed when their underlying state changes, avoiding redundant Scene2D invalidation in the render loop.
+
+Each screen owns and disposes its Stage, SpriteBatch, ShapeRenderer, fonts, and UI theme. The dictionary is never loaded from the render loop.
+
+## CI
+
+Android CI runs core unit tests, Android lint, debug APK assembly, and native ABI verification. It deliberately does not start an emulator; device-level verification is separate from the required build pipeline.
