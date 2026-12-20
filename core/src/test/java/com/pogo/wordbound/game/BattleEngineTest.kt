@@ -104,12 +104,55 @@ class BattleEngineTest {
     }
 
     @Test
+    fun generatedBoardAlwaysContainsAPlayableDictionaryWordWhenAvailable() {
+        repeat(12) { seed ->
+            val engine = BattleEngine(dictionary, Random(seed))
+            assertTrue(
+                "Expected at least one valid word on board for seed $seed",
+                listOf("CAT", "DOG", "WORD", "STORY", "QUEST", "PLAY", "SUN", "FOX")
+                    .any { word -> boardContainsLetters(engine.tiles, word) }
+            )
+        }
+    }
+
+    @Test
+    fun victoryDoesNotSpawnTheNextEnemyUntilContinueIsPressed() {
+        val engine = BattleEngine(dictionary, Random(41), initialEnemyHealth = 24)
+        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        engine.selectTile(0)
+        engine.selectTile(17)
+        engine.selectTile(34)
+
+        val result = engine.submitWord()
+
+        assertEquals(WordResultKind.VICTORY, result.kind)
+        assertEquals(1, engine.wave)
+        assertEquals("Bramble Sprite", engine.enemy.name)
+        assertEquals(0, engine.enemyHealth)
+        assertTrue(engine.isAwaitingVictory)
+        assertFalse(engine.canSubmitWord)
+        assertFalse(engine.selectTile(2))
+
+        assertTrue(engine.continueAfterVictory())
+        assertEquals(2, engine.wave)
+        assertFalse(engine.isAwaitingVictory)
+        assertTrue(engine.enemyHealth > 0)
+        assertFalse(engine.continueAfterVictory())
+    }
+
+    @Test
     fun everyLetterHasEqualValueAndOnlyWordLengthChangesDamage() {
         assertEquals(24, WordScoring.score("CAT"))
         assertEquals(24, WordScoring.score("XYZ"))
         assertEquals(32, WordScoring.score("WORD"))
         assertEquals(40, WordScoring.score("STORY"))
         assertTrue(WordScoring.score("STORY") > WordScoring.score("WORD"))
+    }
+
+    private fun boardContainsLetters(tiles: CharArray, word: String): Boolean {
+        val available = tiles.groupingBy { it }.eachCount()
+        val required = word.groupingBy { it }.eachCount()
+        return required.all { (letter, count) -> (available[letter] ?: 0) >= count }
     }
 
     private fun putWord(engine: BattleEngine, word: String, indices: IntArray) {
