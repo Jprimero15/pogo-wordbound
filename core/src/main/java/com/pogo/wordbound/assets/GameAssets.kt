@@ -70,7 +70,7 @@ class GameAssets : Disposable {
         }
 
         private fun createFallbackPogoSheet(): Pixmap {
-            val p = Pixmap(320, 216, Pixmap.Format.RGBA8888)
+            val p = Pixmap(320, 432, Pixmap.Format.RGBA8888)
             p.setBlending(Pixmap.Blending.None)
             p.setColor(0f, 0f, 0f, 0f)
             p.fill()
