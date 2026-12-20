@@ -1,11 +1,12 @@
 package com.pogo.wordbound.android
 
 import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.PixelCopy
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,37 +20,41 @@ import java.util.concurrent.atomic.AtomicInteger
 class AndroidLauncherSmokeTest {
 
     @Test
-    fun launcherOpensAndRendersARealGameFrame() {
+    fun launcherRendersMenuAndBeginAdventureTouchOpensBattle() {
         ActivityScenario.launch(AndroidLauncher::class.java).use { scenario ->
-            // Allow LibGDX to finish create(), load its offline dictionary, and draw several frames.
-            Thread.sleep(2_500)
+            // Let Android create the Activity and LibGDX load its bundled dictionary.
+            Thread.sleep(3_000)
 
-            val frame = AtomicInteger(Int.MIN_VALUE)
-            val latch = CountDownLatch(1)
+            val frameResult = AtomicInteger(Int.MIN_VALUE)
+            val frameLatch = CountDownLatch(1)
             lateinit var bitmap: Bitmap
+            lateinit var activitySize: Pair<Int, Int>
 
             scenario.onActivity { activity ->
                 assertFalse("Launcher unexpectedly finished", activity.isFinishing)
+                assertEquals(
+                    "LibGDX did not reach the main menu; startup may be stuck or failed",
+                    "MainMenuScreen",
+                    activity.game.activeScreenName
+                )
                 val view = activity.window.decorView
                 assertTrue("Launcher has no laid-out content", view.width > 0 && view.height > 0)
+                activitySize = view.width to view.height
                 bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
                 PixelCopy.request(
                     activity.window,
                     bitmap,
                     { result ->
-                        frame.set(result)
-                        latch.countDown()
+                        frameResult.set(result)
+                        frameLatch.countDown()
                     },
-                    Handler(Looper.getMainLooper())
+                    android.os.Handler(android.os.Looper.getMainLooper())
                 )
             }
 
-            assertTrue("Timed out waiting for a rendered Android window", latch.await(8, TimeUnit.SECONDS))
-            assertEquals("Android window could not be copied (possible rendering/surface failure)",
-                PixelCopy.SUCCESS, frame.get())
+            assertTrue("Timed out waiting for a rendered Android window", frameLatch.await(8, TimeUnit.SECONDS))
+            assertEquals("Android window could not be copied", PixelCopy.SUCCESS, frameResult.get())
 
-            // A blank/white/black window has almost no sampled color variety. The game menu
-            // uses a drawn background, hero, typography, and buttons, so it should exceed this.
             val sampledColors = HashSet<Int>()
             val stepX = (bitmap.width / 48).coerceAtLeast(1)
             val stepY = (bitmap.height / 48).coerceAtLeast(1)
@@ -63,10 +68,40 @@ class AndroidLauncherSmokeTest {
                 y += stepY
             }
             assertTrue(
-                "Game window appears blank or did not render its menu (sampled colors: ${sampledColors.size})",
+                "Main menu looks blank or failed to render (sampled colors: ${sampledColors.size})",
                 sampledColors.size > 20
             )
             bitmap.recycle()
+
+            // Tap the center of BEGIN ADVENTURE (world x=240, y=284) through Android input.
+            val (width, height) = activitySize
+            val tapX = width / 2f
+            val tapY = height * (1f - 284f / 854f)
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val downTime = SystemClock.uptimeMillis()
+            val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, tapX, tapY, 0)
+            val up = MotionEvent.obtain(downTime, downTime + 80, MotionEvent.ACTION_UP, tapX, tapY, 0)
+            try {
+                assertTrue("Android rejected touch-down event", instrumentation.uiAutomation.injectInputEvent(down, true))
+                assertTrue("Android rejected touch-up event", instrumentation.uiAutomation.injectInputEvent(up, true))
+            } finally {
+                down.recycle()
+                up.recycle()
+            }
+
+            // The click should travel through Android -> LibGDX -> Scene2D -> game transition.
+            val deadline = SystemClock.uptimeMillis() + 8_000
+            var activeScreen = "unknown"
+            while (SystemClock.uptimeMillis() < deadline) {
+                scenario.onActivity { activity -> activeScreen = activity.game.activeScreenName }
+                if (activeScreen == "BattleScreen") break
+                Thread.sleep(100)
+            }
+            assertEquals(
+                "Main menu rendered but its BEGIN ADVENTURE button did not open the battle screen",
+                "BattleScreen",
+                activeScreen
+            )
         }
     }
 }
