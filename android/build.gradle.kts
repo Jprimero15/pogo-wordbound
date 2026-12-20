@@ -74,14 +74,21 @@ tasks.register("extractGameArtAssets") {
     inputs.file(gameArtArchiveBase64)
     outputs.dir(generatedGameArt)
     doLast {
+        val outputRoot = generatedGameArt.get().asFile
+        outputRoot.deleteRecursively()
+        outputRoot.mkdirs()
+
+        // The art bundle is optional during source development; GameAssets creates
+        // safe 2D fallback textures when production files are not installed.
+        if (!gameArtArchiveBase64.asFile.exists() || gameArtArchiveBase64.asFile.length() < 80_000L) {
+            logger.lifecycle("Optional game-art bundle not installed; using runtime fallback sprites.")
+            return@doLast
+        }
+
         val encodedArchive = gameArtArchiveBase64.asFile.readText().trim()
         val archiveFile = layout.buildDirectory.file("tmp/game-art-assets.zip").get().asFile
         archiveFile.parentFile.mkdirs()
         archiveFile.writeBytes(java.util.Base64.getDecoder().decode(encodedArchive))
-
-        val outputRoot = generatedGameArt.get().asFile
-        outputRoot.deleteRecursively()
-        outputRoot.mkdirs()
         project.copy {
             from(project.zipTree(archiveFile))
             into(outputRoot)
