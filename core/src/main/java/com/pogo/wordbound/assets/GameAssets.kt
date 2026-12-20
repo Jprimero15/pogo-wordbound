@@ -38,7 +38,7 @@ class GameAssets : Disposable {
         .apply { playMode = Animation.PlayMode.NORMAL }
 
     val pogoVictory = Animation(0.20f, *pogoFrames[3])
-        .apply { playMode = Animation.PlayMode.PINGPONG }
+        .apply { playMode = Animation.PlayMode.LOOP_PINGPONG }
 
     val letterTile = TextureRegion(uiAtlas, 0, 0, 144, 88)
     val selectedLetterTile = TextureRegion(uiAtlas, 148, 0, 144, 88)
