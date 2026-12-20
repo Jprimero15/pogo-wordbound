@@ -1,5 +1,3 @@
-import org.gradle.api.tasks.Copy
-
 plugins { alias(libs.plugins.android.application) }
 
 val natives = configurations.create("natives")
