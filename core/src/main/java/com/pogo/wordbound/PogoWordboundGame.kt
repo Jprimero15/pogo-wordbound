@@ -40,6 +40,15 @@ class PogoWordboundGame : Game() {
         }
     }
 
+    override fun render() {
+        try {
+            super.render()
+        } catch (error: Exception) {
+            Gdx.app.error("PogoWordbound", "Render failed on ${screen?.javaClass?.simpleName ?: "no active screen"}", error)
+            if (screen !is StartupErrorScreen) showStartupError(error)
+        }
+    }
+
     fun startNewAdventure() = enqueueScreenChange {
         progress.startNewRun()
         startBattle(
