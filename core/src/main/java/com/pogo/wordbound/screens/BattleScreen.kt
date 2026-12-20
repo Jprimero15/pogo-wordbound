@@ -145,17 +145,18 @@ class BattleScreen(
         roundedRect(12f, 12f, 456f, 830f, 25f, panel)
         roundedRect(17f, 17f, 446f, 820f, 22f, panelEdge)
         roundedRect(22f, 22f, 436f, 810f, 19f, forestDeep)
-
-        // Compact adventure header.
         roundedRect(30f, 796f, 420f, 42f, 12f, panelEdge)
         roundedRect(34f, 800f, 412f, 34f, 10f, panel)
 
-        // Character-versus-character stage.
+        // Leave an inset window for the illustrated stage background.
         roundedRect(28f + shake, 585f, 424f, 202f, 20f, panelEdge)
-        roundedRect(33f + shake, 590f, 414f, 192f, 17f, stageGreen)
-        roundedRect(40f + shake, 597f, 400f, 178f, 14f, stageLight)
+        shapes.end()
 
-        // Soft stage lights and a grounded platform.
+        batch.begin()
+        batch.draw(assets.forestStage, 40f + shake, 597f, 400f, 178f)
+        batch.end()
+
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = stageHalo
         shapes.circle(132f + shake, 700f, 92f)
         shapes.circle(348f + shake, 700f, 92f)
@@ -180,19 +181,8 @@ class BattleScreen(
     }
 
     private fun drawCombatants(shake: Float) {
-        val idle = sin(elapsed * 2.2f) * 4f
-        val heroLunge = if (attackAnimation > 0f) {
-            val progress = 1f - attackAnimation / 0.34f
-            sin(progress * Math.PI).toFloat() * 23f
-        } else 0f
-        val enemyRecoil = if (hitAnimation > 0f) sin(elapsed * 48f) * hitAnimation * 13f else 0f
-        val heroRecoil = if (heroHitAnimation > 0f) sin(elapsed * 55f) * heroHitAnimation * 11f else 0f
-
-        drawPogo(139f + shake + heroLunge - heroRecoil, 690f + idle)
-        drawEnemy(341f + shake - heroLunge * 0.45f + enemyRecoil, 690f - idle * 0.65f, hitAnimation > 0f)
-
-        // Animated attack sparkles; deterministic positions avoid per-frame allocations.
-        if (attackAnimation > 0f || hitAnimation > 0f) {
+        // Small hit sparks are separate from the sprite animations.
+        if (attackAnimation > 0f || hitAnimation > 0f || enemyAttackAnimation > 0f) {
             val pulse = 1f + sin(elapsed * 30f) * 0.35f
             shapes.color = goldLight
             shapes.circle(244f + shake, 690f, 5f * pulse)
@@ -210,90 +200,6 @@ class BattleScreen(
         if (enemyRatio > 0f) roundedRect(260f, 612f, 172f * enemyRatio, 10f, 5f, red)
     }
 
-    private fun drawPogo(cx: Float, cy: Float) {
-        // Layered side-facing 2D red-panda adventurer illustration.
-        // The battle lunge/recoil transforms this complete pose as one character.
-        shapes.color = furDark
-        shapes.ellipse(cx - 70f, cy - 64f, 88f, 55f)
-        shapes.color = fur
-        shapes.ellipse(cx - 65f, cy - 58f, 77f, 44f)
-        shapes.color = cream
-        shapes.ellipse(cx - 54f, cy - 55f, 13f, 34f)
-        shapes.ellipse(cx - 28f, cy - 56f, 12f, 32f)
-
-        // Boots, tunic and belt.
-        shapes.color = furDark
-        shapes.ellipse(cx - 42f, cy - 89f, 34f, 20f)
-        shapes.ellipse(cx + 10f, cy - 89f, 34f, 20f)
-        shapes.color = panelEdge
-        shapes.ellipse(cx - 39f, cy - 82f, 29f, 25f)
-        shapes.ellipse(cx + 11f, cy - 82f, 29f, 25f)
-        shapes.color = furDark
-        shapes.ellipse(cx - 43f, cy - 50f, 86f, 76f)
-        shapes.color = panel
-        shapes.ellipse(cx - 38f, cy - 45f, 76f, 65f)
-        shapes.color = gold
-        shapes.rect(cx - 31f, cy - 39f, 62f, 5f)
-        shapes.rect(cx + 10f, cy - 45f, 5f, 17f)
-        shapes.circle(cx + 12f, cy - 36f, 5f)
-
-        // Ears, head, muzzle and expressive eyes.
-        shapes.color = furDark
-        shapes.triangle(cx - 36f, cy + 30f, cx - 29f, cy + 80f, cx - 3f, cy + 39f)
-        shapes.triangle(cx + 17f, cy + 39f, cx + 43f, cy + 78f, cx + 48f, cy + 29f)
-        shapes.color = furLight
-        shapes.triangle(cx - 30f, cy + 36f, cx - 27f, cy + 67f, cx - 9f, cy + 41f)
-        shapes.triangle(cx + 24f, cy + 42f, cx + 39f, cy + 65f, cx + 40f, cy + 35f)
-        shapes.color = fur
-        shapes.circle(cx + 5f, cy + 24f, 51f)
-        shapes.color = cream
-        shapes.ellipse(cx - 22f, cy - 4f, 62f, 43f)
-        shapes.color = mask
-        shapes.ellipse(cx - 23f, cy + 10f, 27f, 22f)
-        shapes.ellipse(cx + 13f, cy + 10f, 27f, 22f)
-        shapes.color = eyeWhite
-        shapes.circle(cx - 9f, cy + 21f, 5f)
-        shapes.circle(cx + 27f, cy + 21f, 5f)
-        shapes.color = ink
-        shapes.circle(cx - 8f, cy + 21f, 2.5f)
-        shapes.circle(cx + 28f, cy + 21f, 2.5f)
-        shapes.circle(cx + 12f, cy + 1f, 5f)
-        shapes.color = furDark
-        shapes.rect(cx + 6f, cy - 10f, 15f, 2f)
-
-        // Teal-blue scarf and brass clasp make Pogo's silhouette recognizable.
-        shapes.color = red
-        shapes.triangle(cx - 19f, cy - 23f, cx + 27f, cy - 19f, cx + 4f, cy - 39f)
-        shapes.color = goldLight
-        shapes.circle(cx + 10f, cy - 25f, 4f)
-        shapes.color = furLight
-        shapes.ellipse(cx - 2f, cy - 50f, 15f, 10f)
-    }
-
-    private fun drawEnemy(cx: Float, cy: Float, damaged: Boolean) {
-        val bodyColor = if (damaged) goldLight else enemyFur
-        shapes.color = enemyDark
-        shapes.triangle(cx - 49f, cy + 20f, cx - 38f, cy + 79f, cx - 10f, cy + 31f)
-        shapes.triangle(cx + 12f, cy + 31f, cx + 41f, cy + 79f, cx + 53f, cy + 20f)
-        shapes.color = bodyColor
-        shapes.circle(cx, cy + 5f, 51f)
-        shapes.color = enemyLight
-        shapes.circle(cx - 21f, cy - 23f, 23f)
-        shapes.circle(cx + 22f, cy - 23f, 23f)
-        shapes.color = enemyDark
-        shapes.circle(cx - 17f, cy + 19f, 7f)
-        shapes.circle(cx + 18f, cy + 19f, 7f)
-        shapes.color = eyeWhite
-        shapes.circle(cx - 16f, cy + 20f, 3f)
-        shapes.circle(cx + 19f, cy + 20f, 3f)
-        shapes.color = enemyGold
-        shapes.triangle(cx - 25f, cy - 3f, cx - 17f, cy - 17f, cx - 9f, cy - 3f)
-        shapes.triangle(cx + 9f, cy - 3f, cx + 17f, cy - 17f, cx + 25f, cy - 3f)
-        shapes.color = enemyDark
-        shapes.rect(cx - 15f, cy - 25f, 30f, 5f)
-        shapes.color = enemyGold
-        shapes.circle(cx, cy + 55f, 7f)
-    }
 
     private fun drawWordBoard() {
         roundedRect(25f, 150f, 430f, 426f, 17f, panelEdge)
@@ -308,23 +214,6 @@ class BattleScreen(
             roundedRect(trayStart + slot * (slotWidth + slotGap), 543f, slotWidth, 23f, 5f, parchment)
         }
 
-        for (index in engine.tiles.indices) {
-            val column = index % BattleEngine.COLUMNS
-            val row = index / BattleEngine.COLUMNS
-            val x = boardX + column * (tileWidth + tileGap)
-            val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
-            val selectedOrder = engine.selectedIndices.indexOf(index)
-            val pulse = if (selectedOrder >= 0) sin(elapsed * 7f + index) * 1.5f else 0f
-
-            roundedRect(x + 1f, y - 3f, tileWidth, tileHeight, 8f, tileShadow)
-            roundedRect(x, y + pulse, tileWidth, tileHeight, 8f, if (selectedOrder >= 0) gold else parchmentBright)
-            roundedRect(x + 3f, y + 3f + pulse, tileWidth - 6f, tileHeight - 6f, 6f,
-                if (selectedOrder >= 0) goldLight else tileBase)
-            if (selectedOrder >= 0) {
-                roundedRect(x + 4f, y + 4f + pulse, tileWidth - 8f, tileHeight - 8f, 6f, gold)
-                roundedRect(x + 7f, y + 7f + pulse, tileWidth - 14f, tileHeight - 14f, 5f, parchmentBright)
-            }
-        }
     }
 
     private fun drawActionButtons() {
