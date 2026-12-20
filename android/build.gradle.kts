@@ -82,7 +82,7 @@ tasks.register("extractGameArtAssets") {
 
         // The art bundle is optional during source development; GameAssets creates
         // safe 2D fallback textures when production files are not installed.
-        if (!gameArtArchiveBase64.asFile.exists() || gameArtArchiveBase64.asFile.length() < 80L) {
+        if (!gameArtArchiveBase64.asFile.exists() || gameArtArchiveBase64.asFile.length() < 80_000L) {
             logger.lifecycle("Optional game-art bundle not installed; using runtime fallback sprites.")
             return@doLast
         }
