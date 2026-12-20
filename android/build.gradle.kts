@@ -36,7 +36,7 @@ android {
     sourceSets.getByName("main").apply {
         jniLibs.srcDir(generatedJniLibs.get().asFile)
         assets.srcDir("../assets")
-        assets.srcDir(generatedGameArt)
+        assets.srcDir(generatedGameArt.get().asFile)
     }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
