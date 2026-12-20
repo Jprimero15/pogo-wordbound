@@ -14,6 +14,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.viewport.FitViewport
 import com.pogo.wordbound.config.GameConfig
+import com.pogo.wordbound.assets.GameAssets
 import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.game.WordResult
 import com.pogo.wordbound.game.WordResultKind
@@ -28,7 +29,8 @@ class BattleScreen(
     private val engine: BattleEngine,
     private val progress: GameProgress,
     private val onMenu: () -> Unit,
-    private val onNewAdventure: () -> Unit
+    private val onNewAdventure: () -> Unit,
+    private val assets: GameAssets
 ) : ScreenAdapter(), InputProcessor {
     private enum class Overlay { NONE, VICTORY, DEFEAT }
 
@@ -63,16 +65,7 @@ class BattleScreen(
     private val greenLight = Color(0.42f, 0.91f, 0.51f, 1f)
     private val red = Color(0.78f, 0.24f, 0.20f, 1f)
     private val barBack = Color(0.055f, 0.075f, 0.06f, 1f)
-    private val fur = Color(0.78f, 0.34f, 0.16f, 1f)
-    private val furLight = Color(0.96f, 0.61f, 0.30f, 1f)
-    private val furDark = Color(0.35f, 0.17f, 0.12f, 1f)
-    private val cream = Color(0.98f, 0.89f, 0.72f, 1f)
-    private val mask = Color(0.23f, 0.17f, 0.15f, 1f)
-    private val eyeWhite = Color(1f, 0.98f, 0.87f, 1f)
-    private val enemyFur = Color(0.35f, 0.52f, 0.31f, 1f)
-    private val enemyLight = Color(0.62f, 0.72f, 0.40f, 1f)
     private val enemyDark = Color(0.12f, 0.24f, 0.17f, 1f)
-    private val enemyGold = Color(0.96f, 0.75f, 0.34f, 1f)
 
     private val boardX = 40f
     private val boardY = 170f
@@ -92,6 +85,10 @@ class BattleScreen(
     private var hitAnimation = 0f
     private var heroHitAnimation = 0f
     private var screenShake = 0f
+    private var enemyAttackAnimation = 0f
+    private enum class HeroState { IDLE, ATTACK, HIT, VICTORY }
+    private var heroState = HeroState.IDLE
+    private var heroAnimationTime = 0f
     private val tileFlights = HashMap<Int, Float>()
 
     init {
@@ -109,6 +106,15 @@ class BattleScreen(
         hitAnimation = (hitAnimation - frame).coerceAtLeast(0f)
         heroHitAnimation = (heroHitAnimation - frame).coerceAtLeast(0f)
         screenShake = (screenShake - frame).coerceAtLeast(0f)
+        enemyAttackAnimation = (enemyAttackAnimation - frame).coerceAtLeast(0f)
+        heroAnimationTime += frame
+        if (heroState == HeroState.ATTACK && heroAnimationTime >= 0.34f) {
+            heroState = HeroState.HIT
+            heroAnimationTime = 0f
+        } else if (heroState == HeroState.HIT && heroAnimationTime >= 0.32f) {
+            heroState = HeroState.IDLE
+            heroAnimationTime = 0f
+        }
 
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
@@ -119,6 +125,7 @@ class BattleScreen(
         batch.projectionMatrix = camera.combined
 
         drawScene()
+        drawSpriteLayer()
         drawText()
     }
 
