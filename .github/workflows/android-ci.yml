@@ -45,6 +45,49 @@ jobs:
         uses: gradle/actions/setup-gradle@v6.5.0
       - name: Run tests, lint, and assemble
         run: ./gradlew --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
+      - name: Launch app and start an adventure on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="android/build/outputs/apk/debug/android-debug.apk"
+            APP_ID="com.pogo.wordbound.debug"
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell am start -W -n "$APP_ID/com.pogo.wordbound.android.AndroidLauncher"
+            sleep 6
+
+            if ! adb shell pidof -s "$APP_ID" >/dev/null; then
+              echo "Game process exited during startup."
+              adb logcat -d
+              exit 1
+            fi
+
+            # Pixel 2 is 1080x1920 in portrait; the game uses a 480x854 FitViewport.
+            adb shell input tap 540 1209
+            sleep 4
+
+            if ! adb shell pidof -s "$APP_ID" >/dev/null; then
+              echo "Game process exited after tapping New Adventure."
+              adb logcat -d
+              exit 1
+            fi
+
+            GAME_LOG="$(adb logcat -d -s PogoWordbound:V AndroidRuntime:E)"
+            printf '%s\n' "$GAME_LOG"
+            grep -F "Active screen: MainMenuScreen" <<< "$GAME_LOG"
+            grep -F "Active screen: BattleScreen" <<< "$GAME_LOG"
+            if grep -Eq "FATAL EXCEPTION|Fatal signal|No configs match" <<< "$GAME_LOG"; then
+              echo "Android runtime reported a startup or graphics failure."
+              exit 1
+            fi
+
       - name: Verify packaged libGDX native libraries
         shell: bash
         run: |

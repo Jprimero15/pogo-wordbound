@@ -30,6 +30,7 @@ class PogoWordboundGame : Game() {
             dictionary = WordDictionaryLoader.load(dictionaryFile)
             check(dictionary.size > 0) { "The bundled word dictionary is empty." }
             progress = GameProgress(Gdx.app.getPreferences("pogo-wordbound-save-v1"))
+            Gdx.app.log("PogoWordbound", "Loaded offline dictionary (${dictionary.size} words).")
 
             // Do not enqueue the first screen: Game.render() has nothing to draw
             // while screen is null, which can look like a permanently white window.
@@ -124,6 +125,7 @@ class PogoWordboundGame : Game() {
         next.resize(Gdx.graphics.width, Gdx.graphics.height)
         // LibGDX Game.setScreen handles hide/show and swaps the active screen.
         screen = next
+        Gdx.app.log("PogoWordbound", "Active screen: ${next.javaClass.simpleName}")
         // Dispose only after the replacement is active; its show() may install
         // a different InputProcessor, which the old screen must not clear.
         previous?.dispose()
