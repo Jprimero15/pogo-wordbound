@@ -2,19 +2,19 @@
 
 ## Milestone 1 — Android foundation
 - [x] Kotlin + LibGDX Android modules.
-- [x] Android-only landscape launcher and 16:9 virtual viewport.
+- [x] Android-only portrait launcher and portrait virtual viewport.
 - [x] Gradle Kotlin DSL and centralized version catalog.
 - [x] Android native ABI packaging and CI.
 
 ## Milestone 2 — Word puzzle and battle prototype
-- [x] 7 × 5 weighted letter board.
+- [x] 5 × 7 weighted letter board.
 - [x] Tap-to-pick letters in any order; tap again to remove.
 - [x] Official offline US English SCOWL/ESDB dictionary.
 - [x] Live dictionary recognition and enabled Attack feedback.
 - [x] Word scoring, enemy counterattacks, and deterministic tests.
 
 ## Milestone 3 — Storybook adventure loop
-- [x] Original parchment/wood battle interface and procedural Pogo/creature silhouettes.
+- [x] Portrait RPG combat stage, responsive letter board, and animated Pogo/enemy battle poses.
 - [x] Main menu with New Adventure and Continue.
 - [x] Wave-based encounters, victory transition, rewards, and healing.
 - [x] Local checkpoint persistence, including health and used words.
