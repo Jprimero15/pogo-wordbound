@@ -10,11 +10,11 @@
 
 `PogoWordboundGame` loads the word dictionary once at startup and owns the `GameProgress` preferences-backed checkpoint. It presents `MainMenuScreen`, then creates a `BattleEngine` and `BattleScreen` for a new or continued run.
 
-`BattleEngine` owns the 5 × 7 letter board, ordered tap selection, dictionary recognition, word scoring, enemy turns, and wave state. It has no rendering or Android dependencies. The portrait battle screen stages the hero and enemy above the board, keeps controls below it, and reads `canSubmitWord` to update Attack as letters change.
+`BattleEngine` owns the 5 × 7 letter board, ordered tap selection, dictionary recognition, word scoring, enemy turns, and wave state. It has no rendering or Android dependencies. The portrait battle screen stages the hero and enemy above the board, keeps controls below it, reads `canSubmitWord` to update Attack as letters change, and animates selected glyphs from their board cells into the word tray.
 
 ## Word selection
 
-A word is built in the exact order letters are tapped. Any board position can be selected next; adjacency and diagonal checks are intentionally absent. Tapping a selected letter removes it and rebuilds the sequence. Only unused, dictionary-recognized words of 3–15 letters can deal damage.
+A word is built in the exact order letters are tapped. Any board position can be selected next; adjacency and diagonal checks are intentionally absent. Tapping a selected letter removes it and rebuilds the sequence. Only unused, dictionary-recognized words of 3–15 letters can deal damage. Every ordinary letter has equal value; damage is `word.length × 8`, so only word length affects attack strength. Special gem tiles are deliberately excluded from this milestone.
 
 ## Persistence
 
