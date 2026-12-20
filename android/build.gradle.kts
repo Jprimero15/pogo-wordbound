@@ -11,6 +11,7 @@ android {
         applicationId = "com.pogo.wordbound"
         minSdk = 24
         targetSdk = 36
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -39,6 +40,9 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation(libs.gdx.android.backend)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     add("natives", "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a")
     add("natives", "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a")
     add("natives", "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64")
