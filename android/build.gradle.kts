@@ -2,8 +2,9 @@ import org.gradle.api.tasks.Copy
 
 plugins { alias(libs.plugins.android.application) }
 
-val natives by configurations.creating
+val natives = configurations.create("natives")
 val gdxVersion = libs.versions.libgdx.get()
+val generatedJniLibs = layout.buildDirectory.dir("generated/jniLibs")
 
 android {
     namespace = "com.pogo.wordbound.android"
@@ -31,23 +32,41 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     sourceSets.getByName("main").apply {
-        jniLibs.srcDir("$buildDir/generated/jniLibs")
+        jniLibs.srcDir(generatedJniLibs.get().asFile)
         assets.srcDir("../assets")
     }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
+
 dependencies {
     implementation(project(":core"))
     implementation(libs.gdx.android.backend)
-    natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a")
-    natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a")
-    natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64")
+    add("natives", "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a")
+    add("natives", "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a")
+    add("natives", "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64")
 }
-tasks.register<Copy>("copyAndroidNatives") {
-    from(natives.map { zipTree(it) })
-    include("lib/arm64-v8a/**", "lib/armeabi-v7a/**", "lib/x86_64/**")
-    eachFile { path = path.removePrefix("lib/") }
-    includeEmptyDirs = false
-    into(layout.buildDirectory.dir("generated/jniLibs"))
+
+tasks.register("copyAndroidNatives") {
+    inputs.files(natives)
+    outputs.dir(generatedJniLibs)
+    doLast {
+        val outputRoot = generatedJniLibs.get().asFile
+        natives.files.forEach { nativeJar ->
+            val abi = when {
+                nativeJar.name.endsWith("natives-arm64-v8a.jar") -> "arm64-v8a"
+                nativeJar.name.endsWith("natives-armeabi-v7a.jar") -> "armeabi-v7a"
+                nativeJar.name.endsWith("natives-x86_64.jar") -> "x86_64"
+                else -> null
+            }
+            if (abi != null) {
+                project.copy {
+                    from(project.zipTree(nativeJar))
+                    include("*.so")
+                    into(outputRoot.resolve(abi))
+                }
+            }
+        }
+    }
 }
+
 tasks.named("preBuild").configure { dependsOn("copyAndroidNatives") }
