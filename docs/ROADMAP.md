@@ -34,7 +34,8 @@
 ## Milestone 5 — Adventure content
 - [ ] Original world chapters, story scenes, and dialogue.
 - [ ] Boss encounters and unique enemy abilities.
-- [ ] Original Pogo animation and expressive character art.
+- [x] Original Pogo sprite-sheet animation and expressive character rendering.
+- [ ] More unique enemy sprite sheets and attack sets for the remaining encounters.
 - [ ] Rewards and word discoveries tied to story progression.
 
 ## Milestone 6 — Production polish
