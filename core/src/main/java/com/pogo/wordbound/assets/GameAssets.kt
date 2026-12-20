@@ -15,36 +15,28 @@ import com.badlogic.gdx.utils.Disposable
  */
 class GameAssets : Disposable {
     val pogoSheet = loadTexture("sprites/pogo-sheet.png", ::createFallbackPogoSheet)
-    val brambleSlime = loadTexture("sprites/bramble-slime.png", ::createFallbackSlime)
+    val shadowWolf = loadTexture("sprites/shadow-wolf.png", ::createFallbackSlime)
     val uiAtlas = loadTexture("ui/ui-atlas.png", ::createFallbackUiAtlas)
 
     private val pogoFrames: Array<Array<TextureRegion>> =
-        TextureRegion.split(pogoSheet, pogoSheet.width / 4, pogoSheet.height / 2)
+        TextureRegion.split(pogoSheet, pogoSheet.width / 4, pogoSheet.height / 4)
 
-    val pogoIdle = Animation(
-        0.38f,
-        arrayOf(pogoFrames[0][0], pogoFrames[0][1])
-    ).apply { playMode = Animation.PlayMode.PINGPONG }
+    // The production Pogo sheet is a 4x4 grid: idle, attack, hurt, victory.
+    // Each row contains four equally-sized frames.
+    val pogoIdle = Animation(0.20f, *pogoFrames[0])
+        .apply { playMode = Animation.PlayMode.LOOP }
 
-    val pogoRun = Animation(
-        0.12f,
-        arrayOf(pogoFrames[0][2], pogoFrames[0][3])
-    ).apply { playMode = Animation.PlayMode.LOOP }
+    val pogoRun = Animation(0.12f, *pogoFrames[0])
+        .apply { playMode = Animation.PlayMode.LOOP }
 
-    val pogoAttack = Animation(
-        0.11f,
-        arrayOf(pogoFrames[0][2], pogoFrames[1][0], pogoFrames[0][3])
-    )
+    val pogoAttack = Animation(0.09f, *pogoFrames[1])
+        .apply { playMode = Animation.PlayMode.NORMAL }
 
-    val pogoHit = Animation(
-        0.16f,
-        arrayOf(pogoFrames[1][1], pogoFrames[1][2])
-    )
+    val pogoHit = Animation(0.13f, *pogoFrames[2])
+        .apply { playMode = Animation.PlayMode.NORMAL }
 
-    val pogoVictory = Animation(
-        0.22f,
-        arrayOf(pogoFrames[1][3], pogoFrames[0][1])
-    ).apply { playMode = Animation.PlayMode.PINGPONG }
+    val pogoVictory = Animation(0.20f, *pogoFrames[3])
+        .apply { playMode = Animation.PlayMode.PINGPONG }
 
     val letterTile = TextureRegion(uiAtlas, 0, 0, 144, 88)
     val selectedLetterTile = TextureRegion(uiAtlas, 148, 0, 144, 88)
@@ -54,14 +46,14 @@ class GameAssets : Disposable {
     val woodPanel = TextureRegion(uiAtlas, 2, 178, 256, 128)
 
     init {
-        listOf(pogoSheet, brambleSlime, uiAtlas).forEach {
+        listOf(pogoSheet, shadowWolf, uiAtlas).forEach {
             it.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }
     }
 
     override fun dispose() {
         pogoSheet.dispose()
-        brambleSlime.dispose()
+        shadowWolf.dispose()
         uiAtlas.dispose()
     }
 
@@ -82,7 +74,7 @@ class GameAssets : Disposable {
             p.setBlending(Pixmap.Blending.None)
             p.setColor(0f, 0f, 0f, 0f)
             p.fill()
-            for (row in 0 until 2) for (column in 0 until 4) {
+            for (row in 0 until 4) for (column in 0 until 4) {
                 val ox = column * 80
                 val oy = row * 108
                 val bob = if (column % 2 == 0) 0 else 2
