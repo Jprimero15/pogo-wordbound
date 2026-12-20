@@ -169,10 +169,16 @@ class BattleScreen(
         val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth
 
         roundedRect(876f, 155f, 330f, 18f, 8f, barBackground)
-        roundedRect(876f, 155f, 330f * playerRatio, 18f, 8f, green)
+        if (playerRatio > 0f) {
+            shapes.color = green
+            shapes.rect(876f, 155f, 330f * playerRatio, 18f)
+        }
 
         roundedRect(710f, 375f, 500f, 18f, 8f, barBackground)
-        roundedRect(710f, 375f, 500f * enemyRatio, 18f, 8f, red)
+        if (enemyRatio > 0f) {
+            shapes.color = red
+            shapes.rect(710f, 375f, 500f * enemyRatio, 18f)
+        }
     }
 
     private fun drawPogo(cx: Float, cy: Float) {
