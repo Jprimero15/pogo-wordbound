@@ -90,6 +90,7 @@ class BattleScreen(
     private var heroHitAnimation = 0f
     private var screenShake = 0f
     private var enemyAttackAnimation = 0f
+    private var enemyAttackDelay = 0f
     private enum class HeroState { IDLE, ATTACK, HIT, VICTORY }
     private var heroState = HeroState.IDLE
     private var heroAnimationTime = 0f
@@ -111,6 +112,13 @@ class BattleScreen(
         heroHitAnimation = (heroHitAnimation - frame).coerceAtLeast(0f)
         screenShake = (screenShake - frame).coerceAtLeast(0f)
         enemyAttackAnimation = (enemyAttackAnimation - frame).coerceAtLeast(0f)
+        if (enemyAttackDelay > 0f) {
+            enemyAttackDelay = (enemyAttackDelay - frame).coerceAtLeast(0f)
+            if (enemyAttackDelay == 0f) {
+                enemyAttackAnimation = 0.30f
+                heroHitAnimation = 0.30f
+            }
+        }
         heroAnimationTime += frame
         if (heroState == HeroState.ATTACK && heroAnimationTime >= 0.34f) {
             heroState = HeroState.HIT
@@ -503,9 +511,10 @@ class BattleScreen(
                 heroState = HeroState.ATTACK
                 heroAnimationTime = 0f
                 attackAnimation = 0.34f
-                hitAnimation = 0.42f
-                heroHitAnimation = 0.32f
-                enemyAttackAnimation = 0.30f
+                hitAnimation = 0.28f
+                heroHitAnimation = 0f
+                enemyAttackAnimation = 0f
+                enemyAttackDelay = 0.28f
                 screenShake = 0.22f
                 progress.saveCheckpoint(engine)
             }
