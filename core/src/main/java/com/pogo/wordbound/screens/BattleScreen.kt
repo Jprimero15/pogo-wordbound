@@ -108,6 +108,10 @@ class BattleScreen(
     private var heroHitAnimation = 0f
     private var screenShake = 0f
     private val tileFlights = HashMap<Int, Float>()
+    private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
+    private val lastTileSelection = BooleanArray(BattleEngine.TILE_COUNT)
+    private var lastOverlayActive: Boolean? = null
+    private var lastAttackReady: Boolean? = null
 
     init {
         font.data.setScale(1f)
@@ -139,6 +143,7 @@ class BattleScreen(
         uiStage.act(frame)
         syncScene2dUi()
         uiStage.draw()
+        drawSelectedLetterFlights()
     }
 
     private fun drawScene() {
@@ -395,26 +400,6 @@ class BattleScreen(
             centered("TAP LETTERS TO BUILD A WORD", 240f, 560f, 0.82f, ink)
         }
 
-        val selected = engine.selectedIndices
-        val slotWidth = 25f
-        val slotGap = 2f
-        val trayWidth = selected.size * slotWidth + (selected.size - 1).coerceAtLeast(0) * slotGap
-        val trayStart = 240f - trayWidth / 2f
-        selected.forEachIndexed { order, index ->
-            val column = index % BattleEngine.COLUMNS
-            val row = index / BattleEngine.COLUMNS
-            val sourceX = boardX + column * (tileWidth + tileGap) + tileWidth / 2f
-            val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap) + 17f
-            val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
-            val targetY = 559f
-            val start = tileFlights[index] ?: elapsed
-            val progress = ((elapsed - start) / 0.24f).coerceIn(0f, 1f)
-            val eased = 1f - (1f - progress) * (1f - progress) * (1f - progress)
-            val drawX = sourceX + (targetX - sourceX) * eased
-            val drawY = sourceY + (targetY - sourceY) * eased
-            centered(letterLabels[engine.tiles[index] - 'A'], drawX, drawY, 1.0f - 0.12f * eased, ink)
-        }
-
         centered(statusLine(), 240f, 48f, 0.62f, statusColor)
 
         if (overlay == Overlay.VICTORY) {
@@ -428,6 +413,31 @@ class BattleScreen(
         }
         batch.end()
         font.data.setScale(1f)
+    }
+
+    /** Draw selection flights above the Scene2D tiles so their motion is never occluded. */
+    private fun drawSelectedLetterFlights() {
+        if (engine.selectedIndices.isEmpty()) return
+        val selected = engine.selectedIndices
+        val slotWidth = 25f
+        val slotGap = 2f
+        val trayWidth = selected.size * slotWidth + (selected.size - 1) * slotGap
+        val trayStart = 240f - trayWidth / 2f
+        batch.begin()
+        selected.forEachIndexed { order, index ->
+            val column = index % BattleEngine.COLUMNS
+            val row = index / BattleEngine.COLUMNS
+            val sourceX = boardX + column * (tileWidth + tileGap) + tileWidth / 2f
+            val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap) + 17f
+            val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
+            val start = tileFlights[index] ?: elapsed
+            val progress = ((elapsed - start) / 0.24f).coerceIn(0f, 1f)
+            val eased = 1f - (1f - progress) * (1f - progress) * (1f - progress)
+            val drawX = sourceX + (targetX - sourceX) * eased
+            val drawY = sourceY + (559f - sourceY) * eased
+            centered(letterLabels[engine.tiles[index] - 'A'], drawX, drawY, 1.0f - 0.12f * eased, ink)
+        }
+        batch.end()
     }
 
     private fun chapterName(wave: Int): String = when ((wave - 1) / 4) {
@@ -553,19 +563,34 @@ class BattleScreen(
         val active = overlay == Overlay.NONE
         tileButtons.forEachIndexed { index, button ->
             val selected = engine.isSelected(index)
-            button.setText(if (selected) "" else engine.tiles[index].toString())
-            button.style = if (selected) uiTheme.selectedTileStyle else uiTheme.tileStyle
-            button.isVisible = active
-            button.isDisabled = !active
+            val letter = engine.tiles[index]
+            if (lastTileLetters[index] != letter || lastTileSelection[index] != selected) {
+                button.setText(if (selected) "" else letter.toString())
+                button.style = if (selected) uiTheme.selectedTileStyle else uiTheme.tileStyle
+                lastTileLetters[index] = letter
+                lastTileSelection[index] = selected
+            }
+            if (lastOverlayActive != active) {
+                button.isVisible = active
+                button.isDisabled = !active
+            }
             val pulse = if (selected) sin(elapsed * 7f + index) * 0.012f else 0f
-            button.setScale(1f + pulse)
+            val scale = 1f + pulse
+            if (kotlin.math.abs(button.scaleX - scale) > 0.0005f) button.setScale(scale)
         }
 
-        clearButton.isVisible = active
-        clearButton.isDisabled = !active
-        attackButton.isVisible = active
-        attackButton.isDisabled = !active
-        attackButton.style = if (engine.canSubmitWord) uiTheme.attackReadyStyle else uiTheme.attackIdleStyle
+        if (lastOverlayActive != active) {
+            clearButton.isVisible = active
+            clearButton.isDisabled = !active
+            attackButton.isVisible = active
+            attackButton.isDisabled = !active
+            lastOverlayActive = active
+        }
+        val attackReady = engine.canSubmitWord
+        if (lastAttackReady != attackReady) {
+            attackButton.style = if (attackReady) uiTheme.attackReadyStyle else uiTheme.attackIdleStyle
+            lastAttackReady = attackReady
+        }
         val glow = if (engine.canSubmitWord) 0.94f + sin(elapsed * 5f) * 0.06f else 1f
         attackButton.color.set(1f, glow, glow, 1f)
 
