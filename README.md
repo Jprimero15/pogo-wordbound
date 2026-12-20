@@ -17,7 +17,7 @@ An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX
 | Android Gradle Plugin | 9.6.0 |
 | Gradle | 9.9.4 |
 | JDK | 17 |
-| Compile SDK | 37 |
+| Compile SDK | 36 |
 | Target SDK | 36 |
 | Minimum SDK | 24 |
 
@@ -25,7 +25,7 @@ Build scripts use Gradle Kotlin DSL and a centralized version catalog. AGP 9.6 s
 
 ## Build
 
-Install JDK 17 and Android SDK Platform 37 / Build Tools 37.0.0.
+Install JDK 17 and Android SDK Platform 36 / Build Tools 36.0.0.
 
 ```bash
 ./gradlew :core:testDebugUnitTest
