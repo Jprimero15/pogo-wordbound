@@ -362,8 +362,9 @@ class BattleScreen(
         centered("HP " + engine.enemyHealth + "/" + engine.enemyMaxHealth, 346f, 596f, 0.62f, parchmentBright)
         centered("GOLD " + engine.gold, 240f, 610f, 0.62f, goldLight)
 
-        val selectedLabel = if (engine.selectedWord.isEmpty()) "TAP LETTERS TO BUILD A WORD" else engine.selectedWord
-        centered(selectedLabel, 240f, 560f, if (engine.selectedWord.length > 10) 0.95f else 1.2f, ink)
+        if (engine.selectedWord.isEmpty()) {
+            centered("TAP LETTERS TO BUILD A WORD", 240f, 560f, 0.82f, ink)
+        }
 
         for (index in engine.tiles.indices) {
             val column = index % BattleEngine.COLUMNS
