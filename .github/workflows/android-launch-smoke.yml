@@ -1,0 +1,53 @@
+name: Android Launch Smoke Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-launch-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch-on-emulator:
+    name: Install, launch, and verify rendered game screen
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6.5.0
+
+      # This is intentionally a separate, manually triggered workflow. The normal
+      # build/test CI stays emulator-free and cannot get blocked by emulator boot.
+      - name: Run real Android launch and rendering test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: ./gradlew --no-daemon --stacktrace :android:connectedDebugAndroidTest
+
+      - name: Upload instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-launch-smoke-reports
+          path: |
+            android/build/outputs/androidTest-results/connected/
+            android/build/reports/androidTests/connected/
+          if-no-files-found: warn
+          retention-days: 14
