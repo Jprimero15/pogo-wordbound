@@ -87,6 +87,8 @@ class BattleScreen(
     private var lastAttackReady: Boolean? = null
     private var lastSpellReady: Boolean? = null
     private var lastPotionReady: Boolean? = null
+    private var lastManaLabel = -1
+    private var lastPotionLabel = -1
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
     private val tileFlights = HashMap<Int, Float>()
@@ -321,6 +323,9 @@ class BattleScreen(
             retryButton.isVisible = overlay == Overlay.DEFEAT
             overlayMenuButton.isVisible = overlay == Overlay.DEFEAT
             lastOverlayActive = active
+            lastAttackReady = null
+            lastSpellReady = null
+            lastPotionReady = null
         }
 
         val attackReady = engine.canSubmitWord
@@ -339,8 +344,14 @@ class BattleScreen(
             potionButton.isDisabled = !active || !potionReady
             lastPotionReady = potionReady
         }
-        spellButton.setText("SPELL  ${engine.mana}/40")
-        potionButton.setText("TONIC x${engine.potions}")
+        if (lastManaLabel != engine.mana) {
+            spellButton.setText("SPELL  ${engine.mana}/40")
+            lastManaLabel = engine.mana
+        }
+        if (lastPotionLabel != engine.potions) {
+            potionButton.setText("TONIC x${engine.potions}")
+            lastPotionLabel = engine.potions
+        }
     }
 
     private fun chooseTile(index: Int) {
