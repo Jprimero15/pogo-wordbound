@@ -23,17 +23,17 @@ An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX
 
 Build scripts use Gradle Kotlin DSL and a centralized version catalog. AGP 9.6 supplies built-in Kotlin support, avoiding the deprecated `org.jetbrains.kotlin.android` plugin.
 
-## Requirements and build
+## Build
 
-Install JDK 17, Gradle 9.9.4, Android SDK Platform 37, and Build Tools 37.0.0.
+Install JDK 17 and Android SDK Platform 37 / Build Tools 37.0.0.
 
 ```bash
-gradle :core:testDebugUnitTest
-gradle :android:lintDebug
-gradle :android:assembleDebug
+./gradlew :core:testDebugUnitTest
+./gradlew :android:lintDebug
+./gradlew :android:assembleDebug
 ```
 
-The CI workflow installs Gradle 9.9.4 automatically. Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
+The Gradle Wrapper downloads the pinned Gradle 9.9.4 distribution and verifies its SHA-256 checksum. Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
 
 ## Architecture
 
