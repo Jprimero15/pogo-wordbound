@@ -17,6 +17,8 @@ class GameAssets : Disposable {
     val pogoSheet = loadTexture("sprites/pogo-sheet.png", ::createFallbackPogoSheet)
     val shadowWolf = loadTexture("sprites/shadow-wolf.png", ::createFallbackSlime)
     val uiAtlas = loadTexture("ui/ui-atlas.png", ::createFallbackUiAtlas)
+    private val attackButtonTexture = loadTexture("ui/attack-button.png", ::createFallbackAttackButton)
+    private val clearButtonTexture = loadTexture("ui/clear-button.png", ::createFallbackClearButton)
 
     private val pogoFrames: Array<Array<TextureRegion>> =
         TextureRegion.split(pogoSheet, pogoSheet.width / 4, pogoSheet.height / 4)
@@ -41,12 +43,12 @@ class GameAssets : Disposable {
     val letterTile = TextureRegion(uiAtlas, 0, 0, 144, 88)
     val selectedLetterTile = TextureRegion(uiAtlas, 148, 0, 144, 88)
     val wordSlot = TextureRegion(uiAtlas, 298, 2, 64, 64)
-    val attackButton = TextureRegion(uiAtlas, 2, 98, 240, 72)
-    val clearButton = TextureRegion(uiAtlas, 246, 98, 192, 72)
+    val attackButton = TextureRegion(attackButtonTexture)
+    val clearButton = TextureRegion(clearButtonTexture)
     val woodPanel = TextureRegion(uiAtlas, 2, 178, 256, 128)
 
     init {
-        listOf(pogoSheet, shadowWolf, uiAtlas).forEach {
+        listOf(pogoSheet, shadowWolf, uiAtlas, attackButtonTexture, clearButtonTexture).forEach {
             it.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }
     }
@@ -55,6 +57,8 @@ class GameAssets : Disposable {
         pogoSheet.dispose()
         shadowWolf.dispose()
         uiAtlas.dispose()
+        attackButtonTexture.dispose()
+        clearButtonTexture.dispose()
     }
 
     companion object {
@@ -122,6 +126,24 @@ class GameAssets : Disposable {
             p.fillCircle(155, 123, 4)
             p.setColor(0.05f, 0.17f, 0.25f, 1f)
             p.drawLine(115, 91, 141, 91)
+            return p
+        }
+
+        private fun createFallbackAttackButton(): Pixmap =
+            createFallbackButton(280, 75, 0.10f, 0.48f, 0.19f)
+
+        private fun createFallbackClearButton(): Pixmap =
+            createFallbackButton(275, 67, 0.08f, 0.24f, 0.56f)
+
+        private fun createFallbackButton(
+            width: Int, height: Int, red: Float, green: Float, blue: Float
+        ): Pixmap {
+            val p = Pixmap(width, height, Pixmap.Format.RGBA8888)
+            p.setBlending(Pixmap.Blending.None)
+            p.setColor(0f, 0f, 0f, 0f)
+            p.fill()
+            rounded(p, 1, 1, width - 2, height - 2, 14, 0.72f, 0.48f, 0.18f)
+            rounded(p, 5, 5, width - 10, height - 10, 11, red, green, blue)
             return p
         }
 
