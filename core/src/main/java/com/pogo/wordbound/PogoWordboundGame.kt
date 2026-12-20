@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.ScreenAdapter
 import com.pogo.wordbound.dictionary.WordDictionary
 import com.pogo.wordbound.dictionary.WordDictionaryLoader
+import com.pogo.wordbound.assets.GameAssets
 import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.screens.BattleScreen
@@ -13,8 +14,10 @@ import com.pogo.wordbound.screens.MainMenuScreen
 class PogoWordboundGame : Game() {
     private lateinit var dictionary: WordDictionary
     private lateinit var progress: GameProgress
+    private lateinit var gameAssets: GameAssets
 
     override fun create() {
+        gameAssets = GameAssets()
         dictionary = WordDictionaryLoader.load(
             Gdx.files.internal("data/dictionary/scowl-us-60.txt")
         )
@@ -52,7 +55,7 @@ class PogoWordboundGame : Game() {
     }
 
     fun showMainMenu() {
-        replaceScreen(MainMenuScreen(this, progress, dictionary.size))
+        replaceScreen(MainMenuScreen(this, progress, dictionary.size, gameAssets))
     }
 
     private fun startBattle(
@@ -79,7 +82,8 @@ class PogoWordboundGame : Game() {
                 engine = engine,
                 progress = progress,
                 onMenu = ::showMainMenu,
-                onNewAdventure = ::startNewAdventure
+                onNewAdventure = ::startNewAdventure,
+                assets = gameAssets
             )
         )
     }
@@ -96,5 +100,6 @@ class PogoWordboundGame : Game() {
 
     override fun dispose() {
         super.dispose()
+        if (::gameAssets.isInitialized) gameAssets.dispose()
     }
 }
