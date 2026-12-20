@@ -161,13 +161,11 @@ class BattleScreen(
         roundedRect(30f, 796f, 420f, 42f, 12f, panelEdge)
         roundedRect(34f, 800f, 412f, 34f, 10f, panel)
 
-        // Leave an inset window for the illustrated stage background.
+        // Layered forest-colored stage frame behind the combatant sprites.
         roundedRect(28f + shake, 585f, 424f, 202f, 20f, panelEdge)
+        roundedRect(33f + shake, 590f, 414f, 192f, 17f, stageGreen)
+        roundedRect(40f + shake, 597f, 400f, 178f, 14f, stageLight)
         shapes.end()
-
-        batch.begin()
-        batch.draw(assets.forestStage, 40f + shake, 597f, 400f, 178f)
-        batch.end()
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = stageHalo
