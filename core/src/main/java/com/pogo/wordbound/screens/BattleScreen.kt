@@ -151,7 +151,7 @@ class BattleScreen(
             val x = ((i * 83) % 470 + 5).toFloat()
             val y = ((i * 137) % 840 + 7).toFloat()
             shapes.color = if (i % 4 == 0) stageLight else forestDeep
-            shapes.circle(x, y, if (i % 5 == 0) 2.4f else 1.2f, 48)
+            shapes.circle(x, y, if (i % 5 == 0) 2.4f else 1.2f)
         }
 
         roundedRect(12f, 12f, 456f, 830f, 25f, panel)
@@ -169,8 +169,8 @@ class BattleScreen(
 
         // Soft stage lights and a grounded platform.
         shapes.color = stageHalo
-        shapes.circle(132f + shake, 700f, 92f, 48)
-        shapes.circle(348f + shake, 700f, 92f, 48)
+        shapes.circle(132f + shake, 700f, 92f)
+        shapes.circle(348f + shake, 700f, 92f)
         roundedRect(54f + shake, 622f, 372f, 12f, 6f, enemyDark)
 
         drawCombatants(shake)
@@ -206,9 +206,9 @@ class BattleScreen(
         if (attackAnimation > 0f || hitAnimation > 0f) {
             val pulse = 1f + sin(elapsed * 30f) * 0.35f
             shapes.color = goldLight
-            shapes.circle(244f + shake, 690f, 5f * pulse, 48)
-            shapes.circle(259f + shake, 713f, 3f * pulse, 48)
-            shapes.circle(228f + shake, 670f, 3f * pulse, 48)
+            shapes.circle(244f + shake, 690f, 5f * pulse)
+            shapes.circle(259f + shake, 713f, 3f * pulse)
+            shapes.circle(228f + shake, 670f, 3f * pulse)
         }
     }
 
@@ -252,7 +252,7 @@ class BattleScreen(
         shapes.color = gold
         shapes.rect(cx - 31f, cy - 39f, 62f, 5f)
         shapes.rect(cx + 10f, cy - 45f, 5f, 17f)
-        shapes.circle(cx + 12f, cy - 36f, 5f, 48)
+        shapes.circle(cx + 12f, cy - 36f, 5f)
 
         // Ears, head, muzzle and expressive eyes.
         shapes.color = furDark
@@ -265,19 +265,19 @@ class BattleScreen(
         shapes.triangle(cx - 26f, cy + 42f, cx - 25f, cy + 62f, cx - 14f, cy + 44f)
         shapes.triangle(cx + 27f, cy + 45f, cx + 35f, cy + 60f, cx + 35f, cy + 42f)
         shapes.color = fur
-        shapes.circle(cx + 5f, cy + 24f, 51f, 48)
+        shapes.circle(cx + 5f, cy + 24f, 51f)
         shapes.color = cream
         shapes.ellipse(cx - 22f, cy - 4f, 62f, 43f)
         shapes.color = mask
         shapes.ellipse(cx - 23f, cy + 10f, 27f, 22f)
         shapes.ellipse(cx + 13f, cy + 10f, 27f, 22f)
         shapes.color = eyeWhite
-        shapes.circle(cx - 9f, cy + 21f, 5f, 48)
-        shapes.circle(cx + 27f, cy + 21f, 5f, 48)
+        shapes.circle(cx - 9f, cy + 21f, 5f)
+        shapes.circle(cx + 27f, cy + 21f, 5f)
         shapes.color = ink
-        shapes.circle(cx - 8f, cy + 21f, 2.5f, 48)
-        shapes.circle(cx + 28f, cy + 21f, 2.5f, 48)
-        shapes.circle(cx + 12f, cy + 1f, 5f, 48)
+        shapes.circle(cx - 8f, cy + 21f, 2.5f)
+        shapes.circle(cx + 28f, cy + 21f, 2.5f)
+        shapes.circle(cx + 12f, cy + 1f, 5f)
         shapes.color = furDark
         shapes.rect(cx + 6f, cy - 10f, 15f, 2f)
 
@@ -288,7 +288,7 @@ class BattleScreen(
         shapes.triangle(cx - 19f, cy - 23f, cx + 27f, cy - 19f, cx + 4f, cy - 39f)
         shapes.triangle(cx - 18f, cy - 24f, cx - 45f, cy - 45f, cx - 12f, cy - 40f)
         shapes.color = goldLight
-        shapes.circle(cx + 10f, cy - 25f, 4f, 48)
+        shapes.circle(cx + 10f, cy - 25f, 4f)
         shapes.color = furLight
         shapes.ellipse(cx - 2f, cy - 50f, 15f, 10f)
     }
@@ -299,7 +299,7 @@ class BattleScreen(
         shapes.triangle(cx - 49f, cy + 20f, cx - 38f, cy + 79f, cx - 10f, cy + 31f)
         shapes.triangle(cx + 12f, cy + 31f, cx + 41f, cy + 79f, cx + 53f, cy + 20f)
         shapes.color = bodyColor
-        shapes.circle(cx, cy + 5f, 51f, 48)
+        shapes.circle(cx, cy + 5f, 51f)
 
         // Every chapter foe gets a distinct silhouette accent, not just a new label.
         when ((engine.wave - 1) % 4) {
@@ -308,15 +308,15 @@ class BattleScreen(
                 shapes.triangle(cx - 35f, cy + 39f, cx - 51f, cy + 83f, cx - 8f, cy + 54f)
                 shapes.triangle(cx + 8f, cy + 54f, cx + 51f, cy + 83f, cx + 35f, cy + 39f)
                 shapes.color = enemyGold
-                shapes.circle(cx, cy + 61f, 8f, 48)
+                shapes.circle(cx, cy + 61f, 8f)
             }
             1 -> {
                 shapes.color = enemyDark
                 shapes.triangle(cx - 43f, cy + 6f, cx - 61f, cy + 35f, cx - 22f, cy + 27f)
                 shapes.triangle(cx + 22f, cy + 27f, cx + 61f, cy + 35f, cx + 43f, cy + 6f)
                 shapes.color = enemyLight
-                shapes.circle(cx - 39f, cy - 15f, 9f, 48)
-                shapes.circle(cx + 39f, cy - 15f, 9f, 48)
+                shapes.circle(cx - 39f, cy - 15f, 9f)
+                shapes.circle(cx + 39f, cy - 15f, 9f)
             }
             2 -> {
                 shapes.color = enemyDark
@@ -335,21 +335,21 @@ class BattleScreen(
         }
 
         shapes.color = enemyLight
-        shapes.circle(cx - 21f, cy - 23f, 23f, 48)
-        shapes.circle(cx + 22f, cy - 23f, 23f, 48)
+        shapes.circle(cx - 21f, cy - 23f, 23f)
+        shapes.circle(cx + 22f, cy - 23f, 23f)
         shapes.color = enemyDark
-        shapes.circle(cx - 17f, cy + 19f, 7f, 48)
-        shapes.circle(cx + 18f, cy + 19f, 7f, 48)
+        shapes.circle(cx - 17f, cy + 19f, 7f)
+        shapes.circle(cx + 18f, cy + 19f, 7f)
         shapes.color = eyeWhite
-        shapes.circle(cx - 16f, cy + 20f, 3f, 48)
-        shapes.circle(cx + 19f, cy + 20f, 3f, 48)
+        shapes.circle(cx - 16f, cy + 20f, 3f)
+        shapes.circle(cx + 19f, cy + 20f, 3f)
         shapes.color = enemyGold
         shapes.triangle(cx - 25f, cy - 3f, cx - 17f, cy - 17f, cx - 9f, cy - 3f)
         shapes.triangle(cx + 9f, cy - 3f, cx + 17f, cy - 17f, cx + 25f, cy - 3f)
         shapes.color = enemyDark
         shapes.rect(cx - 15f, cy - 25f, 30f, 5f)
         shapes.color = enemyGold
-        shapes.circle(cx, cy + 55f, 7f, 48)
+        shapes.circle(cx, cy + 55f, 7f)
     }
 
     private fun drawWordBoard() {
@@ -372,10 +372,10 @@ class BattleScreen(
         shapes.color = color
         shapes.rect(x + radius, y, width - radius * 2f, height)
         shapes.rect(x, y + radius, width, height - radius * 2f)
-        shapes.circle(x + radius, y + radius, radius, 48)
-        shapes.circle(x + width - radius, y + radius, radius, 48)
-        shapes.circle(x + radius, y + height - radius, radius, 48)
-        shapes.circle(x + width - radius, y + height - radius, radius, 48)
+        shapes.circle(x + radius, y + radius, radius)
+        shapes.circle(x + width - radius, y + radius, radius)
+        shapes.circle(x + radius, y + height - radius, radius)
+        shapes.circle(x + width - radius, y + height - radius, radius)
     }
 
     private fun drawText() {

@@ -16,7 +16,6 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
-import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.FitViewport
 import com.pogo.wordbound.ui.GameUiTheme
@@ -37,7 +36,6 @@ class MainMenuScreen(
     private val shapes = ShapeRenderer()
     private val font = BitmapFont()
     private val layout = GlyphLayout()
-    private val point = Vector2()
     private val uiTheme = GameUiTheme()
     private val uiStage = Stage(viewport)
     private val inputMultiplexer = InputMultiplexer(uiStage, this)
@@ -127,7 +125,7 @@ class MainMenuScreen(
             val x = ((i * 173) % 470 + 5).toFloat()
             val y = ((i * 89) % 840 + 7).toFloat()
             shapes.color = if (i % 4 == 0) starColor else dimStarColor
-            shapes.circle(x, y, if (i % 6 == 0) 2.4f else 1.1f, 48)
+            shapes.circle(x, y, if (i % 6 == 0) 2.4f else 1.1f)
         }
 
         roundedRect(13f, 13f, 454f, 828f, 25f, panelEdge)
@@ -136,9 +134,9 @@ class MainMenuScreen(
 
         // A soft halo keeps the mascot visually dominant without obscuring the world.
         shapes.color = haloColor
-        shapes.circle(240f, 602f, 154f, 48)
+        shapes.circle(240f, 602f, 154f)
         shapes.color = haloSoftColor
-        shapes.circle(240f, 602f, 185f, 48)
+        shapes.circle(240f, 602f, 185f)
 
         drawPogo(240f, 590f + sin(elapsed * 2.1f) * 5f)
 
@@ -202,7 +200,7 @@ class MainMenuScreen(
         shapes.ellipse(cx - 49f, cy - 62f + bob, 98f, 83f)
         shapes.color = gold
         shapes.rect(cx - 47f, cy - 62f + bob, 94f, 5f)
-        shapes.circle(cx + 37f, cy - 57f + bob, 7f, 48)
+        shapes.circle(cx + 37f, cy - 57f + bob, 7f)
 
         // Head and ears.
         shapes.color = furDark
@@ -215,40 +213,40 @@ class MainMenuScreen(
         shapes.triangle(cx - 70f, cy + 78f + bob, cx - 73f, cy + 111f + bob, cx - 50f, cy + 83f + bob)
         shapes.triangle(cx + 50f, cy + 83f + bob, cx + 73f, cy + 111f + bob, cx + 70f, cy + 78f + bob)
         shapes.color = fur
-        shapes.circle(cx, cy + 28f + bob, 91f, 48)
+        shapes.circle(cx, cy + 28f + bob, 91f)
         shapes.color = cream
         shapes.ellipse(cx - 58f, cy - 23f + bob, 116f, 72f)
         shapes.color = mask
         shapes.ellipse(cx - 56f, cy + 6f + bob, 49f, 43f)
         shapes.ellipse(cx + 7f, cy + 6f + bob, 49f, 43f)
         shapes.color = eyeWhite
-        shapes.circle(cx - 31f, cy + 31f + bob, 10f, 48)
-        shapes.circle(cx + 31f, cy + 31f + bob, 10f, 48)
+        shapes.circle(cx - 31f, cy + 31f + bob, 10f)
+        shapes.circle(cx + 31f, cy + 31f + bob, 10f)
         shapes.color = ink
-        shapes.circle(cx - 28f, cy + 31f + bob, 4.5f, 48)
-        shapes.circle(cx + 34f, cy + 31f + bob, 4.5f, 48)
+        shapes.circle(cx - 28f, cy + 31f + bob, 4.5f)
+        shapes.circle(cx + 34f, cy + 31f + bob, 4.5f)
         shapes.color = eyeWhite
-        shapes.circle(cx - 30f, cy + 35f + bob, 2.5f, 48)
-        shapes.circle(cx + 32f, cy + 35f + bob, 2.5f, 48)
+        shapes.circle(cx - 30f, cy + 35f + bob, 2.5f)
+        shapes.circle(cx + 32f, cy + 35f + bob, 2.5f)
         shapes.color = furDark
-        shapes.circle(cx - 47f, cy - 8f + bob, 2f, 48)
-        shapes.circle(cx - 39f, cy - 3f + bob, 2f, 48)
-        shapes.circle(cx + 39f, cy - 3f + bob, 2f, 48)
-        shapes.circle(cx + 47f, cy - 8f + bob, 2f, 48)
-        shapes.circle(cx, cy - 4f + bob, 11f, 48)
+        shapes.circle(cx - 47f, cy - 8f + bob, 2f)
+        shapes.circle(cx - 39f, cy - 3f + bob, 2f)
+        shapes.circle(cx + 39f, cy - 3f + bob, 2f)
+        shapes.circle(cx + 47f, cy - 8f + bob, 2f)
+        shapes.circle(cx, cy - 4f + bob, 11f)
         shapes.color = furDark
         shapes.ellipse(cx - 20f, cy - 21f + bob, 40f, 5f)
 
         // Flowing scarf, buckle and satchel details.
         shapes.color = goldBright
-        shapes.circle(cx + 1f, cy - 54f + bob, 8f, 48)
+        shapes.circle(cx + 1f, cy - 54f + bob, 8f)
         shapes.color = scarfShadow
         shapes.triangle(cx - 44f, cy - 31f + bob, cx + 41f, cy - 31f + bob, cx + 16f, cy - 72f + bob)
         shapes.color = scarfColor
         shapes.triangle(cx - 40f, cy - 34f + bob, cx + 39f, cy - 34f + bob, cx + 13f, cy - 68f + bob)
         shapes.triangle(cx - 45f, cy - 29f + bob, cx - 99f, cy - 2f + bob, cx - 49f, cy - 48f + bob)
         shapes.color = gold
-        shapes.circle(cx + 66f, cy - 77f + bob, 11f, 48)
+        shapes.circle(cx + 66f, cy - 77f + bob, 11f)
         shapes.rect(cx + 59f, cy - 88f + bob, 14f, 4f)
     }
 
@@ -256,10 +254,10 @@ class MainMenuScreen(
         shapes.color = color
         shapes.rect(x + r, y, w - 2f * r, h)
         shapes.rect(x, y + r, w, h - 2f * r)
-        shapes.circle(x + r, y + r, r, 48)
-        shapes.circle(x + w - r, y + r, r, 48)
-        shapes.circle(x + r, y + h - r, r, 48)
-        shapes.circle(x + w - r, y + h - r, r, 48)
+        shapes.circle(x + r, y + r, r)
+        shapes.circle(x + w - r, y + r, r)
+        shapes.circle(x + r, y + h - r, r)
+        shapes.circle(x + w - r, y + h - r, r)
     }
 
     private fun centered(text: String, cx: Float, y: Float, scale: Float, color: Color) {
@@ -268,9 +266,6 @@ class MainMenuScreen(
         layout.setText(font, text)
         font.draw(batch, layout, cx - layout.width / 2f, y)
     }
-
-    private fun worldPoint(x: Int, y: Int): Vector2 =
-        viewport.unproject(point.set(x.toFloat(), y.toFloat()))
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean = false
 

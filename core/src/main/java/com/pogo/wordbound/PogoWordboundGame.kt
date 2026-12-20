@@ -9,18 +9,34 @@ import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.screens.BattleScreen
 import com.pogo.wordbound.screens.MainMenuScreen
+import com.pogo.wordbound.screens.StartupErrorScreen
 
+/**
+ * Owns application startup, persistent progress, and all screen transitions.
+ * The first screen is installed synchronously on LibGDX's GL thread; only
+ * transitions initiated by UI input are deferred until the input callback ends.
+ */
 class PogoWordboundGame : Game() {
     private lateinit var dictionary: WordDictionary
     private lateinit var progress: GameProgress
     private var screenChangeQueued = false
 
     override fun create() {
-        dictionary = WordDictionaryLoader.load(
-            Gdx.files.internal("data/dictionary/scowl-us-60.txt")
-        )
-        progress = GameProgress(Gdx.app.getPreferences("pogo-wordbound-save-v1"))
-        showMainMenu()
+        try {
+            val dictionaryFile = Gdx.files.internal("data/dictionary/scowl-us-60.txt")
+            check(dictionaryFile.exists()) {
+                "The bundled word dictionary is missing: data/dictionary/scowl-us-60.txt"
+            }
+            dictionary = WordDictionaryLoader.load(dictionaryFile)
+            check(dictionary.size > 0) { "The bundled word dictionary is empty." }
+            progress = GameProgress(Gdx.app.getPreferences("pogo-wordbound-save-v1"))
+
+            // Do not enqueue the first screen: Game.render() has nothing to draw
+            // while screen is null, which can look like a permanently white window.
+            replaceScreen(createMainMenu())
+        } catch (error: Exception) {
+            showStartupError(error)
+        }
     }
 
     fun startNewAdventure() = enqueueScreenChange {
@@ -40,29 +56,36 @@ class PogoWordboundGame : Game() {
         if (!progress.hasContinue) {
             progress.startNewRun()
             startBattle(1, 0, 0, 100, null, 0, emptyList())
-            return@enqueueScreenChange
+        } else {
+            startBattle(
+                wave = progress.continueWave,
+                score = progress.continueScore,
+                gold = progress.continueGold,
+                heroHealth = progress.continueHeroHealth,
+                enemyHealth = progress.continueEnemyHealth.takeIf { it > 0 },
+                wordsPlayed = progress.continueWordsPlayed,
+                usedWords = progress.continueUsedWords
+            )
         }
-        startBattle(
-            wave = progress.continueWave,
-            score = progress.continueScore,
-            gold = progress.continueGold,
-            heroHealth = progress.continueHeroHealth,
-            enemyHealth = progress.continueEnemyHealth.takeIf { it > 0 },
-            wordsPlayed = progress.continueWordsPlayed,
-            usedWords = progress.continueUsedWords
-        )
     }
 
     fun showMainMenu() = enqueueScreenChange {
-        replaceScreen(MainMenuScreen(this, progress, dictionary.size))
+        replaceScreen(createMainMenu())
     }
+
+    private fun createMainMenu(): ScreenAdapter =
+        MainMenuScreen(this, progress, dictionary.size)
 
     private fun enqueueScreenChange(change: () -> Unit) {
         if (screenChangeQueued) return
         screenChangeQueued = true
         Gdx.app.postRunnable {
             screenChangeQueued = false
-            change()
+            try {
+                change()
+            } catch (error: Exception) {
+                showStartupError(error)
+            }
         }
     }
 
@@ -97,11 +120,22 @@ class PogoWordboundGame : Game() {
 
     private fun replaceScreen(next: ScreenAdapter) {
         val previous = screen
-        // Game.setScreen owns hide/show. Dispose the old screen only after the
-        // new screen is installed, and never call show() twice.
+        if (previous === next) return
         next.resize(Gdx.graphics.width, Gdx.graphics.height)
+        // LibGDX Game.setScreen handles hide/show and swaps the active screen.
         screen = next
+        // Dispose only after the replacement is active; its show() may install
+        // a different InputProcessor, which the old screen must not clear.
         previous?.dispose()
+    }
+
+    private fun showStartupError(error: Exception) {
+        Gdx.app.error("PogoWordbound", "Screen startup/transition failed", error)
+        try {
+            replaceScreen(StartupErrorScreen(error))
+        } catch (fallbackError: Exception) {
+            Gdx.app.error("PogoWordbound", "Unable to create diagnostic screen", fallbackError)
+        }
     }
 
     override fun dispose() {

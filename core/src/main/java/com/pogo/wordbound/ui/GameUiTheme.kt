@@ -123,8 +123,8 @@ internal class GameUiTheme : Disposable {
         roundedRect(pixmap, 20, 82, 216, 24, 14, highlight)
         roundedRect(pixmap, 20, 24, 216, 8, 4, Color(1f, 1f, 1f, 0.20f))
 
-        val texture = Texture(pixmap, true)
-        texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+        val texture = Texture(pixmap)
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         pixmap.dispose()
         skin.add("$name-texture", texture, Texture::class.java)
         skin.add(name, TextureRegionDrawable(TextureRegion(texture)), Drawable::class.java)
