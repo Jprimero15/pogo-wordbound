@@ -245,6 +245,32 @@ class BattleScreen(
         shapes.circle(x + width - radius, y + height - radius, radius)
     }
 
+    private fun drawSpriteLayer() {
+        val shake = if (screenShake > 0f) sin(elapsed * 75f) * screenShake * 8f else 0f
+        val heroLunge = if (attackAnimation > 0f) sin((1f - attackAnimation / 0.34f) * Math.PI).toFloat() * 23f else 0f
+        val heroFrame = when (heroState) {
+            HeroState.ATTACK -> assets.pogoAttack.getKeyFrame(heroAnimationTime)
+            HeroState.HIT -> assets.pogoHit.getKeyFrame(heroAnimationTime)
+            HeroState.VICTORY -> assets.pogoVictory.getKeyFrame(elapsed)
+            HeroState.IDLE -> assets.pogoIdle.getKeyFrame(elapsed)
+        }
+        val heroX = 139f + shake + heroLunge
+        val heroY = 620f + sin(elapsed * 2.2f) * 4f
+        batch.begin()
+        batch.draw(assets.brambleSlime, 264f, 620f, 154f, 116f)
+        batch.draw(heroFrame, heroX - 66f, heroY, 132f, 166f)
+        for (index in engine.tiles.indices) {
+            val column = index % BattleEngine.COLUMNS
+            val row = index / BattleEngine.COLUMNS
+            val x = boardX + column * (tileWidth + tileGap)
+            val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
+            val region = if (engine.isSelected(index)) assets.selectedLetterTile else assets.letterTile
+            batch.draw(region, x, y, tileWidth, tileHeight)
+        }
+        batch.draw(assets.clearButton, 40f, 81f, 180f, 52f)
+        batch.draw(assets.attackButton, 250f, 81f, 190f, 52f)
+        batch.end()
+    }
     private fun drawText() {
         batch.begin()
         drawAt("POGO: WORDBOUND", 43f, 824f, 1.05f, parchmentBright)
