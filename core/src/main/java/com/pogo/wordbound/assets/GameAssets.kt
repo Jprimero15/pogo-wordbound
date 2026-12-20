@@ -16,7 +16,6 @@ class GameAssets : Disposable {
     val pogoSheet = Texture(Gdx.files.internal("sprites/pogo-sheet.png"))
     val brambleSlime = Texture(Gdx.files.internal("sprites/bramble-slime.png"))
     val uiAtlas = Texture(Gdx.files.internal("ui/ui-atlas.png"))
-    val forestStage = Texture(Gdx.files.internal("backgrounds/forest-stage.jpg"))
 
     private val pogoFrames: Array<Array<TextureRegion>> =
         TextureRegion.split(pogoSheet, pogoSheet.width / 4, pogoSheet.height / 2)
@@ -55,7 +54,7 @@ class GameAssets : Disposable {
     val woodPanel = TextureRegion(uiAtlas, 2, 178, 256, 128)
 
     init {
-        listOf(pogoSheet, brambleSlime, uiAtlas, forestStage).forEach { texture ->
+        listOf(pogoSheet, brambleSlime, uiAtlas).forEach { texture ->
             texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }
     }
@@ -64,6 +63,5 @@ class GameAssets : Disposable {
         pogoSheet.dispose()
         brambleSlime.dispose()
         uiAtlas.dispose()
-        forestStage.dispose()
     }
 }
