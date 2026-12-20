@@ -22,4 +22,4 @@ A word is built in the exact order letters are tapped. Any board position can be
 
 ## Rendering and performance
 
-Screens own and dispose their SpriteBatch, ShapeRenderer, BitmapFont, and viewport. Colors, text layout helpers, and character/tile drawing parameters are reused. The main render loop performs no asset loading, file I/O, or dictionary construction.
+Screens own and dispose their SpriteBatch, ShapeRenderer, BitmapFont, and viewport. `GameAssets` owns shared textures and sprite animations for the life of the game session; screens keep only local animation clocks. Textures are loaded once, use linear filtering, and are disposed when the game exits. If the optional art files are absent, `GameAssets` builds lightweight fallback textures from Pixmaps so a clean checkout does not crash.
