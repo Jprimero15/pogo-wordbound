@@ -68,7 +68,6 @@ class BattleScreen(
     private val tileBase = Color(1f, 0.98f, 0.88f, 1f)
     private val stageHalo = Color(0.70f, 0.83f, 0.46f, 0.08f)
     private val tileShadow = Color(0.27f, 0.20f, 0.12f, 1f)
-    private val clearButton = Color(0.40f, 0.31f, 0.20f, 1f)
     private val disabledAttack = Color(0.40f, 0.38f, 0.29f, 1f)
     private val readyAttack = Color(0.58f, 0.36f, 0.13f, 1f)
     private val scarfTeal = Color(0.12f, 0.51f, 0.60f, 1f)
