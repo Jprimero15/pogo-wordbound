@@ -25,7 +25,7 @@ class GameProgress(private val preferences: Preferences) {
     val continueScore: Int get() = preferences.getInteger("continueScore", 0).coerceAtLeast(0)
     val continueGold: Int get() = preferences.getInteger("continueGold", 0).coerceAtLeast(0)
     val continueHeroHealth: Int get() = preferences.getInteger("continueHeroHealth", BattleEngine.BASE_HEALTH)
-        .coerceIn(1, BattleEngine.BASE_HEALTH + 400)
+        .coerceIn(1, BattleEngine.BASE_HEALTH + (continueLevel - 1) * 8)
     val continueEnemyHealth: Int get() = preferences.getInteger("continueEnemyHealth", 0).coerceAtLeast(0)
     val continueWordsPlayed: Int get() = preferences.getInteger("continueWordsPlayed", 0).coerceAtLeast(0)
     val continueUsedWords: List<String>

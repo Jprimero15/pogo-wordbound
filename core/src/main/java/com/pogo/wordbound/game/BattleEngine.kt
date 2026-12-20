@@ -2,6 +2,7 @@ package com.pogo.wordbound.game
 
 import com.pogo.wordbound.dictionary.WordDictionary
 import kotlin.random.Random
+import java.util.Collections
 
 enum class WordResultKind {
     TOO_SHORT, NOT_A_WORD, ALREADY_USED, ATTACK, SPELL, POTION, NO_RESOURCE, VICTORY, DEFEAT
@@ -86,10 +87,11 @@ class BattleEngine(
 
     val tiles: CharArray = CharArray(TILE_COUNT)
     private val chosenTiles = ArrayList<Int>(MAX_WORD_LENGTH)
+    private val selectedIndicesView: List<Int> = Collections.unmodifiableList(chosenTiles)
     private val usedWords = LinkedHashSet<String>()
 
     val selectedIndices: List<Int>
-        get() = chosenTiles.toList()
+        get() = selectedIndicesView
 
     var selectedWord: String = ""
         private set

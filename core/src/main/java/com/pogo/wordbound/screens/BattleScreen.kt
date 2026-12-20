@@ -77,6 +77,8 @@ class BattleScreen(
     private val green = Color(0.23f, 0.69f, 0.39f, 1f)
     private val red = Color(0.78f, 0.25f, 0.20f, 1f)
     private val barBack = Color(0.04f, 0.06f, 0.05f, 1f)
+    private val manaBar = Color(0.34f, 0.62f, 0.95f, 1f)
+    private val stageHalo = Color(0.78f, 0.84f, 0.48f, 0.08f)
     private val letterInk = Color(0.19f, 0.14f, 0.09f, 1f)
 
     private var overlay = Overlay.NONE
@@ -151,7 +153,7 @@ class BattleScreen(
         roundedRect(29f + shake, 588f, 422f, 195f, 20f, panelEdge)
         roundedRect(35f + shake, 594f, 410f, 183f, 16f, stageGreen)
         roundedRect(43f + shake, 602f, 394f, 166f, 13f, stageLight)
-        shapes.color = Color(0.78f, 0.84f, 0.48f, 0.08f)
+        shapes.color = stageHalo
         shapes.circle(137f + shake, 700f, 88f)
         shapes.circle(344f + shake, 700f, 88f)
         roundedRect(58f + shake, 620f, 365f, 10f, 5f, forestDeep)
@@ -182,7 +184,7 @@ class BattleScreen(
         if (heroRatio > 0f) roundedRect(48f, 611f, 172f * heroRatio, 10f, 5f, green)
         if (enemyRatio > 0f) roundedRect(260f, 611f, 172f * enemyRatio, 10f, 5f, red)
         roundedRect(48f, 594f, 172f, 5f, 2f, barBack)
-        if (engine.mana > 0) roundedRect(48f, 594f, 172f * engine.mana / 100f, 5f, 2f, Color(0.34f, 0.62f, 0.95f, 1f))
+        if (engine.mana > 0) roundedRect(48f, 594f, 172f * engine.mana / 100f, 5f, 2f, manaBar)
     }
 
     private fun drawHud() {
