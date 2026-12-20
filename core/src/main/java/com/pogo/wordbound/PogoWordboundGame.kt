@@ -13,6 +13,7 @@ import com.pogo.wordbound.screens.MainMenuScreen
 class PogoWordboundGame : Game() {
     private lateinit var dictionary: WordDictionary
     private lateinit var progress: GameProgress
+    private var screenChangeQueued = false
 
     override fun create() {
         dictionary = WordDictionaryLoader.load(
@@ -22,7 +23,7 @@ class PogoWordboundGame : Game() {
         showMainMenu()
     }
 
-    fun startNewAdventure() {
+    fun startNewAdventure() = enqueueScreenChange {
         progress.startNewRun()
         startBattle(
             wave = 1,
@@ -35,10 +36,11 @@ class PogoWordboundGame : Game() {
         )
     }
 
-    fun continueAdventure() {
+    fun continueAdventure() = enqueueScreenChange {
         if (!progress.hasContinue) {
-            startNewAdventure()
-            return
+            progress.startNewRun()
+            startBattle(1, 0, 0, 100, null, 0, emptyList())
+            return@enqueueScreenChange
         }
         startBattle(
             wave = progress.continueWave,
@@ -51,8 +53,17 @@ class PogoWordboundGame : Game() {
         )
     }
 
-    fun showMainMenu() {
+    fun showMainMenu() = enqueueScreenChange {
         replaceScreen(MainMenuScreen(this, progress, dictionary.size))
+    }
+
+    private fun enqueueScreenChange(change: () -> Unit) {
+        if (screenChangeQueued) return
+        screenChangeQueued = true
+        Gdx.app.postRunnable {
+            screenChangeQueued = false
+            change()
+        }
     }
 
     private fun startBattle(
@@ -85,13 +96,12 @@ class PogoWordboundGame : Game() {
     }
 
     private fun replaceScreen(next: ScreenAdapter) {
-        screen?.let {
-            it.hide()
-            it.dispose()
-        }
-        screen = next
-        next.show()
+        val previous = screen
+        // Game.setScreen owns hide/show. Dispose the old screen only after the
+        // new screen is installed, and never call show() twice.
         next.resize(Gdx.graphics.width, Gdx.graphics.height)
+        screen = next
+        previous?.dispose()
     }
 
     override fun dispose() {

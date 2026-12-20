@@ -3,6 +3,11 @@ package com.pogo.wordbound.screens
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputProcessor
+import com.badlogic.gdx.InputMultiplexer
+import com.badlogic.gdx.scenes.scene2d.InputEvent
+import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
@@ -12,7 +17,9 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.FitViewport
+import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.PogoWordboundGame
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.progression.GameProgress
@@ -31,6 +38,9 @@ class MainMenuScreen(
     private val font = BitmapFont()
     private val layout = GlyphLayout()
     private val point = Vector2()
+    private val uiTheme = GameUiTheme()
+    private val uiStage = Stage(viewport)
+    private val inputMultiplexer = InputMultiplexer(uiStage, this)
 
     private val forest = Color(0.045f, 0.105f, 0.09f, 1f)
     private val forestDeep = Color(0.02f, 0.055f, 0.05f, 1f)
@@ -60,11 +70,43 @@ class MainMenuScreen(
     private var elapsed = 0f
 
     init {
-        font.data.setScale(1f)
+        font.data.setScale(1.25f)
+        buildMenuUi()
+    }
+
+    private fun buildMenuUi() {
+        val newAdventure = TextButton("NEW ADVENTURE", uiTheme.primaryButtonStyle).apply {
+            pad(0f)
+            label.setAlignment(Align.center)
+            label.setFontScale(1.25f)
+            setBounds(47f, 283f, 386f, 66f)
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    game.startNewAdventure()
+                }
+            })
+        }
+        val continueAdventure = TextButton(
+            if (progress.hasContinue) "CONTINUE ADVENTURE" else "NO SAVED ADVENTURE",
+            if (progress.hasContinue) uiTheme.secondaryButtonStyle else uiTheme.disabledButtonStyle
+        ).apply {
+            pad(0f)
+            label.setAlignment(Align.center)
+            label.setFontScale(1.08f)
+            setBounds(47f, 195f, 386f, 58f)
+            isDisabled = !progress.hasContinue
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    if (progress.hasContinue) game.continueAdventure()
+                }
+            })
+        }
+        uiStage.addActor(newAdventure)
+        uiStage.addActor(continueAdventure)
     }
 
     override fun show() {
-        Gdx.input.inputProcessor = this
+        Gdx.input.inputProcessor = inputMultiplexer
     }
 
     override fun render(delta: Float) {
@@ -85,7 +127,7 @@ class MainMenuScreen(
             val x = ((i * 173) % 470 + 5).toFloat()
             val y = ((i * 89) % 840 + 7).toFloat()
             shapes.color = if (i % 4 == 0) starColor else dimStarColor
-            shapes.circle(x, y, if (i % 6 == 0) 2.4f else 1.1f)
+            shapes.circle(x, y, if (i % 6 == 0) 2.4f else 1.1f, 48)
         }
 
         roundedRect(13f, 13f, 454f, 828f, 25f, panelEdge)
@@ -94,9 +136,9 @@ class MainMenuScreen(
 
         // A soft halo keeps the mascot visually dominant without obscuring the world.
         shapes.color = haloColor
-        shapes.circle(240f, 602f, 154f)
+        shapes.circle(240f, 602f, 154f, 48)
         shapes.color = haloSoftColor
-        shapes.circle(240f, 602f, 185f)
+        shapes.circle(240f, 602f, 185f, 48)
 
         drawPogo(240f, 590f + sin(elapsed * 2.1f) * 5f)
 
@@ -104,10 +146,6 @@ class MainMenuScreen(
         shapes.color = shadowColor
         shapes.ellipse(150f, 475f, 180f, 25f)
 
-        roundedRect(42f, 278f, 396f, 76f, 17f, panelEdge)
-        roundedRect(47f, 283f, 386f, 66f, 14f, gold)
-        roundedRect(42f, 190f, 396f, 68f, 16f, panelEdge)
-        roundedRect(47f, 195f, 386f, 58f, 13f, if (progress.hasContinue) forestGlow else disabled)
         roundedRect(55f, 96f, 370f, 62f, 14f, panel)
         shapes.end()
 
@@ -115,13 +153,13 @@ class MainMenuScreen(
         centered("POGO", 240f, 425f, 2.35f, parchmentBright)
         centered("W O R D B O U N D", 240f, 396f, 0.82f, goldBright)
         centered("A WORD-POWERED ADVENTURE", 240f, 370f, 0.66f, muted)
-        centered("NEW ADVENTURE", 240f, 326f, 1.12f, ink)
-        centered(if (progress.hasContinue) "CONTINUE ADVENTURE" else "NO SAVED ADVENTURE", 240f, 231f, 0.92f, parchmentBright)
         centered("BEST WAVE  " + progress.bestWave + "     BEST SCORE  " + progress.bestScore, 240f, 133f, 0.72f, parchmentBright)
         centered("OFFLINE WORD LIBRARY  •  " + dictionarySize + " WORDS", 240f, 114f, 0.58f, muted)
         centered("TAP LETTERS. CAST WORDS. EXPLORE.", 240f, 65f, 0.62f, muted)
         batch.end()
-        font.data.setScale(1f)
+        uiStage.act(delta.coerceIn(0f, 0.05f))
+        uiStage.draw()
+        font.data.setScale(1.25f)
     }
 
     private fun drawPogo(cx: Float, cy: Float) {
@@ -164,7 +202,7 @@ class MainMenuScreen(
         shapes.ellipse(cx - 49f, cy - 62f + bob, 98f, 83f)
         shapes.color = gold
         shapes.rect(cx - 47f, cy - 62f + bob, 94f, 5f)
-        shapes.circle(cx + 37f, cy - 57f + bob, 7f)
+        shapes.circle(cx + 37f, cy - 57f + bob, 7f, 48)
 
         // Head and ears.
         shapes.color = furDark
@@ -177,40 +215,40 @@ class MainMenuScreen(
         shapes.triangle(cx - 70f, cy + 78f + bob, cx - 73f, cy + 111f + bob, cx - 50f, cy + 83f + bob)
         shapes.triangle(cx + 50f, cy + 83f + bob, cx + 73f, cy + 111f + bob, cx + 70f, cy + 78f + bob)
         shapes.color = fur
-        shapes.circle(cx, cy + 28f + bob, 91f)
+        shapes.circle(cx, cy + 28f + bob, 91f, 48)
         shapes.color = cream
         shapes.ellipse(cx - 58f, cy - 23f + bob, 116f, 72f)
         shapes.color = mask
         shapes.ellipse(cx - 56f, cy + 6f + bob, 49f, 43f)
         shapes.ellipse(cx + 7f, cy + 6f + bob, 49f, 43f)
         shapes.color = eyeWhite
-        shapes.circle(cx - 31f, cy + 31f + bob, 10f)
-        shapes.circle(cx + 31f, cy + 31f + bob, 10f)
+        shapes.circle(cx - 31f, cy + 31f + bob, 10f, 48)
+        shapes.circle(cx + 31f, cy + 31f + bob, 10f, 48)
         shapes.color = ink
-        shapes.circle(cx - 28f, cy + 31f + bob, 4.5f)
-        shapes.circle(cx + 34f, cy + 31f + bob, 4.5f)
+        shapes.circle(cx - 28f, cy + 31f + bob, 4.5f, 48)
+        shapes.circle(cx + 34f, cy + 31f + bob, 4.5f, 48)
         shapes.color = eyeWhite
-        shapes.circle(cx - 30f, cy + 35f + bob, 2.5f)
-        shapes.circle(cx + 32f, cy + 35f + bob, 2.5f)
+        shapes.circle(cx - 30f, cy + 35f + bob, 2.5f, 48)
+        shapes.circle(cx + 32f, cy + 35f + bob, 2.5f, 48)
         shapes.color = furDark
-        shapes.circle(cx - 47f, cy - 8f + bob, 2f)
-        shapes.circle(cx - 39f, cy - 3f + bob, 2f)
-        shapes.circle(cx + 39f, cy - 3f + bob, 2f)
-        shapes.circle(cx + 47f, cy - 8f + bob, 2f)
-        shapes.circle(cx, cy - 4f + bob, 11f)
+        shapes.circle(cx - 47f, cy - 8f + bob, 2f, 48)
+        shapes.circle(cx - 39f, cy - 3f + bob, 2f, 48)
+        shapes.circle(cx + 39f, cy - 3f + bob, 2f, 48)
+        shapes.circle(cx + 47f, cy - 8f + bob, 2f, 48)
+        shapes.circle(cx, cy - 4f + bob, 11f, 48)
         shapes.color = furDark
         shapes.ellipse(cx - 20f, cy - 21f + bob, 40f, 5f)
 
         // Flowing scarf, buckle and satchel details.
         shapes.color = goldBright
-        shapes.circle(cx + 1f, cy - 54f + bob, 8f)
+        shapes.circle(cx + 1f, cy - 54f + bob, 8f, 48)
         shapes.color = scarfShadow
         shapes.triangle(cx - 44f, cy - 31f + bob, cx + 41f, cy - 31f + bob, cx + 16f, cy - 72f + bob)
         shapes.color = scarfColor
         shapes.triangle(cx - 40f, cy - 34f + bob, cx + 39f, cy - 34f + bob, cx + 13f, cy - 68f + bob)
         shapes.triangle(cx - 45f, cy - 29f + bob, cx - 99f, cy - 2f + bob, cx - 49f, cy - 48f + bob)
         shapes.color = gold
-        shapes.circle(cx + 66f, cy - 77f + bob, 11f)
+        shapes.circle(cx + 66f, cy - 77f + bob, 11f, 48)
         shapes.rect(cx + 59f, cy - 88f + bob, 14f, 4f)
     }
 
@@ -218,10 +256,10 @@ class MainMenuScreen(
         shapes.color = color
         shapes.rect(x + r, y, w - 2f * r, h)
         shapes.rect(x, y + r, w, h - 2f * r)
-        shapes.circle(x + r, y + r, r)
-        shapes.circle(x + w - r, y + r, r)
-        shapes.circle(x + r, y + h - r, r)
-        shapes.circle(x + w - r, y + h - r, r)
+        shapes.circle(x + r, y + r, r, 48)
+        shapes.circle(x + w - r, y + r, r, 48)
+        shapes.circle(x + r, y + h - r, r, 48)
+        shapes.circle(x + w - r, y + h - r, r, 48)
     }
 
     private fun centered(text: String, cx: Float, y: Float, scale: Float, color: Color) {
@@ -234,15 +272,7 @@ class MainMenuScreen(
     private fun worldPoint(x: Int, y: Int): Vector2 =
         viewport.unproject(point.set(x.toFloat(), y.toFloat()))
 
-    override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        val p = worldPoint(screenX, screenY)
-        if (p.x in 42f..438f && p.y in 278f..354f) {
-            game.startNewAdventure()
-        } else if (p.x in 42f..438f && p.y in 190f..258f && progress.hasContinue) {
-            game.continueAdventure()
-        }
-        return true
-    }
+    override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean = false
 
     override fun keyDown(keycode: Int): Boolean = keycode == Input.Keys.BACK
     override fun keyUp(keycode: Int): Boolean = false
@@ -261,6 +291,8 @@ class MainMenuScreen(
         batch.dispose()
         shapes.dispose()
         font.dispose()
-        if (Gdx.input.inputProcessor === this) Gdx.input.inputProcessor = null
+        uiStage.dispose()
+        uiTheme.dispose()
+        if (Gdx.input.inputProcessor === inputMultiplexer) Gdx.input.inputProcessor = null
     }
 }

@@ -113,18 +113,18 @@ internal class GameUiTheme : Disposable {
         }
 
     private fun addDrawable(name: String, fill: Color, edge: Color, highlight: Color) {
-        val pixmap = Pixmap(128, 64, Pixmap.Format.RGBA8888)
+        val pixmap = Pixmap(256, 128, Pixmap.Format.RGBA8888)
         pixmap.setBlending(Pixmap.Blending.SourceOver)
         pixmap.setColor(0f, 0f, 0f, 0f)
         pixmap.fill()
 
-        roundedRect(pixmap, 1, 1, 126, 62, 14, edge)
-        roundedRect(pixmap, 5, 6, 118, 54, 12, fill)
-        roundedRect(pixmap, 10, 41, 108, 12, 7, highlight)
-        roundedRect(pixmap, 10, 12, 108, 4, 2, Color(1f, 1f, 1f, 0.20f))
+        roundedRect(pixmap, 2, 2, 252, 124, 28, edge)
+        roundedRect(pixmap, 10, 12, 236, 108, 24, fill)
+        roundedRect(pixmap, 20, 82, 216, 24, 14, highlight)
+        roundedRect(pixmap, 20, 24, 216, 8, 4, Color(1f, 1f, 1f, 0.20f))
 
-        val texture = Texture(pixmap)
-        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        val texture = Texture(pixmap, true)
+        texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
         pixmap.dispose()
         skin.add("$name-texture", texture, Texture::class.java)
         skin.add(name, TextureRegionDrawable(TextureRegion(texture)), Drawable::class.java)

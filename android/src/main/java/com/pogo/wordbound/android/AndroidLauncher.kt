@@ -11,7 +11,7 @@ class AndroidLauncher : AndroidApplication() {
         val configuration = AndroidApplicationConfiguration().apply {
             useImmersiveMode = true
             useWakelock = false
-            numSamples = 0
+            numSamples = 4
         }
         initialize(PogoWordboundGame(), configuration)
     }
