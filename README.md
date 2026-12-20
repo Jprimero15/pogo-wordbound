@@ -12,7 +12,7 @@ An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX
 
 | Component | Version |
 |---|---|
-| Kotlin (AGP built-in) | 2.5.0 |
+| Kotlin (AGP built-in) | 2.2.10 |
 | LibGDX | 1.14.2 |
 | Android Gradle Plugin | 9.4.1 |
 | Gradle | 9.9.4 |
