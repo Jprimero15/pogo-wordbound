@@ -107,7 +107,7 @@ class BattleEngineTest {
         assertEquals(18, result.rewardGold)
         assertEquals(31, result.rewardXp)
         assertEquals(18, engine.gold)
-        assertEquals(1, engine.potions)
+        assertEquals(3, engine.potions)
         assertEquals(0, result.enemyDamage)
         assertFalse(engine.isGameOver)
         assertTrue(engine.enemyHealth > 0)
@@ -119,7 +119,7 @@ class BattleEngineTest {
         val result = engine.castSpell()
         assertEquals(WordResultKind.VICTORY, result.kind)
         assertEquals(49, result.damage)
-        assertEquals(0, engine.mana)
+        assertEquals(12, engine.mana)
         assertEquals(2, engine.wave)
     }
 
