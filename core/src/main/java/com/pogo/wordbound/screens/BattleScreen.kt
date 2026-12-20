@@ -17,7 +17,6 @@ import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.game.WordResult
 import com.pogo.wordbound.game.WordResultKind
-import com.pogo.wordbound.game.WordScoring
 import com.pogo.wordbound.progression.GameProgress
 import kotlin.math.sin
 
@@ -51,11 +50,9 @@ class BattleScreen(
     private val parchmentBright = Color(0.98f, 0.95f, 0.83f, 1f)
     private val ink = Color(0.15f, 0.18f, 0.13f, 1f)
     private val muted = Color(0.68f, 0.72f, 0.60f, 1f)
-    private val tileInkMuted = Color(0.45f, 0.40f, 0.30f, 1f)
     private val tileBase = Color(1f, 0.98f, 0.88f, 1f)
     private val stageHalo = Color(0.70f, 0.83f, 0.46f, 0.08f)
     private val tileShadow = Color(0.27f, 0.20f, 0.12f, 1f)
-    private val selectedBadge = Color(0.53f, 0.32f, 0.10f, 1f)
     private val clearButton = Color(0.40f, 0.31f, 0.20f, 1f)
     private val disabledAttack = Color(0.40f, 0.38f, 0.29f, 1f)
     private val readyAttack = Color(0.58f, 0.36f, 0.13f, 1f)
@@ -95,6 +92,7 @@ class BattleScreen(
     private var hitAnimation = 0f
     private var heroHitAnimation = 0f
     private var screenShake = 0f
+    private val tileFlights = HashMap<Int, Float>()
 
     init {
         font.data.setScale(1f)
@@ -267,6 +265,14 @@ class BattleScreen(
         roundedRect(25f, 150f, 430f, 426f, 17f, panelEdge)
         roundedRect(30f, 155f, 420f, 416f, 14f, parchment)
         roundedRect(40f, 540f, 400f, 30f, 9f, parchmentBright)
+        val slots = engine.selectedIndices.size.coerceAtLeast(1)
+        val slotWidth = 25f
+        val slotGap = 2f
+        val trayWidth = slots * slotWidth + (slots - 1) * slotGap
+        val trayStart = 240f - trayWidth / 2f
+        for (slot in 0 until slots) {
+            roundedRect(trayStart + slot * (slotWidth + slotGap), 543f, slotWidth, 23f, 5f, parchment)
+        }
 
         for (index in engine.tiles.indices) {
             val column = index % BattleEngine.COLUMNS
@@ -281,7 +287,8 @@ class BattleScreen(
             roundedRect(x + 3f, y + 3f + pulse, tileWidth - 6f, tileHeight - 6f, 6f,
                 if (selectedOrder >= 0) goldLight else tileBase)
             if (selectedOrder >= 0) {
-                roundedRect(x + 5f, y + tileHeight - 13f + pulse, 16f, 9f, 4f, selectedBadge)
+                roundedRect(x + 4f, y + 4f + pulse, tileWidth - 8f, tileHeight - 8f, 6f, gold)
+                roundedRect(x + 7f, y + 7f + pulse, tileWidth - 14f, tileHeight - 14f, 5f, parchmentBright)
             }
         }
     }
@@ -337,9 +344,29 @@ class BattleScreen(
             val x = boardX + column * (tileWidth + tileGap)
             val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
             val selectedOrder = engine.selectedIndices.indexOf(index)
-            centered(letterLabels[engine.tiles[index] - 'A'], x + tileWidth / 2f, y + 17f, 1.15f, ink)
-            drawAt(WordScoring.letterValue(engine.tiles[index]).toString(), x + tileWidth - 11f, y + 9f, 0.42f, tileInkMuted)
-            if (selectedOrder >= 0) centered((selectedOrder + 1).toString(), x + 13f, y + tileHeight - 5f, 0.42f, parchmentBright)
+            if (selectedOrder < 0) {
+                centered(letterLabels[engine.tiles[index] - 'A'], x + tileWidth / 2f, y + 17f, 1.15f, ink)
+            }
+        }
+
+        val selected = engine.selectedIndices
+        val slotWidth = 25f
+        val slotGap = 2f
+        val trayWidth = selected.size * slotWidth + (selected.size - 1).coerceAtLeast(0) * slotGap
+        val trayStart = 240f - trayWidth / 2f
+        selected.forEachIndexed { order, index ->
+            val column = index % BattleEngine.COLUMNS
+            val row = index / BattleEngine.COLUMNS
+            val sourceX = boardX + column * (tileWidth + tileGap) + tileWidth / 2f
+            val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap) + 17f
+            val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
+            val targetY = 559f
+            val start = tileFlights[index] ?: elapsed
+            val progress = ((elapsed - start) / 0.24f).coerceIn(0f, 1f)
+            val eased = 1f - (1f - progress) * (1f - progress) * (1f - progress)
+            val drawX = sourceX + (targetX - sourceX) * eased
+            val drawY = sourceY + (targetY - sourceY) * eased
+            centered(letterLabels[engine.tiles[index] - 'A'], drawX, drawY, 1.0f - 0.12f * eased, ink)
         }
 
         centered("CLEAR", 130f, 101f, 0.9f, parchmentBright)
@@ -413,6 +440,7 @@ class BattleScreen(
         }
         if (x in 35f..225f && y in 76f..138f) {
             engine.clearSelection()
+            tileFlights.clear()
             statusText = "SELECTION CLEARED."
             statusColor = muted
             return
@@ -427,7 +455,9 @@ class BattleScreen(
             ) return
             val row = BattleEngine.ROWS - 1 - visualRow
             val index = row * BattleEngine.COLUMNS + column
+            val wasSelected = engine.isSelected(index)
             if (engine.selectTile(index)) {
+                if (wasSelected) tileFlights.remove(index) else tileFlights[index] = elapsed
                 statusText = "TAP ANOTHER LETTER OR REMOVE A PICKED TILE."
                 statusColor = muted
             }
@@ -435,6 +465,7 @@ class BattleScreen(
     }
 
     private fun showResult(result: WordResult) {
+        tileFlights.clear()
         when (result.kind) {
             WordResultKind.TOO_SHORT -> {
                 statusText = "A WORD NEEDS AT LEAST THREE LETTERS."
