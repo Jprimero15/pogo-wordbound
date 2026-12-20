@@ -14,13 +14,16 @@
 - [x] Word scoring, enemy counterattacks, and deterministic tests.
 
 ## Milestone 3 — Storybook adventure loop
-- [x] Portrait RPG combat stage, responsive letter board, and animated Pogo/enemy battle poses.
+- [x] Portrait RPG combat stage, responsive 2D letter board, animated Pogo/enemy battle poses, and tap-to-tray letter flights.
+- [x] Uniform ordinary letter tiles with length-only damage; no per-letter point numbers.
+- [ ] Production sprite-sheet character pipeline and bespoke animated enemy sets (procedural poses remain a prototype).
 - [x] Main menu with New Adventure and Continue.
 - [x] Wave-based encounters, victory transition, rewards, and healing.
 - [x] Local checkpoint persistence, including health and used words.
 - [x] Chapter naming and scaling enemy encounters.
 - [ ] Dedicated map screen with chapter nodes and boss milestones.
 - [ ] More varied original enemy illustrations and attack animations.
+- [ ] Special gem tiles with distinct buffs and effects (deferred until the base tile experience is complete).
 
 ## Milestone 4 — RPG systems
 - [ ] Equipment, passive effects, and upgrade choices.
