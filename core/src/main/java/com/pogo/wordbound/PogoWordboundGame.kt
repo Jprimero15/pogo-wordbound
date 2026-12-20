@@ -17,6 +17,10 @@ class PogoWordboundGame : Game() {
     private lateinit var progress: GameProgress
     private var transitionQueued = false
 
+    @Volatile
+    var activeScreenName: String = "Starting"
+        private set
+
     override fun create() {
         try {
             val dictionaryFile = Gdx.files.internal("data/dictionary/scowl-us-60.txt")
@@ -115,6 +119,7 @@ class PogoWordboundGame : Game() {
         if (previous === next) return
         next.resize(Gdx.graphics.width, Gdx.graphics.height)
         screen = next
+        activeScreenName = next.javaClass.simpleName
         Gdx.app.log("PogoWordbound", "Active screen: ${next.javaClass.simpleName}")
         previous?.dispose()
     }
