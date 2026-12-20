@@ -4,9 +4,18 @@ An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX
 
 > Every word has power. Every adventure tells a story.
 
-## Status
+## Current playable build
 
-**Milestone 1 — Android foundation.** This repository contains the Android application shell, a procedural title-screen prototype, modular game architecture, and automated CI. Word gameplay, combat, campaign content, and final artwork are not implemented yet.
+**Milestone 2/3 — first playable battle.** The app now opens directly into a complete first-encounter loop instead of the original static title mock-up:
+
+- A 7 × 5 letter board with tap-to-select and drag-to-connect input. Consecutive tiles must touch horizontally, vertically, or diagonally; a tile cannot be reused in the same word.
+- Offline English word validation using the US size-35 SCOWL / English Speller Database list, plus a small curated Pogo vocabulary layer.
+- Word scoring combines letter values and a length bonus. Longer words hit harder.
+- Enemies take turns after valid attacks. Defeating an enemy advances the wave, awards gold, and restores some health.
+- Player health, enemy health, score, wave progression, word reuse protection, defeat, and restart are implemented.
+- Pogo and the first grove creatures are drawn from lightweight LibGDX primitives, so the first playable build needs no network or external art downloads.
+
+This is a **playable vertical slice**, not yet the full campaign. Equipment, save data, chapter progression, audio, animations, and final character/creature illustrations remain future milestones.
 
 ## Technology baseline
 
@@ -21,7 +30,7 @@ An Android-only, landscape word-powered fantasy RPG built with Kotlin and LibGDX
 | Target SDK | 36 |
 | Minimum SDK | 24 |
 
-Build scripts use Gradle Kotlin DSL and a centralized version catalog. AGP 9.6 supplies built-in Kotlin support, avoiding the deprecated `org.jetbrains.kotlin.android` plugin.
+Build scripts use Gradle Kotlin DSL and a centralized version catalog.
 
 ## Build
 
@@ -37,26 +46,33 @@ The Gradle Wrapper downloads the pinned Gradle 9.9.4 distribution and verifies i
 
 ## Architecture
 
-- `:core`: Android library module containing game rules, screens, rendering, and future word/combat/progression systems. Gameplay logic must not depend on Android APIs.
+- `:core`: renderer-independent battle rules, word scoring, dictionary access, and LibGDX screens.
 - `:android`: Android launcher, lifecycle, manifest, and native packaging.
-- `assets/`: original art, audio, and data; packaged from the repository root.
+- `assets/`: offline dictionary and future original art/audio.
 - `docs/`: architecture and roadmap.
-- `.github/workflows/`: CI.
+- `.github/workflows/`: Android CI.
+
+The battle engine is deterministic when supplied a seeded random source and a dictionary implementation. Its unit tests cover board paths, adjacency, word validation, combat turns, and scoring. Rendering code does not own battle rules.
+
+## Offline dictionary and attribution
+
+The bundled base list is the US size-35 English Speller Database (formerly SCOWLv2), generated from [wordlist.aspell.net](https://wordlist.aspell.net/). The file is kept in `assets/data/dictionary/scowl-us-35.txt`; a small hand-curated additions file supplies common three-letter words and Pogo-world terms. The loader normalizes case, accepts alphabetic entries only, applies a conservative length window, and excludes a starter set of profanity. The upstream notice is included at `assets/data/dictionary/SCOWL-LICENSE.txt`.
+
+The SCOWL/ESDB list is a general spelling resource, not a game-specific official tournament dictionary. Its contents and regional variants will be reviewed and tuned as the campaign and word tiers grow.
 
 ## LibGDX native packaging
 
-The Android module resolves LibGDX 1.14.2 native JARs and extracts the shared libraries into generated Android JNI directories before `preBuild`. The APK includes `libgdx.so` for `arm64-v8a`, `armeabi-v7a`, and `x86_64`. CI inspects the assembled APK and fails if any configured ABI is missing its LibGDX native library.
+The Android module resolves LibGDX 1.14.2 native JARs and extracts shared libraries into generated Android JNI directories before `preBuild`. The APK includes `libgdx.so` for `arm64-v8a`, `armeabi-v7a`, and `x86_64`. CI inspects the assembled APK and fails if any configured ABI is missing its LibGDX native library.
 
 ## Engineering principles
 
-1. Gameplay logic must not depend on Android APIs or rendering classes.
-2. Keep word validation and combat deterministic and unit-tested.
-3. Store chapters, enemies, equipment, and balance data in versioned JSON.
-4. Offline-first: no login, ads, analytics, or network requirement.
-5. Use a 1280×720 virtual world with `FitViewport` for landscape scaling.
-6. Reuse rendering objects and avoid allocations inside the frame loop.
-7. Screens dispose resources they own; shared assets belong to a future asset service.
-8. Keep the project Android-only unless the product direction changes.
+1. Keep gameplay logic independent of Android and rendering APIs.
+2. Keep word validation, scoring, and combat deterministic and unit-tested.
+3. Package the complete playable dictionary for offline use.
+4. Avoid allocations and expensive work inside the frame-render loop.
+5. Use a 1280 × 720 virtual world with `FitViewport` for landscape scaling.
+6. Keep the project Android-only unless the product direction changes.
+7. Use original Pogo characters, story, artwork, music, and game assets.
 
 ## CI
 

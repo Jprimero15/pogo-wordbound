@@ -4,26 +4,24 @@
 - [x] Kotlin + LibGDX Android modules.
 - [x] Android-only launcher and landscape orientation.
 - [x] 16:9 virtual viewport.
-- [x] Procedural title-screen placeholder.
 - [x] Gradle Kotlin DSL and centralized version catalog.
 - [x] Android native ABI packaging.
 - [x] GitHub Actions tests, lint, and debug APK workflow.
-- [ ] Verify first remote CI run and resolve environment-specific issues.
-- [ ] Add standard Gradle Wrapper.
 
 ## Milestone 2 — Word puzzle prototype
-- [ ] Letter tile model and board generation.
-- [ ] Tap and drag tile selection.
-- [ ] Word construction and cancellation.
-- [ ] Offline dictionary repository.
-- [ ] Word scoring and deterministic tests.
+- [x] 7 × 5 letter tile model and board generation.
+- [x] Tap selection and drag-to-connect word construction.
+- [x] Tile cancellation and selection clearing.
+- [x] Offline SCOWL/ESDB dictionary plus Pogo vocabulary additions.
+- [x] Word scoring based on letter values and length.
+- [x] Deterministic, renderer-independent unit tests.
 
 ## Milestone 3 — Battle loop
-- [ ] Player and enemy battle state.
-- [ ] Turn state machine.
-- [ ] Damage and defense calculation.
-- [ ] Enemy intent and attack.
-- [ ] Victory/defeat resolution.
+- [x] Player and enemy battle state.
+- [x] Turn state machine.
+- [x] Damage and enemy attack calculation.
+- [x] Enemy defeat, wave advancement, gold, and healing.
+- [x] Victory/defeat resolution and restart.
 
 ## Milestone 4 — RPG systems
 - [ ] Equipment and passive effects.
@@ -38,8 +36,8 @@
 - [ ] Original Pogo character art and animation.
 
 ## Milestone 6 — Production polish
-- [ ] Accessibility and touch target review.
-- [ ] Audio and haptics settings.
+- [ ] Accessibility and touch-target review on real devices.
+- [ ] Audio, haptics, and settings.
 - [ ] Performance profiling on physical Android devices.
 - [ ] Release signing and AAB pipeline.
 - [ ] Store assets and release checklist.
