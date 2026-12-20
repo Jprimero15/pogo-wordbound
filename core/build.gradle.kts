@@ -2,7 +2,7 @@ plugins { alias(libs.plugins.android.library) }
 
 android {
     namespace = "com.pogo.wordbound.core"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig { minSdk = 24 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
