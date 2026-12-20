@@ -15,6 +15,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.viewport.FitViewport
 import com.pogo.wordbound.PogoWordboundGame
 import com.pogo.wordbound.config.GameConfig
+import com.pogo.wordbound.assets.GameAssets
 import com.pogo.wordbound.progression.GameProgress
 import kotlin.math.sin
 
@@ -22,7 +23,8 @@ import kotlin.math.sin
 class MainMenuScreen(
     private val game: PogoWordboundGame,
     private val progress: GameProgress,
-    private val dictionarySize: Int
+    private val dictionarySize: Int,
+    private val assets: GameAssets
 ) : ScreenAdapter(), InputProcessor {
     private val camera = OrthographicCamera()
     private val viewport = FitViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
@@ -46,16 +48,9 @@ class MainMenuScreen(
     private val haloColor = Color(0.73f, 0.82f, 0.42f, 0.09f)
     private val haloSoftColor = Color(0.73f, 0.82f, 0.42f, 0.06f)
     private val shadowColor = Color(0.015f, 0.035f, 0.03f, 0.45f)
-    private val scarfColor = Color(0.70f, 0.20f, 0.16f, 1f)
     private val gold = Color(0.91f, 0.64f, 0.23f, 1f)
     private val goldBright = Color(1f, 0.82f, 0.43f, 1f)
     private val disabled = Color(0.35f, 0.37f, 0.30f, 1f)
-    private val fur = Color(0.78f, 0.34f, 0.16f, 1f)
-    private val furLight = Color(0.96f, 0.61f, 0.30f, 1f)
-    private val furDark = Color(0.35f, 0.17f, 0.12f, 1f)
-    private val cream = Color(0.98f, 0.89f, 0.72f, 1f)
-    private val mask = Color(0.23f, 0.17f, 0.15f, 1f)
-    private val eyeWhite = Color(1f, 0.98f, 0.87f, 1f)
     private var elapsed = 0f
 
     init {
@@ -97,7 +92,6 @@ class MainMenuScreen(
         shapes.color = haloSoftColor
         shapes.circle(240f, 602f, 185f)
 
-        drawPogo(240f, 590f + sin(elapsed * 2.1f) * 5f)
 
         // Ground shadow.
         shapes.color = shadowColor
@@ -111,6 +105,11 @@ class MainMenuScreen(
         shapes.end()
 
         batch.begin()
+        // Production sprite-sheet frames replace the old procedural mascot drawing.
+        val heroFrame = assets.pogoIdle.getKeyFrame(elapsed)
+        batch.draw(heroFrame, 151f, 466f, 178f, 240f)
+        batch.draw(assets.attackButton, 47f, 283f, 386f, 66f)
+        batch.draw(assets.clearButton, 47f, 195f, 386f, 58f)
         centered("POGO", 240f, 425f, 2.35f, parchmentBright)
         centered("W O R D B O U N D", 240f, 396f, 0.82f, goldBright)
         centered("A WORD-POWERED ADVENTURE", 240f, 370f, 0.66f, muted)
@@ -123,77 +122,6 @@ class MainMenuScreen(
         font.data.setScale(1f)
     }
 
-    private fun drawPogo(cx: Float, cy: Float) {
-        // Layered 2D mascot illustration: striped tail, soft fur silhouette,
-        // adventurer tunic, scarf, satchel, expressive face and warm highlights.
-        val bob = sin(elapsed * 2.1f) * 2.5f
-        shapes.color = furDark
-        shapes.ellipse(cx - 118f, cy - 86f + bob, 105f, 78f)
-        shapes.color = fur
-        shapes.ellipse(cx - 111f, cy - 80f + bob, 91f, 66f)
-        shapes.color = cream
-        shapes.ellipse(cx - 91f, cy - 73f + bob, 20f, 52f)
-        shapes.ellipse(cx - 56f, cy - 74f + bob, 18f, 48f)
-        shapes.color = furDark
-        shapes.ellipse(cx + 51f, cy - 77f + bob, 67f, 58f)
-        shapes.color = fur
-        shapes.ellipse(cx + 58f, cy - 71f + bob, 54f, 46f)
-
-        // Boots and tunic establish a readable adventurer silhouette.
-        shapes.color = furDark
-        shapes.ellipse(cx - 69f, cy - 107f + bob, 54f, 27f)
-        shapes.ellipse(cx + 18f, cy - 107f + bob, 54f, 27f)
-        shapes.color = panelEdge
-        shapes.ellipse(cx - 65f, cy - 98f + bob, 48f, 38f)
-        shapes.ellipse(cx + 17f, cy - 98f + bob, 48f, 38f)
-        shapes.color = gold
-        shapes.rect(cx - 47f, cy - 88f + bob, 7f, 17f)
-        shapes.rect(cx + 35f, cy - 88f + bob, 7f, 17f)
-
-        shapes.color = furDark
-        shapes.ellipse(cx - 77f, cy - 56f + bob, 154f, 124f)
-        shapes.color = scarfColor
-        shapes.ellipse(cx - 69f, cy - 51f + bob, 138f, 106f)
-        shapes.color = panel
-        shapes.ellipse(cx - 49f, cy - 62f + bob, 98f, 83f)
-        shapes.color = gold
-        shapes.rect(cx - 47f, cy - 62f + bob, 94f, 5f)
-        shapes.circle(cx + 37f, cy - 57f + bob, 7f)
-
-        // Head and ears.
-        shapes.color = furDark
-        shapes.triangle(cx - 91f, cy + 51f + bob, cx - 78f, cy + 137f + bob, cx - 27f, cy + 74f + bob)
-        shapes.triangle(cx + 27f, cy + 74f + bob, cx + 78f, cy + 137f + bob, cx + 91f, cy + 51f + bob)
-        shapes.color = furLight
-        shapes.triangle(cx - 80f, cy + 58f + bob, cx - 73f, cy + 119f + bob, cx - 39f, cy + 72f + bob)
-        shapes.triangle(cx + 39f, cy + 72f + bob, cx + 73f, cy + 119f + bob, cx + 80f, cy + 58f + bob)
-        shapes.color = fur
-        shapes.circle(cx, cy + 28f + bob, 91f)
-        shapes.color = cream
-        shapes.ellipse(cx - 58f, cy - 23f + bob, 116f, 72f)
-        shapes.color = mask
-        shapes.ellipse(cx - 56f, cy + 6f + bob, 49f, 43f)
-        shapes.ellipse(cx + 7f, cy + 6f + bob, 49f, 43f)
-        shapes.color = eyeWhite
-        shapes.circle(cx - 31f, cy + 31f + bob, 10f)
-        shapes.circle(cx + 31f, cy + 31f + bob, 10f)
-        shapes.color = ink
-        shapes.circle(cx - 28f, cy + 31f + bob, 4.5f)
-        shapes.circle(cx + 34f, cy + 31f + bob, 4.5f)
-        shapes.circle(cx, cy - 4f + bob, 11f)
-        shapes.color = furDark
-        shapes.ellipse(cx - 20f, cy - 21f + bob, 40f, 5f)
-
-        // Flowing scarf, buckle and satchel details.
-        shapes.color = goldBright
-        shapes.circle(cx + 1f, cy - 54f + bob, 8f)
-        shapes.color = scarfColor
-        shapes.triangle(cx - 40f, cy - 34f + bob, cx + 39f, cy - 34f + bob, cx + 13f, cy - 68f + bob)
-        shapes.triangle(cx - 45f, cy - 29f + bob, cx - 99f, cy - 2f + bob, cx - 49f, cy - 48f + bob)
-        shapes.color = gold
-        shapes.circle(cx + 66f, cy - 77f + bob, 11f)
-        shapes.rect(cx + 59f, cy - 88f + bob, 14f, 4f)
-    }
 
     private fun roundedRect(x: Float, y: Float, w: Float, h: Float, r: Float, color: Color) {
         shapes.color = color
