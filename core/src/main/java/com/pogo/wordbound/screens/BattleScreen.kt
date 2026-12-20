@@ -204,21 +204,43 @@ class BattleScreen(
     }
 
     private fun drawPogo(cx: Float, cy: Float) {
-        // Tail and body give the red-panda hero a readable side-facing battle pose.
+        // Layered side-facing 2D red-panda adventurer illustration.
+        // The battle lunge/recoil transforms this complete pose as one character.
         shapes.color = furDark
-        shapes.circle(cx - 37f, cy - 34f, 27f)
+        shapes.ellipse(cx - 70f, cy - 64f, 88f, 55f)
         shapes.color = fur
-        shapes.circle(cx - 22f, cy - 36f, 22f)
-        shapes.color = furDark
-        shapes.ellipse(cx - 43f, cy - 61f, 75f, 72f)
-        shapes.color = fur
-        shapes.ellipse(cx - 35f, cy - 57f, 66f, 74f)
-        shapes.color = furLight
-        shapes.triangle(cx - 34f, cy + 35f, cx - 27f, cy + 78f, cx - 3f, cy + 39f)
-        shapes.triangle(cx + 15f, cy + 39f, cx + 43f, cy + 77f, cx + 47f, cy + 31f)
-        shapes.circle(cx + 5f, cy + 25f, 51f)
+        shapes.ellipse(cx - 65f, cy - 58f, 77f, 44f)
         shapes.color = cream
-        shapes.ellipse(cx - 23f, cy - 4f, 62f, 43f)
+        shapes.ellipse(cx - 54f, cy - 55f, 13f, 34f)
+        shapes.ellipse(cx - 28f, cy - 56f, 12f, 32f)
+
+        // Boots, tunic and belt.
+        shapes.color = furDark
+        shapes.ellipse(cx - 42f, cy - 89f, 34f, 20f)
+        shapes.ellipse(cx + 10f, cy - 89f, 34f, 20f)
+        shapes.color = panelEdge
+        shapes.ellipse(cx - 39f, cy - 82f, 29f, 25f)
+        shapes.ellipse(cx + 11f, cy - 82f, 29f, 25f)
+        shapes.color = furDark
+        shapes.ellipse(cx - 43f, cy - 50f, 86f, 76f)
+        shapes.color = panel
+        shapes.ellipse(cx - 38f, cy - 45f, 76f, 65f)
+        shapes.color = gold
+        shapes.rect(cx - 31f, cy - 39f, 62f, 5f)
+        shapes.rect(cx + 10f, cy - 45f, 5f, 17f)
+        shapes.circle(cx + 12f, cy - 36f, 5f)
+
+        // Ears, head, muzzle and expressive eyes.
+        shapes.color = furDark
+        shapes.triangle(cx - 36f, cy + 30f, cx - 29f, cy + 80f, cx - 3f, cy + 39f)
+        shapes.triangle(cx + 17f, cy + 39f, cx + 43f, cy + 78f, cx + 48f, cy + 29f)
+        shapes.color = furLight
+        shapes.triangle(cx - 30f, cy + 36f, cx - 27f, cy + 67f, cx - 9f, cy + 41f)
+        shapes.triangle(cx + 24f, cy + 42f, cx + 39f, cy + 65f, cx + 40f, cy + 35f)
+        shapes.color = fur
+        shapes.circle(cx + 5f, cy + 24f, 51f)
+        shapes.color = cream
+        shapes.ellipse(cx - 22f, cy - 4f, 62f, 43f)
         shapes.color = mask
         shapes.ellipse(cx - 23f, cy + 10f, 27f, 22f)
         shapes.ellipse(cx + 13f, cy + 10f, 27f, 22f)
@@ -229,11 +251,16 @@ class BattleScreen(
         shapes.circle(cx - 8f, cy + 21f, 2.5f)
         shapes.circle(cx + 28f, cy + 21f, 2.5f)
         shapes.circle(cx + 12f, cy + 1f, 5f)
-        shapes.color = goldLight
-        shapes.circle(cx + 10f, cy - 25f, 4f)
-        // Small scarf makes the hero silhouette distinct from the enemies.
+        shapes.color = furDark
+        shapes.rect(cx + 6f, cy - 10f, 15f, 2f)
+
+        // Teal-blue scarf and brass clasp make Pogo's silhouette recognizable.
         shapes.color = red
         shapes.triangle(cx - 19f, cy - 23f, cx + 27f, cy - 19f, cx + 4f, cy - 39f)
+        shapes.color = goldLight
+        shapes.circle(cx + 10f, cy - 25f, 4f)
+        shapes.color = furLight
+        shapes.ellipse(cx - 2f, cy - 50f, 15f, 10f)
     }
 
     private fun drawEnemy(cx: Float, cy: Float, damaged: Boolean) {
