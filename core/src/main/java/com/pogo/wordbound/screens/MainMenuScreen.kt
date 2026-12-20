@@ -16,8 +16,9 @@ import com.badlogic.gdx.utils.viewport.FitViewport
 import com.pogo.wordbound.PogoWordboundGame
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.progression.GameProgress
+import kotlin.math.sin
 
-/** Original storybook-style front door to the adventure. */
+/** Portrait adventure front door with an animated original Pogo mascot. */
 class MainMenuScreen(
     private val game: PogoWordboundGame,
     private val progress: GameProgress,
@@ -31,23 +32,25 @@ class MainMenuScreen(
     private val layout = GlyphLayout()
     private val point = Vector2()
 
-    private val forest = Color(0.10f, 0.17f, 0.15f, 1f)
-    private val forestDeep = Color(0.055f, 0.105f, 0.10f, 1f)
-    private val woodDark = Color(0.25f, 0.14f, 0.085f, 1f)
-    private val wood = Color(0.43f, 0.27f, 0.15f, 1f)
-    private val woodLight = Color(0.61f, 0.42f, 0.23f, 1f)
-    private val parchment = Color(0.87f, 0.78f, 0.59f, 1f)
-    private val parchmentLight = Color(0.95f, 0.89f, 0.73f, 1f)
-    private val ink = Color(0.22f, 0.15f, 0.10f, 1f)
-    private val mutedInk = Color(0.42f, 0.32f, 0.22f, 1f)
-    private val gold = Color(0.83f, 0.59f, 0.25f, 1f)
-    private val goldBright = Color(0.96f, 0.76f, 0.39f, 1f)
-    private val disabled = Color(0.57f, 0.52f, 0.41f, 1f)
-    private val fur = Color(0.75f, 0.35f, 0.18f, 1f)
-    private val furLight = Color(0.91f, 0.57f, 0.31f, 1f)
-    private val cream = Color(0.97f, 0.91f, 0.78f, 1f)
-    private val mask = Color(0.25f, 0.17f, 0.16f, 1f)
-    private val white = Color(1f, 0.95f, 0.84f, 1f)
+    private val forest = Color(0.045f, 0.105f, 0.09f, 1f)
+    private val forestDeep = Color(0.02f, 0.055f, 0.05f, 1f)
+    private val forestGlow = Color(0.16f, 0.27f, 0.18f, 1f)
+    private val panel = Color(0.11f, 0.17f, 0.13f, 1f)
+    private val panelEdge = Color(0.34f, 0.43f, 0.29f, 1f)
+    private val parchment = Color(0.93f, 0.87f, 0.72f, 1f)
+    private val parchmentBright = Color(0.99f, 0.96f, 0.85f, 1f)
+    private val ink = Color(0.15f, 0.19f, 0.13f, 1f)
+    private val muted = Color(0.67f, 0.73f, 0.60f, 1f)
+    private val gold = Color(0.91f, 0.64f, 0.23f, 1f)
+    private val goldBright = Color(1f, 0.82f, 0.43f, 1f)
+    private val disabled = Color(0.35f, 0.37f, 0.30f, 1f)
+    private val fur = Color(0.78f, 0.34f, 0.16f, 1f)
+    private val furLight = Color(0.96f, 0.61f, 0.30f, 1f)
+    private val furDark = Color(0.35f, 0.17f, 0.12f, 1f)
+    private val cream = Color(0.98f, 0.89f, 0.72f, 1f)
+    private val mask = Color(0.23f, 0.17f, 0.15f, 1f)
+    private val eyeWhite = Color(1f, 0.98f, 0.87f, 1f)
+    private var elapsed = 0f
 
     init {
         font.data.setScale(1f)
@@ -58,6 +61,7 @@ class MainMenuScreen(
     }
 
     override fun render(delta: Float) {
+        elapsed += delta.coerceIn(0f, 0.05f)
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
         viewport.apply()
@@ -66,62 +70,85 @@ class MainMenuScreen(
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = forest
-        shapes.rect(0f, 0f, 1280f, 720f)
-        for (i in 0 until 64) {
-            shapes.color = if (i % 3 == 0) forestDeep else woodLight
-            shapes.circle(((i * 173) % 1260 + 10).toFloat(), ((i * 89) % 700 + 10).toFloat(), if (i % 5 == 0) 3f else 1.5f)
-        }
-        roundedRect(42f, 34f, 1196f, 652f, 30f, woodDark)
-        roundedRect(52f, 44f, 1176f, 632f, 26f, woodLight)
-        roundedRect(64f, 56f, 1152f, 608f, 22f, parchment)
-        roundedRect(82f, 74f, 1116f, 572f, 18f, parchmentLight)
-        roundedRect(615f, 106f, 530f, 500f, 24f, parchment)
-        roundedRect(634f, 125f, 492f, 462f, 20f, parchmentLight)
+        shapes.rect(0f, 0f, 480f, 854f)
 
-        roundedRect(680f, 265f, 400f, 76f, 18f, gold)
-        roundedRect(680f, 155f, 400f, 72f, 18f, if (progress.hasContinue) wood else disabled)
-        drawPogo(350f, 330f)
+        for (i in 0 until 78) {
+            val x = ((i * 173) % 470 + 5).toFloat()
+            val y = ((i * 89) % 840 + 7).toFloat()
+            shapes.color = if (i % 4 == 0) forestGlow else forestDeep
+            shapes.circle(x, y, if (i % 6 == 0) 2.4f else 1.1f)
+        }
+
+        roundedRect(13f, 13f, 454f, 828f, 25f, panelEdge)
+        roundedRect(19f, 19f, 442f, 816f, 21f, panel)
+        roundedRect(27f, 27f, 426f, 800f, 18f, forestDeep)
+
+        // A soft halo keeps the mascot visually dominant without obscuring the world.
+        shapes.color = Color(0.73f, 0.82f, 0.42f, 0.09f)
+        shapes.circle(240f, 602f, 154f)
+        shapes.color = Color(0.73f, 0.82f, 0.42f, 0.06f)
+        shapes.circle(240f, 602f, 185f)
+
+        drawPogo(240f, 590f + sin(elapsed * 2.1f) * 5f)
+
+        // Ground shadow.
+        shapes.color = Color(0.015f, 0.035f, 0.03f, 0.45f)
+        shapes.ellipse(150f, 475f, 180f, 25f)
+
+        roundedRect(42f, 278f, 396f, 76f, 17f, panelEdge)
+        roundedRect(47f, 283f, 386f, 66f, 14f, gold)
+        roundedRect(42f, 190f, 396f, 68f, 16f, panelEdge)
+        roundedRect(47f, 195f, 386f, 58f, 13f, if (progress.hasContinue) forestGlow else disabled)
+        roundedRect(55f, 96f, 370f, 62f, 14f, panel)
         shapes.end()
 
         batch.begin()
-        centered("POGO: WORDBOUND", 880f, 548f, 2.2f, ink)
-        centered("THE WHISPERING GROVE", 880f, 502f, 1.05f, mutedInk)
-        centered("A WORD-POWERED ADVENTURE", 880f, 447f, 0.90f, mutedInk)
-        centered("NEW ADVENTURE", 880f, 313f, 1.15f, ink)
-        centered(if (progress.hasContinue) "CONTINUE ADVENTURE" else "NO SAVED ADVENTURE", 880f, 199f, 1.0f, cream)
-        centered("BEST WAVE  " + progress.bestWave + "     BEST SCORE  " + progress.bestScore, 880f, 92f, 0.90f, mutedInk)
-        centered("OFFLINE WORD LIBRARY  •  " + dictionarySize + " WORDS", 880f, 67f, 0.72f, mutedInk)
-        font.data.setScale(1f)
+        centered("POGO", 240f, 425f, 2.35f, parchmentBright)
+        centered("W O R D B O U N D", 240f, 396f, 0.82f, goldBright)
+        centered("A WORD-POWERED ADVENTURE", 240f, 370f, 0.66f, muted)
+        centered("NEW ADVENTURE", 240f, 326f, 1.12f, ink)
+        centered(if (progress.hasContinue) "CONTINUE ADVENTURE" else "NO SAVED ADVENTURE", 240f, 231f, 0.92f, parchmentBright)
+        centered("BEST WAVE  " + progress.bestWave + "     BEST SCORE  " + progress.bestScore, 240f, 133f, 0.72f, parchmentBright)
+        centered("OFFLINE WORD LIBRARY  •  " + dictionarySize + " WORDS", 240f, 114f, 0.58f, muted)
+        centered("TAP LETTERS. CAST WORDS. EXPLORE.", 240f, 65f, 0.62f, muted)
         batch.end()
+        font.data.setScale(1f)
     }
 
     private fun drawPogo(cx: Float, cy: Float) {
-        // Original red-panda mascot, deliberately built from simple native shapes.
+        // Red panda hero in a forward-facing, ready-for-adventure pose.
+        shapes.color = furDark
+        shapes.circle(cx - 55f, cy - 55f, 42f)
         shapes.color = fur
-        shapes.circle(cx - 28f, cy - 35f, 35f)
-        shapes.circle(cx + 18f, cy - 46f, 42f)
-        shapes.circle(cx + 71f, cy - 25f, 22f)
-        shapes.color = woodDark
-        shapes.circle(cx - 48f, cy - 6f, 27f)
-        shapes.circle(cx + 25f, cy - 7f, 26f)
+        shapes.circle(cx - 44f, cy - 52f, 31f)
+        shapes.color = furDark
+        shapes.circle(cx + 54f, cy - 48f, 31f)
+        shapes.color = fur
+        shapes.circle(cx + 42f, cy - 49f, 23f)
         shapes.color = furLight
-        shapes.triangle(cx - 55f, cy + 35f, cx - 25f, cy + 100f, cx + 3f, cy + 35f)
-        shapes.triangle(cx + 18f, cy + 35f, cx + 54f, cy + 100f, cx + 72f, cy + 35f)
-        shapes.circle(cx + 12f, cy + 25f, 77f)
+        shapes.triangle(cx - 70f, cy + 38f, cx - 51f, cy + 120f, cx - 13f, cy + 42f)
+        shapes.triangle(cx + 12f, cy + 42f, cx + 54f, cy + 120f, cx + 72f, cy + 38f)
+        shapes.color = fur
+        shapes.circle(cx, cy + 22f, 93f)
         shapes.color = cream
-        shapes.ellipse(cx - 30f, cy - 7f, 84f, 65f)
+        shapes.ellipse(cx - 58f, cy - 26f, 116f, 75f)
         shapes.color = mask
-        shapes.ellipse(cx - 30f, cy + 8f, 39f, 31f)
-        shapes.ellipse(cx + 20f, cy + 8f, 39f, 31f)
-        shapes.color = white
-        shapes.circle(cx - 10f, cy + 23f, 7f)
-        shapes.circle(cx + 40f, cy + 23f, 7f)
+        shapes.ellipse(cx - 55f, cy + 9f, 48f, 39f)
+        shapes.ellipse(cx + 7f, cy + 9f, 48f, 39f)
+        shapes.color = eyeWhite
+        shapes.circle(cx - 30f, cy + 30f, 9f)
+        shapes.circle(cx + 30f, cy + 30f, 9f)
         shapes.color = ink
-        shapes.circle(cx - 10f, cy + 23f, 3f)
-        shapes.circle(cx + 40f, cy + 23f, 3f)
-        shapes.circle(cx + 15f, cy - 5f, 10f)
+        shapes.circle(cx - 28f, cy + 30f, 4f)
+        shapes.circle(cx + 32f, cy + 30f, 4f)
+        shapes.circle(cx, cy - 4f, 12f)
         shapes.color = goldBright
-        shapes.circle(cx + 15f, cy - 37f, 6f)
+        shapes.circle(cx, cy - 53f, 7f)
+        // Small scarf and satchel details.
+        shapes.color = Color(0.70f, 0.20f, 0.16f, 1f)
+        shapes.triangle(cx - 38f, cy - 36f, cx + 38f, cy - 36f, cx + 13f, cy - 64f)
+        shapes.color = gold
+        shapes.circle(cx + 65f, cy - 76f, 11f)
     }
 
     private fun roundedRect(x: Float, y: Float, w: Float, h: Float, r: Float, color: Color) {
@@ -146,9 +173,9 @@ class MainMenuScreen(
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
         val p = worldPoint(screenX, screenY)
-        if (p.x in 680f..1080f && p.y in 265f..341f) {
+        if (p.x in 42f..438f && p.y in 278f..354f) {
             game.startNewAdventure()
-        } else if (p.x in 680f..1080f && p.y in 155f..227f && progress.hasContinue) {
+        } else if (p.x in 42f..438f && p.y in 190f..258f && progress.hasContinue) {
             game.continueAdventure()
         }
         return true
