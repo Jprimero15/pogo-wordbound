@@ -35,10 +35,8 @@ jobs:
           sdkmanager "platforms;android-37" "build-tools;37.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.9.4"
       - name: Run tests, lint, and assemble
-        run: gradle --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4
