@@ -7,7 +7,7 @@ val gdxVersion = libs.versions.libgdx.get()
 
 android {
     namespace = "com.pogo.wordbound.android"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.pogo.wordbound"
         minSdk = 24
