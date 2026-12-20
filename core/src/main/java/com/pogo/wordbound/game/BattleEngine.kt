@@ -40,8 +40,8 @@ class BattleEngine(
     initialUsedWords: List<String> = emptyList()
 ) {
     companion object {
-        const val COLUMNS = 7
-        const val ROWS = 5
+        const val COLUMNS = 5
+        const val ROWS = 7
         const val TILE_COUNT = COLUMNS * ROWS
         const val MAX_WORD_LENGTH = 15
 
