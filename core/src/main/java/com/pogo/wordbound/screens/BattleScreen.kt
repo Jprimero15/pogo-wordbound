@@ -278,7 +278,7 @@ class BattleScreen(
         batch.setColor(Color.WHITE)
         batch.draw(heroFrame, heroX - 66f, heroY, 132f, 166f)
         batch.setColor(enemyTint.r, enemyTint.g, enemyTint.b, enemyTint.a * enemyAlpha)
-        batch.draw(assets.brambleSlime, enemyX - 77f, enemyY, 154f, 116f * (1f - enemySquash))
+        batch.draw(assets.shadowWolf, enemyX - 62f, enemyY - 15f, 124f, 150f * (1f - enemySquash))
         batch.setColor(Color.WHITE)
 
         // Normal letters all use the same illustrated tile. Selected cells become empty sockets.
