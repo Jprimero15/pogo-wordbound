@@ -62,15 +62,15 @@ internal class GameUiTheme : Disposable {
         fun drawable(index: Int): Drawable =
             TextureRegionDrawable(TextureRegion(texture, index * 64, 0, 64, 64))
 
-        tileStyle = style(drawable(0), drawable(0), Color(0.19f, 0.14f, 0.09f))
-        selectedTileStyle = style(drawable(1), drawable(2), Color(0.20f, 0.13f, 0.06f))
-        primaryButtonStyle = style(drawable(1), drawable(2), Color(0.20f, 0.13f, 0.06f))
-        secondaryButtonStyle = style(drawable(3), drawable(5), Color(0.98f, 0.94f, 0.82f))
-        disabledButtonStyle = style(drawable(6), drawable(6), Color(0.72f, 0.72f, 0.65f))
-        attackIdleStyle = style(drawable(5), drawable(2), Color(0.99f, 0.94f, 0.82f))
+        tileStyle = style(drawable(0), drawable(0), Color(0.19f, 0.14f, 0.09f, 1f))
+        selectedTileStyle = style(drawable(1), drawable(2), Color(0.20f, 0.13f, 0.06f, 1f))
+        primaryButtonStyle = style(drawable(1), drawable(2), Color(0.20f, 0.13f, 0.06f, 1f))
+        secondaryButtonStyle = style(drawable(3), drawable(5), Color(0.98f, 0.94f, 0.82f, 1f))
+        disabledButtonStyle = style(drawable(6), drawable(6), Color(0.72f, 0.72f, 0.65f, 1f))
+        attackIdleStyle = style(drawable(5), drawable(2), Color(0.99f, 0.94f, 0.82f, 1f))
         attackReadyStyle = style(drawable(4), drawable(3), Color.WHITE)
-        utilityButtonStyle = style(drawable(3), drawable(5), Color(0.98f, 0.94f, 0.82f))
-        spellButtonStyle = style(drawable(1), drawable(2), Color(0.20f, 0.13f, 0.06f))
+        utilityButtonStyle = style(drawable(3), drawable(5), Color(0.98f, 0.94f, 0.82f, 1f))
+        spellButtonStyle = style(drawable(1), drawable(2), Color(0.20f, 0.13f, 0.06f, 1f))
     }
 
     private fun style(up: Drawable, down: Drawable, color: Color) = TextButtonStyle().apply {
