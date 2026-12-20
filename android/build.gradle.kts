@@ -3,6 +3,8 @@ plugins { alias(libs.plugins.android.application) }
 val natives = configurations.create("natives")
 val gdxVersion = libs.versions.libgdx.get()
 val generatedJniLibs = layout.buildDirectory.dir("generated/jniLibs")
+val generatedGameArt = layout.buildDirectory.dir("generated/gameArtAssets")
+val gameArtArchiveBase64 = layout.projectDirectory.file("../artwork/game-art-assets.zip.b64")
 
 android {
     namespace = "com.pogo.wordbound.android"
@@ -32,6 +34,7 @@ android {
     sourceSets.getByName("main").apply {
         jniLibs.srcDir(generatedJniLibs.get().asFile)
         assets.srcDir("../assets")
+        assets.srcDir(generatedGameArt)
     }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
@@ -67,4 +70,23 @@ tasks.register("copyAndroidNatives") {
     }
 }
 
-tasks.named("preBuild").configure { dependsOn("copyAndroidNatives") }
+tasks.register("extractGameArtAssets") {
+    inputs.file(gameArtArchiveBase64)
+    outputs.dir(generatedGameArt)
+    doLast {
+        val encodedArchive = gameArtArchiveBase64.asFile.readText().trim()
+        val archiveFile = layout.buildDirectory.file("tmp/game-art-assets.zip").get().asFile
+        archiveFile.parentFile.mkdirs()
+        archiveFile.writeBytes(java.util.Base64.getDecoder().decode(encodedArchive))
+
+        val outputRoot = generatedGameArt.get().asFile
+        outputRoot.deleteRecursively()
+        outputRoot.mkdirs()
+        project.copy {
+            from(project.zipTree(archiveFile))
+            into(outputRoot)
+        }
+    }
+}
+
+tasks.named("preBuild").configure { dependsOn("copyAndroidNatives", "extractGameArtAssets") }
