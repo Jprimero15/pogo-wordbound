@@ -19,6 +19,15 @@ class TitleScreen : ScreenAdapter() {
     private val batch = SpriteBatch()
     private val shapes = ShapeRenderer()
     private val font = BitmapFont()
+
+    // Reuse colors and text layouts; render() should not create temporary objects.
+    private val panelColor = Color(0.075f, 0.12f, 0.18f, 1f)
+    private val warmTileColor = Color(0.88f, 0.76f, 0.55f, 1f)
+    private val coolTileColor = Color(0.75f, 0.84f, 0.82f, 1f)
+    private val buttonColor = Color(0.25f, 0.55f, 0.52f, 1f)
+    private val titleColor = Color(0.98f, 0.91f, 0.73f, 1f)
+    private val subtitleColor = Color(0.72f, 0.82f, 0.86f, 1f)
+    private val buttonTextColor = Color(0.10f, 0.15f, 0.18f, 1f)
     private val title = GlyphLayout()
     private val subtitle = GlyphLayout()
     private val buttonText = GlyphLayout()
@@ -46,23 +55,20 @@ class TitleScreen : ScreenAdapter() {
 
     private fun drawPanels() {
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.color = Color(0.075f, 0.12f, 0.18f, 1f)
+        shapes.color = panelColor
         shapes.rect(250f, 105f, 780f, 510f)
 
-        val letters = "WORDPLAY"
-        val tile = 62f
+        val tileSize = 62f
         val gap = 12f
-        var x = (GameConfig.WORLD_WIDTH - (letters.length * tile + (letters.length - 1) * gap)) / 2f
-        letters.forEachIndexed { index, _ ->
-            shapes.color = if (index % 2 == 0) {
-                Color(0.88f, 0.76f, 0.55f, 1f)
-            } else {
-                Color(0.75f, 0.84f, 0.82f, 1f)
-            }
-            shapes.rect(x, 255f, tile, tile)
-            x += tile + gap
+        val tileCount = 8
+        var x = (GameConfig.WORLD_WIDTH - (tileCount * tileSize + (tileCount - 1) * gap)) / 2f
+        for (index in 0 until tileCount) {
+            shapes.color = if (index % 2 == 0) warmTileColor else coolTileColor
+            shapes.rect(x, 255f, tileSize, tileSize)
+            x += tileSize + gap
         }
-        shapes.color = Color(0.25f, 0.55f, 0.52f, 1f)
+
+        shapes.color = buttonColor
         shapes.rect(490f, 145f, 300f, 62f)
         shapes.end()
     }
@@ -70,15 +76,15 @@ class TitleScreen : ScreenAdapter() {
     private fun drawText() {
         batch.begin()
         font.data.setScale(2.4f)
-        font.color = Color(0.98f, 0.91f, 0.73f, 1f)
+        font.color = titleColor
         font.draw(batch, title, (GameConfig.WORLD_WIDTH - title.width) / 2f, 510f)
 
         font.data.setScale(1f)
-        font.color = Color(0.72f, 0.82f, 0.86f, 1f)
+        font.color = subtitleColor
         font.draw(batch, subtitle, (GameConfig.WORLD_WIDTH - subtitle.width) / 2f, 455f)
 
         font.data.setScale(1.15f)
-        font.color = Color(0.10f, 0.15f, 0.18f, 1f)
+        font.color = buttonTextColor
         font.draw(batch, buttonText, (GameConfig.WORLD_WIDTH - buttonText.width) / 2f, 185f)
         batch.end()
     }
