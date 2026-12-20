@@ -252,28 +252,9 @@ class BattleEngine(
 }
 
 object WordScoring {
-    fun letterValue(letter: Char): Int = when (letter.lowercaseChar()) {
-        'a', 'e', 'i', 'l', 'n', 'o', 'r', 's', 't', 'u' -> 1
-        'd', 'g' -> 2
-        'b', 'c', 'm', 'p' -> 3
-        'f', 'h', 'v', 'w', 'y' -> 4
-        'k' -> 5
-        'j', 'x' -> 8
-        'q', 'z' -> 10
-        else -> 0
-    }
-
-    fun score(word: String): Int {
-        var letterPoints = 0
-        word.forEach { letter -> letterPoints += letterValue(letter) }
-        val lengthBonus = when (word.length) {
-            3 -> 4
-            4 -> 7
-            5 -> 12
-            6 -> 18
-            7 -> 25
-            else -> 30 + (word.length - 8).coerceAtLeast(0) * 5
-        }
-        return letterPoints + lengthBonus
-    }
+    /**
+     * All ordinary letters are equal. Damage is determined only by word length:
+     * longer valid words create stronger attacks, with no hidden letter weights.
+     */
+    fun score(word: String): Int = word.length * 8
 }
