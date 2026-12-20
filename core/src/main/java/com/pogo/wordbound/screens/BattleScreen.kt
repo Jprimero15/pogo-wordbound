@@ -62,7 +62,8 @@ class BattleScreen(
     private val enemyMouth = Color(0.10f, 0.15f, 0.14f, 1f)
     private val letterLabels = Array(26) { ('A' + it).toString() }
 
-    private var statusText = "FIND A WORD. STRIKE THE CREATURE."
+    private var statusText = "TAP OR DRAG ADJACENT LETTERS, THEN ATTACK."
+    private var lastTouchedTile = -1
     private val boardX = 66f
     private val boardY = 132f
     private val tileSize = 69f
@@ -316,10 +317,13 @@ class BattleScreen(
             val visualRow = ((y - boardY) / (tileSize + tileGap)).toInt()
             val row = BattleEngine.ROWS - 1 - visualRow
             val index = row * BattleEngine.COLUMNS + column
-            if (engine.selectTile(index)) {
-                statusText = if (engine.selectedWord.isEmpty()) "SELECTION CLEARED."
-                else "KEEP CONNECTING NEIGHBOURING LETTERS."
-                statusColor.set(cyan)
+            if (index != lastTouchedTile) {
+                lastTouchedTile = index
+                if (engine.selectTile(index)) {
+                    statusText = if (engine.selectedWord.isEmpty()) "SELECTION CLEARED."
+                    else "KEEP CONNECTING NEIGHBOURING LETTERS."
+                    statusColor.set(cyan)
+                }
             }
         }
     }
@@ -366,6 +370,7 @@ class BattleScreen(
     }
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        lastTouchedTile = -1
         val point = worldPoint(screenX, screenY)
         handleWorldTouch(point.x, point.y)
         return true
@@ -380,7 +385,10 @@ class BattleScreen(
         return true
     }
 
-    override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean = true
+    override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        lastTouchedTile = -1
+        return true
+    }
     override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean = true
     override fun keyDown(keycode: Int): Boolean = false
     override fun keyUp(keycode: Int): Boolean = false
