@@ -75,8 +75,10 @@ class AndroidLauncherSmokeTest {
 
             // Tap the center of BEGIN ADVENTURE (world x=240, y=284) through Android input.
             val (width, height) = activitySize
+            val viewportHeight = minOf(height.toFloat(), width * 854f / 480f)
+            val viewportTop = (height - viewportHeight) / 2f
             val tapX = width / 2f
-            val tapY = height * (1f - 284f / 854f)
+            val tapY = viewportTop + viewportHeight * (1f - 284f / 854f)
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             val downTime = SystemClock.uptimeMillis()
             val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, tapX, tapY, 0)
