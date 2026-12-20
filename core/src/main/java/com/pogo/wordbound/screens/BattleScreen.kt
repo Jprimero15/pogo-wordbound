@@ -51,6 +51,15 @@ class BattleScreen(
     private val parchmentBright = Color(0.98f, 0.95f, 0.83f, 1f)
     private val ink = Color(0.15f, 0.18f, 0.13f, 1f)
     private val muted = Color(0.68f, 0.72f, 0.60f, 1f)
+    private val tileInkMuted = Color(0.45f, 0.40f, 0.30f, 1f)
+    private val tileBase = Color(1f, 0.98f, 0.88f, 1f)
+    private val stageHalo = Color(0.70f, 0.83f, 0.46f, 0.08f)
+    private val tileShadow = Color(0.27f, 0.20f, 0.12f, 1f)
+    private val selectedBadge = Color(0.53f, 0.32f, 0.10f, 1f)
+    private val clearButton = Color(0.40f, 0.31f, 0.20f, 1f)
+    private val disabledAttack = Color(0.40f, 0.38f, 0.29f, 1f)
+    private val readyAttack = Color(0.58f, 0.36f, 0.13f, 1f)
+    private val attackShine = Color(0.75f, 1f, 0.76f, 0.7f)
     private val gold = Color(0.91f, 0.65f, 0.24f, 1f)
     private val goldLight = Color(1f, 0.82f, 0.42f, 1f)
     private val green = Color(0.18f, 0.68f, 0.35f, 1f)
@@ -105,6 +114,8 @@ class BattleScreen(
 
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         viewport.apply()
         shapes.projectionMatrix = camera.combined
         batch.projectionMatrix = camera.combined
@@ -140,7 +151,7 @@ class BattleScreen(
         roundedRect(40f + shake, 597f, 400f, 178f, 14f, stageLight)
 
         // Soft stage lights and a grounded platform.
-        shapes.color = Color(0.70f, 0.83f, 0.46f, 0.08f)
+        shapes.color = stageHalo
         shapes.circle(132f + shake, 700f, 92f)
         shapes.circle(348f + shake, 700f, 92f)
         roundedRect(54f + shake, 622f, 372f, 12f, 6f, enemyDark)
@@ -265,30 +276,31 @@ class BattleScreen(
             val selectedOrder = engine.selectedIndices.indexOf(index)
             val pulse = if (selectedOrder >= 0) sin(elapsed * 7f + index) * 1.5f else 0f
 
-            roundedRect(x + 1f, y - 3f, tileWidth, tileHeight, 8f, Color(0.27f, 0.20f, 0.12f, 1f))
+            roundedRect(x + 1f, y - 3f, tileWidth, tileHeight, 8f, tileShadow)
             roundedRect(x, y + pulse, tileWidth, tileHeight, 8f, if (selectedOrder >= 0) gold else parchmentBright)
             roundedRect(x + 3f, y + 3f + pulse, tileWidth - 6f, tileHeight - 6f, 6f,
-                if (selectedOrder >= 0) goldLight else Color(1f, 0.98f, 0.88f, 1f))
+                if (selectedOrder >= 0) goldLight else tileBase)
             if (selectedOrder >= 0) {
-                roundedRect(x + 5f, y + tileHeight - 13f + pulse, 16f, 9f, 4f, Color(0.53f, 0.32f, 0.10f, 1f))
+                roundedRect(x + 5f, y + tileHeight - 13f + pulse, 16f, 9f, 4f, selectedBadge)
             }
         }
     }
 
     private fun drawActionButtons() {
         roundedRect(35f, 76f, 190f, 62f, 13f, panelEdge)
-        roundedRect(40f, 81f, 180f, 52f, 10f, Color(0.40f, 0.31f, 0.20f, 1f))
+        roundedRect(40f, 81f, 180f, 52f, 10f, clearButton)
 
         val attackColor = when {
             engine.canSubmitWord -> green
-            engine.selectedWord.isNotEmpty() -> Color(0.40f, 0.38f, 0.29f, 1f)
-            else -> Color(0.58f, 0.36f, 0.13f, 1f)
+            engine.selectedWord.isNotEmpty() -> disabledAttack
+            else -> readyAttack
         }
         roundedRect(245f, 76f, 200f, 62f, 13f, panelEdge)
         roundedRect(250f, 81f, 190f, 52f, 10f, attackColor)
         if (engine.canSubmitWord) {
             val shine = 0.5f + (sin(elapsed * 5f) + 1f) * 0.12f
-            shapes.color = Color(0.75f, 1f, 0.76f, shine)
+            attackShine.a = shine
+            shapes.color = attackShine
             shapes.rect(260f, 125f, 170f, 3f)
         }
     }
@@ -326,7 +338,7 @@ class BattleScreen(
             val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
             val selectedOrder = engine.selectedIndices.indexOf(index)
             centered(letterLabels[engine.tiles[index] - 'A'], x + tileWidth / 2f, y + 17f, 1.15f, ink)
-            drawAt(WordScoring.letterValue(engine.tiles[index]).toString(), x + tileWidth - 11f, y + 9f, 0.42f, mutedInk())
+            drawAt(WordScoring.letterValue(engine.tiles[index]).toString(), x + tileWidth - 11f, y + 9f, 0.42f, tileInkMuted)
             if (selectedOrder >= 0) centered((selectedOrder + 1).toString(), x + 13f, y + tileHeight - 5f, 0.42f, parchmentBright)
         }
 
@@ -349,8 +361,6 @@ class BattleScreen(
         batch.end()
         font.data.setScale(1f)
     }
-
-    private fun mutedInk(): Color = Color(0.45f, 0.40f, 0.30f, 1f)
 
     private fun chapterName(wave: Int): String = when ((wave - 1) / 4) {
         0 -> "THE WHISPERING GROVE"
