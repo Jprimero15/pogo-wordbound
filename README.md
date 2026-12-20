@@ -9,15 +9,15 @@ An Android-only, portrait word-powered fantasy RPG built with Kotlin and LibGDX.
 **Portrait RPG battle milestone.** Pogo and each enemy face off in a vertical battle scene, with the word board and combat controls arranged for one-handed mobile play.
 
 - Portrait-only Android orientation with a 480 × 854 virtual world and FitViewport scaling.
-- 5 × 7 weighted English letter board (35 tiles), selected by tapping tiles in any order. There is no adjacency, path, or diagonal rule; tile order is the order tapped.
+- 5 × 7 English letter board (35 equal-value tiles), selected by tapping tiles in any order. There is no adjacency, path, or diagonal rule; tile order is the order tapped.
 - The Attack button turns green immediately when the selected letters form an unused dictionary word. Invalid and incomplete selections cannot trigger enemy turns.
 - Offline validation uses the official US English SCOWL/ESDB size-60 wordlist, pinned to release `rel-2026.02.25`. The project adds no custom or Pogo-specific dictionary words.
-- Scoring combines letter values and a word-length bonus. Successful attacks trigger enemy turns; victories advance the wave, award gold, and restore health.
-- Original forest-fantasy battle presentation, character-versus-creature staging, health bars, score, large touch-friendly letter tiles, and combat feedback.
+- All ordinary letters have equal value; damage scales only with word length. Successful attacks trigger enemy turns; victories advance the wave, award gold, and restore health.
+- Original forest-fantasy 2D presentation, character-versus-creature staging, health bars, score, illustrated beveled letter tiles, animated tile-to-word-tray selection, and combat feedback.
 - Main menu includes New Adventure and Continue. Local preferences save wave, score, gold, health, enemy health, and words already used in the current fight.
 - Four original chapter names rotate as the adventure advances, with enemy health and attacks scaling over time.
 
-This remains a playable gameplay milestone, not the finished campaign. Equipment, consumables, story scenes, additional original enemy art, audio, and deeper animation remain future work.
+This remains a playable gameplay milestone, not the finished campaign. Ordinary tiles are intentionally uniform; future special gem tiles will add distinct effects and buffs. A dedicated production sprite-sheet art pipeline, additional original enemy illustrations, audio, and deeper animation remain future work.
 
 ## Technology baseline
 
@@ -52,7 +52,7 @@ Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
 - `docs/`: architecture and roadmap.
 - `.github/workflows/`: Android CI.
 
-Gameplay rules are renderer-independent and deterministically tested with a seeded random source. The screen reacts to `BattleEngine.canSubmitWord` on every render so its Attack affordance reflects the currently selected letters.
+Gameplay rules are renderer-independent and deterministically tested with a seeded random source. `WordScoring` uses word length only. The screen reacts to `BattleEngine.canSubmitWord` on every render so its Attack affordance reflects the currently selected letters. Selected letter glyphs animate from their board cells into the word-building tray.
 
 ## Dictionary source and policy
 
