@@ -43,6 +43,10 @@ The Gradle Wrapper downloads the pinned Gradle 9.9.4 distribution and verifies i
 - `docs/`: architecture and roadmap.
 - `.github/workflows/`: CI.
 
+## LibGDX native packaging
+
+The Android module resolves LibGDX 1.14.2 native JARs and extracts the shared libraries into generated Android JNI directories before `preBuild`. The APK includes `libgdx.so` for `arm64-v8a`, `armeabi-v7a`, and `x86_64`. CI inspects the assembled APK and fails if any configured ABI is missing its LibGDX native library.
+
 ## Engineering principles
 
 1. Gameplay logic must not depend on Android APIs or rendering classes.
