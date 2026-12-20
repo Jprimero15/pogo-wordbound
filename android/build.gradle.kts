@@ -71,7 +71,7 @@ tasks.register("copyAndroidNatives") {
 }
 
 tasks.register("extractGameArtAssets") {
-    inputs.file(gameArtArchiveBase64)
+    if (gameArtArchiveBase64.asFile.exists()) inputs.file(gameArtArchiveBase64)
     outputs.dir(generatedGameArt)
     doLast {
         val outputRoot = generatedGameArt.get().asFile
