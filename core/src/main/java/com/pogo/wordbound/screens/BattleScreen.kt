@@ -19,10 +19,11 @@ import com.pogo.wordbound.game.WordResult
 import com.pogo.wordbound.game.WordResultKind
 import com.pogo.wordbound.game.WordScoring
 import com.pogo.wordbound.progression.GameProgress
+import kotlin.math.sin
 
 /**
- * Storybook-inspired word-battle screen. Its parchment, wooden frame, tile bevels,
- * and original Pogo/creature silhouettes are rendered with reusable LibGDX primitives.
+ * Portrait-first word RPG battle. The upper stage presents two combatants,
+ * the centre is reserved for the 5 x 7 word board, and actions stay at the bottom.
  */
 class BattleScreen(
     private val engine: BattleEngine,
@@ -40,52 +41,51 @@ class BattleScreen(
     private val layout = GlyphLayout()
     private val touchPoint = Vector2()
 
-    private val forest = Color(0.10f, 0.17f, 0.15f, 1f)
-    private val forestShade = Color(0.055f, 0.105f, 0.10f, 1f)
-    private val woodDark = Color(0.22f, 0.13f, 0.075f, 1f)
-    private val wood = Color(0.39f, 0.25f, 0.14f, 1f)
-    private val woodLight = Color(0.58f, 0.39f, 0.21f, 1f)
-    private val parchment = Color(0.84f, 0.73f, 0.52f, 1f)
-    private val parchmentLight = Color(0.94f, 0.87f, 0.69f, 1f)
-    private val parchmentBright = Color(0.98f, 0.93f, 0.79f, 1f)
-    private val ink = Color(0.22f, 0.15f, 0.10f, 1f)
-    private val inkMuted = Color(0.43f, 0.33f, 0.23f, 1f)
-    private val gold = Color(0.82f, 0.57f, 0.23f, 1f)
-    private val goldLight = Color(0.96f, 0.76f, 0.39f, 1f)
-    private val goldDark = Color(0.54f, 0.34f, 0.12f, 1f)
-    private val green = Color(0.25f, 0.67f, 0.36f, 1f)
-    private val greenLight = Color(0.40f, 0.82f, 0.48f, 1f)
-    private val greenDark = Color(0.10f, 0.38f, 0.23f, 1f)
-    private val disabled = Color(0.58f, 0.54f, 0.43f, 1f)
-    private val red = Color(0.69f, 0.24f, 0.18f, 1f)
-    private val redLight = Color(0.84f, 0.36f, 0.27f, 1f)
-    private val barBack = Color(0.24f, 0.17f, 0.12f, 1f)
-    private val fur = Color(0.72f, 0.32f, 0.16f, 1f)
-    private val furLight = Color(0.91f, 0.55f, 0.29f, 1f)
-    private val furDark = Color(0.37f, 0.18f, 0.12f, 1f)
-    private val muzzle = Color(0.96f, 0.85f, 0.70f, 1f)
-    private val mask = Color(0.24f, 0.16f, 0.15f, 1f)
-    private val eyeWhite = Color(1f, 0.96f, 0.84f, 1f)
-    private val creature = Color(0.27f, 0.45f, 0.30f, 1f)
-    private val creatureLight = Color(0.47f, 0.63f, 0.38f, 1f)
-    private val creatureDark = Color(0.13f, 0.22f, 0.17f, 1f)
-    private val creatureGold = Color(0.95f, 0.73f, 0.37f, 1f)
-    private val star = Color(0.73f, 0.62f, 0.39f, 0.18f)
-    private val highlight = Color(1f, 0.98f, 0.88f, 0.42f)
-    private val letterLabels = Array(26) { ('A' + it).toString() }
+    private val forest = Color(0.055f, 0.12f, 0.105f, 1f)
+    private val forestDeep = Color(0.025f, 0.07f, 0.065f, 1f)
+    private val stageGreen = Color(0.12f, 0.23f, 0.17f, 1f)
+    private val stageLight = Color(0.19f, 0.32f, 0.22f, 1f)
+    private val panel = Color(0.12f, 0.17f, 0.14f, 1f)
+    private val panelEdge = Color(0.34f, 0.42f, 0.29f, 1f)
+    private val parchment = Color(0.91f, 0.86f, 0.70f, 1f)
+    private val parchmentBright = Color(0.98f, 0.95f, 0.83f, 1f)
+    private val ink = Color(0.15f, 0.18f, 0.13f, 1f)
+    private val muted = Color(0.68f, 0.72f, 0.60f, 1f)
+    private val gold = Color(0.91f, 0.65f, 0.24f, 1f)
+    private val goldLight = Color(1f, 0.82f, 0.42f, 1f)
+    private val green = Color(0.18f, 0.68f, 0.35f, 1f)
+    private val greenLight = Color(0.42f, 0.91f, 0.51f, 1f)
+    private val red = Color(0.78f, 0.24f, 0.20f, 1f)
+    private val barBack = Color(0.055f, 0.075f, 0.06f, 1f)
+    private val fur = Color(0.78f, 0.34f, 0.16f, 1f)
+    private val furLight = Color(0.96f, 0.61f, 0.30f, 1f)
+    private val furDark = Color(0.35f, 0.17f, 0.12f, 1f)
+    private val cream = Color(0.98f, 0.89f, 0.72f, 1f)
+    private val mask = Color(0.23f, 0.17f, 0.15f, 1f)
+    private val eyeWhite = Color(1f, 0.98f, 0.87f, 1f)
+    private val enemyFur = Color(0.35f, 0.52f, 0.31f, 1f)
+    private val enemyLight = Color(0.62f, 0.72f, 0.40f, 1f)
+    private val enemyDark = Color(0.12f, 0.24f, 0.17f, 1f)
+    private val enemyGold = Color(0.96f, 0.75f, 0.34f, 1f)
 
-    private val boardX = 375f
-    private val boardY = 235f
-    private val tileWidth = 68f
-    private val tileHeight = 55f
-    private val tileGap = 8f
+    private val boardX = 40f
+    private val boardY = 170f
+    private val tileWidth = 75f
+    private val tileHeight = 46f
+    private val tileGap = 6f
     private val boardWidth = BattleEngine.COLUMNS * tileWidth + (BattleEngine.COLUMNS - 1) * tileGap
     private val boardHeight = BattleEngine.ROWS * tileHeight + (BattleEngine.ROWS - 1) * tileGap
+    private val letterLabels = Array(26) { ('A' + it).toString() }
 
     private var overlay = Overlay.NONE
     private var defeatedEnemyName = ""
     private var statusText = "TAP LETTERS IN ANY ORDER TO SPELL A WORD."
-    private var statusColor = inkMuted
+    private var statusColor = muted
+    private var elapsed = 0f
+    private var attackAnimation = 0f
+    private var hitAnimation = 0f
+    private var heroHitAnimation = 0f
+    private var screenShake = 0f
 
     init {
         font.data.setScale(1f)
@@ -96,11 +96,15 @@ class BattleScreen(
     }
 
     override fun render(delta: Float) {
+        val frame = delta.coerceIn(0f, 0.05f)
+        elapsed += frame
+        attackAnimation = (attackAnimation - frame).coerceAtLeast(0f)
+        hitAnimation = (hitAnimation - frame).coerceAtLeast(0f)
+        heroHitAnimation = (heroHitAnimation - frame).coerceAtLeast(0f)
+        screenShake = (screenShake - frame).coerceAtLeast(0f)
+
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
-        Gdx.gl.glEnable(GL20.GL_BLEND)
-        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
-
         viewport.apply()
         shapes.projectionMatrix = camera.combined
         batch.projectionMatrix = camera.combined
@@ -110,156 +114,183 @@ class BattleScreen(
     }
 
     private fun drawScene() {
+        val shake = if (screenShake > 0f) sin(elapsed * 75f) * screenShake * 8f else 0f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = forest
-        shapes.rect(0f, 0f, 1280f, 720f)
+        shapes.rect(0f, 0f, 480f, 854f)
 
-        for (i in 0 until 52) {
-            shapes.color = if (i % 4 == 0) star else forestShade
-            shapes.circle(((i * 97) % 1260 + 10).toFloat(), ((i * 173) % 700 + 10).toFloat(), if (i % 5 == 0) 2.4f else 1.3f)
+        for (i in 0 until 44) {
+            val x = ((i * 83) % 470 + 5).toFloat()
+            val y = ((i * 137) % 840 + 7).toFloat()
+            shapes.color = if (i % 4 == 0) stageLight else forestDeep
+            shapes.circle(x, y, if (i % 5 == 0) 2.4f else 1.2f)
         }
 
-        roundedRect(28f, 24f, 1224f, 672f, 30f, woodDark)
-        roundedRect(38f, 34f, 1204f, 652f, 26f, woodLight)
-        roundedRect(48f, 44f, 1184f, 632f, 23f, parchment)
-        roundedRect(58f, 54f, 1164f, 612f, 20f, parchmentLight)
+        roundedRect(12f, 12f, 456f, 830f, 25f, panel)
+        roundedRect(17f, 17f, 446f, 820f, 22f, panelEdge)
+        roundedRect(22f, 22f, 436f, 810f, 19f, forestDeep)
 
-        // Header and framed battle stage.
-        roundedRect(72f, 612f, 1136f, 42f, 12f, wood)
-        roundedRect(316f, 165f, 648f, 432f, 22f, woodDark)
-        roundedRect(326f, 175f, 628f, 412f, 19f, woodLight)
-        roundedRect(336f, 185f, 608f, 392f, 16f, parchment)
+        // Compact adventure header.
+        roundedRect(30f, 796f, 420f, 42f, 12f, panelEdge)
+        roundedRect(34f, 800f, 412f, 34f, 10f, panel)
 
-        roundedRect(58f, 178f, 236f, 416f, 20f, woodDark)
-        roundedRect(66f, 186f, 220f, 400f, 17f, parchment)
-        roundedRect(986f, 178f, 236f, 416f, 20f, woodDark)
-        roundedRect(994f, 186f, 220f, 400f, 17f, parchment)
+        // Character-versus-character stage.
+        roundedRect(28f + shake, 585f, 424f, 202f, 20f, panelEdge)
+        roundedRect(33f + shake, 590f, 414f, 192f, 17f, stageGreen)
+        roundedRect(40f + shake, 597f, 400f, 178f, 14f, stageLight)
 
-        drawCharacterPanels()
-        drawBoard()
+        // Soft stage lights and a grounded platform.
+        shapes.color = Color(0.70f, 0.83f, 0.46f, 0.08f)
+        shapes.circle(132f + shake, 700f, 92f)
+        shapes.circle(348f + shake, 700f, 92f)
+        roundedRect(54f + shake, 622f, 372f, 12f, 6f, enemyDark)
+
+        drawCombatants(shake)
+        drawHealthBars()
+        drawWordBoard()
         drawActionButtons()
 
         if (overlay != Overlay.NONE) {
-            roundedRect(270f, 206f, 740f, 308f, 24f, woodDark)
-            roundedRect(280f, 216f, 720f, 288f, 21f, parchmentLight)
-            roundedRect(300f, 235f, 680f, 250f, 17f, parchmentBright)
-            roundedRect(500f, 246f, 280f, 62f, 15f, if (overlay == Overlay.VICTORY) green else gold)
+            roundedRect(30f, 315f, 420f, 224f, 22f, panelEdge)
+            roundedRect(37f, 322f, 406f, 210f, 18f, parchmentBright)
+            roundedRect(54f, 338f, 372f, 178f, 14f, parchment)
+            roundedRect(93f, 350f, 294f, 58f, 14f, if (overlay == Overlay.VICTORY) green else gold)
             if (overlay == Overlay.DEFEAT) {
-                roundedRect(430f, 246f, 190f, 62f, 14f, wood)
-                roundedRect(660f, 246f, 190f, 62f, 14f, wood)
+                roundedRect(60f, 350f, 165f, 58f, 12f, panelEdge)
+                roundedRect(255f, 350f, 165f, 58f, 12f, panelEdge)
             }
         }
         shapes.end()
     }
 
-    private fun drawCharacterPanels() {
-        drawPogo(178f, 404f)
-        drawCreature(1104f, 405f)
+    private fun drawCombatants(shake: Float) {
+        val idle = sin(elapsed * 2.2f) * 4f
+        val heroLunge = if (attackAnimation > 0f) {
+            val progress = 1f - attackAnimation / 0.34f
+            sin(progress * Math.PI).toFloat() * 23f
+        } else 0f
+        val enemyRecoil = if (hitAnimation > 0f) sin(elapsed * 48f) * hitAnimation * 13f else 0f
+        val heroRecoil = if (heroHitAnimation > 0f) sin(elapsed * 55f) * heroHitAnimation * 11f else 0f
 
-        roundedRect(86f, 272f, 180f, 17f, 8f, barBack)
-        val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth
-        if (heroRatio > 0f) {
-            shapes.color = green
-            shapes.rect(86f, 272f, 180f * heroRatio, 17f)
-        }
+        drawPogo(139f + shake + heroLunge - heroRecoil, 690f + idle)
+        drawEnemy(341f + shake - heroLunge * 0.45f + enemyRecoil, 690f - idle * 0.65f, hitAnimation > 0f)
 
-        roundedRect(1014f, 272f, 180f, 17f, 8f, barBack)
-        val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth
-        if (enemyRatio > 0f) {
-            shapes.color = red
-            shapes.rect(1014f, 272f, 180f * enemyRatio, 17f)
+        // Animated attack sparkles; deterministic positions avoid per-frame allocations.
+        if (attackAnimation > 0f || hitAnimation > 0f) {
+            val pulse = 1f + sin(elapsed * 30f) * 0.35f
+            shapes.color = goldLight
+            shapes.circle(244f + shake, 690f, 5f * pulse)
+            shapes.circle(259f + shake, 713f, 3f * pulse)
+            shapes.circle(228f + shake, 670f, 3f * pulse)
         }
     }
 
-    private fun drawBoard() {
+    private fun drawHealthBars() {
+        roundedRect(48f, 612f, 172f, 10f, 5f, barBack)
+        roundedRect(260f, 612f, 172f, 10f, 5f, barBack)
+        val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth
+        val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth
+        if (heroRatio > 0f) roundedRect(48f, 612f, 172f * heroRatio, 10f, 5f, green)
+        if (enemyRatio > 0f) roundedRect(260f, 612f, 172f * enemyRatio, 10f, 5f, red)
+    }
+
+    private fun drawPogo(cx: Float, cy: Float) {
+        // Tail and body give the red-panda hero a readable side-facing battle pose.
+        shapes.color = furDark
+        shapes.circle(cx - 37f, cy - 34f, 27f)
+        shapes.color = fur
+        shapes.circle(cx - 22f, cy - 36f, 22f)
+        shapes.color = furDark
+        shapes.ellipse(cx - 43f, cy - 61f, 75f, 72f)
+        shapes.color = fur
+        shapes.ellipse(cx - 35f, cy - 57f, 66f, 74f)
+        shapes.color = furLight
+        shapes.triangle(cx - 34f, cy + 35f, cx - 27f, cy + 78f, cx - 3f, cy + 39f)
+        shapes.triangle(cx + 15f, cy + 39f, cx + 43f, cy + 77f, cx + 47f, cy + 31f)
+        shapes.circle(cx + 5f, cy + 25f, 51f)
+        shapes.color = cream
+        shapes.ellipse(cx - 23f, cy - 4f, 62f, 43f)
+        shapes.color = mask
+        shapes.ellipse(cx - 23f, cy + 10f, 27f, 22f)
+        shapes.ellipse(cx + 13f, cy + 10f, 27f, 22f)
+        shapes.color = eyeWhite
+        shapes.circle(cx - 9f, cy + 21f, 5f)
+        shapes.circle(cx + 27f, cy + 21f, 5f)
+        shapes.color = ink
+        shapes.circle(cx - 8f, cy + 21f, 2.5f)
+        shapes.circle(cx + 28f, cy + 21f, 2.5f)
+        shapes.circle(cx + 12f, cy + 1f, 5f)
+        shapes.color = goldLight
+        shapes.circle(cx + 10f, cy - 25f, 4f)
+        // Small scarf makes the hero silhouette distinct from the enemies.
+        shapes.color = red
+        shapes.triangle(cx - 19f, cy - 23f, cx + 27f, cy - 19f, cx + 4f, cy - 39f)
+    }
+
+    private fun drawEnemy(cx: Float, cy: Float, damaged: Boolean) {
+        val bodyColor = if (damaged) goldLight else enemyFur
+        shapes.color = enemyDark
+        shapes.triangle(cx - 49f, cy + 20f, cx - 38f, cy + 79f, cx - 10f, cy + 31f)
+        shapes.triangle(cx + 12f, cy + 31f, cx + 41f, cy + 79f, cx + 53f, cy + 20f)
+        shapes.color = bodyColor
+        shapes.circle(cx, cy + 5f, 51f)
+        shapes.color = enemyLight
+        shapes.circle(cx - 21f, cy - 23f, 23f)
+        shapes.circle(cx + 22f, cy - 23f, 23f)
+        shapes.color = enemyDark
+        shapes.circle(cx - 17f, cy + 19f, 7f)
+        shapes.circle(cx + 18f, cy + 19f, 7f)
+        shapes.color = eyeWhite
+        shapes.circle(cx - 16f, cy + 20f, 3f)
+        shapes.circle(cx + 19f, cy + 20f, 3f)
+        shapes.color = enemyGold
+        shapes.triangle(cx - 25f, cy - 3f, cx - 17f, cy - 17f, cx - 9f, cy - 3f)
+        shapes.triangle(cx + 9f, cy - 3f, cx + 17f, cy - 17f, cx + 25f, cy - 3f)
+        shapes.color = enemyDark
+        shapes.rect(cx - 15f, cy - 25f, 30f, 5f)
+        shapes.color = enemyGold
+        shapes.circle(cx, cy + 55f, 7f)
+    }
+
+    private fun drawWordBoard() {
+        roundedRect(25f, 150f, 430f, 426f, 17f, panelEdge)
+        roundedRect(30f, 155f, 420f, 416f, 14f, parchment)
+        roundedRect(40f, 540f, 400f, 30f, 9f, parchmentBright)
+
         for (index in engine.tiles.indices) {
             val column = index % BattleEngine.COLUMNS
             val row = index / BattleEngine.COLUMNS
             val x = boardX + column * (tileWidth + tileGap)
             val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
             val selectedOrder = engine.selectedIndices.indexOf(index)
+            val pulse = if (selectedOrder >= 0) sin(elapsed * 7f + index) * 1.5f else 0f
 
-            roundedRect(x + 1f, y - 4f, tileWidth, tileHeight, 9f, woodDark)
-            roundedRect(x, y, tileWidth, tileHeight, 9f, if (selectedOrder >= 0) goldDark else wood)
-            roundedRect(
-                x + 3f, y + 3f, tileWidth - 6f, tileHeight - 6f, 7f,
-                if (selectedOrder >= 0) goldLight else parchmentBright
-            )
+            roundedRect(x + 1f, y - 3f, tileWidth, tileHeight, 8f, Color(0.27f, 0.20f, 0.12f, 1f))
+            roundedRect(x, y + pulse, tileWidth, tileHeight, 8f, if (selectedOrder >= 0) gold else parchmentBright)
+            roundedRect(x + 3f, y + 3f + pulse, tileWidth - 6f, tileHeight - 6f, 6f,
+                if (selectedOrder >= 0) goldLight else Color(1f, 0.98f, 0.88f, 1f))
             if (selectedOrder >= 0) {
-                roundedRect(x + 7f, y + tileHeight - 13f, 18f, 10f, 4f, goldDark)
-            } else {
-                roundedRect(x + 7f, y + tileHeight - 10f, tileWidth - 14f, 2f, 1f, highlight)
+                roundedRect(x + 5f, y + tileHeight - 13f + pulse, 16f, 9f, 4f, Color(0.53f, 0.32f, 0.10f, 1f))
             }
         }
     }
 
     private fun drawActionButtons() {
-        roundedRect(350f, 78f, 205f, 62f, 14f, woodDark)
-        roundedRect(356f, 84f, 193f, 50f, 11f, woodLight)
+        roundedRect(35f, 76f, 190f, 62f, 13f, panelEdge)
+        roundedRect(40f, 81f, 180f, 52f, 10f, Color(0.40f, 0.31f, 0.20f, 1f))
 
         val attackColor = when {
             engine.canSubmitWord -> green
-            engine.selectedWord.isNotEmpty() -> disabled
-            else -> gold
+            engine.selectedWord.isNotEmpty() -> Color(0.40f, 0.38f, 0.29f, 1f)
+            else -> Color(0.58f, 0.36f, 0.13f, 1f)
         }
-        roundedRect(580f, 78f, 310f, 62f, 14f, woodDark)
-        roundedRect(586f, 84f, 298f, 50f, 11f, attackColor)
+        roundedRect(245f, 76f, 200f, 62f, 13f, panelEdge)
+        roundedRect(250f, 81f, 190f, 52f, 10f, attackColor)
         if (engine.canSubmitWord) {
-            roundedRect(592f, 88f, 286f, 5f, 2f, greenLight)
+            val shine = 0.5f + (sin(elapsed * 5f) + 1f) * 0.12f
+            shapes.color = Color(0.75f, 1f, 0.76f, shine)
+            shapes.rect(260f, 125f, 170f, 3f)
         }
-
-        roundedRect(915f, 78f, 180f, 62f, 14f, woodDark)
-        roundedRect(921f, 84f, 168f, 50f, 11f, wood)
-    }
-
-    private fun drawPogo(cx: Float, cy: Float) {
-        shapes.color = furDark
-        shapes.circle(cx - 39f, cy - 39f, 38f)
-        shapes.circle(cx + 6f, cy - 55f, 43f)
-        shapes.circle(cx + 62f, cy - 35f, 24f)
-        shapes.color = fur
-        shapes.circle(cx - 35f, cy - 40f, 27f)
-        shapes.circle(cx + 7f, cy - 53f, 33f)
-        shapes.color = furLight
-        shapes.triangle(cx - 58f, cy + 34f, cx - 34f, cy + 103f, cx - 7f, cy + 33f)
-        shapes.triangle(cx + 9f, cy + 34f, cx + 38f, cy + 103f, cx + 63f, cy + 33f)
-        shapes.circle(cx + 5f, cy + 23f, 78f)
-        shapes.color = muzzle
-        shapes.ellipse(cx - 43f, cy - 12f, 98f, 64f)
-        shapes.color = mask
-        shapes.ellipse(cx - 36f, cy + 8f, 42f, 34f)
-        shapes.ellipse(cx + 17f, cy + 8f, 42f, 34f)
-        shapes.color = eyeWhite
-        shapes.circle(cx - 15f, cy + 25f, 7f)
-        shapes.circle(cx + 38f, cy + 25f, 7f)
-        shapes.color = ink
-        shapes.circle(cx - 15f, cy + 25f, 3f)
-        shapes.circle(cx + 38f, cy + 25f, 3f)
-        shapes.circle(cx + 11f, cy - 1f, 9f)
-        shapes.color = goldLight
-        shapes.circle(cx + 11f, cy - 40f, 5f)
-    }
-
-    private fun drawCreature(cx: Float, cy: Float) {
-        shapes.color = creatureDark
-        shapes.triangle(cx - 78f, cy + 19f, cx - 53f, cy + 113f, cx - 20f, cy + 29f)
-        shapes.triangle(cx + 21f, cy + 30f, cx + 62f, cy + 112f, cx + 81f, cy + 18f)
-        shapes.color = creature
-        shapes.circle(cx, cy + 4f, 78f)
-        shapes.color = creatureLight
-        shapes.circle(cx - 30f, cy - 29f, 27f)
-        shapes.circle(cx + 31f, cy - 29f, 27f)
-        shapes.color = creatureDark
-        shapes.circle(cx - 24f, cy + 28f, 9f)
-        shapes.circle(cx + 24f, cy + 28f, 9f)
-        shapes.color = eyeWhite
-        shapes.circle(cx - 24f, cy + 29f, 4f)
-        shapes.circle(cx + 24f, cy + 29f, 4f)
-        shapes.color = creatureGold
-        shapes.triangle(cx - 34f, cy + 7f, cx - 24f, cy - 8f, cx - 14f, cy + 7f)
-        shapes.triangle(cx + 14f, cy + 7f, cx + 24f, cy - 8f, cx + 34f, cy + 7f)
-        shapes.color = creatureDark
-        shapes.rect(cx - 21f, cy - 19f, 42f, 7f)
     }
 
     private fun roundedRect(x: Float, y: Float, width: Float, height: Float, radius: Float, color: Color) {
@@ -274,30 +305,19 @@ class BattleScreen(
 
     private fun drawText() {
         batch.begin()
+        drawAt("POGO: WORDBOUND", 43f, 824f, 1.05f, parchmentBright)
+        drawAt(chapterName(engine.wave), 43f, 808f, 0.58f, muted)
+        drawAt("WAVE " + engine.wave, 292f, 824f, 0.78f, goldLight)
+        drawAt("SCORE " + engine.score, 365f, 824f, 0.65f, parchmentBright)
 
-        drawTextAt("POGO: WORDBOUND", 82f, 650f, 1.45f, parchmentBright)
-        drawTextAt(chapterName(engine.wave), 83f, 627f, 0.72f, parchment)
-        drawTextAt("WAVE  " + engine.wave, 690f, 650f, 1.05f, goldLight)
-        drawTextAt("SCORE  " + engine.score, 830f, 650f, 0.95f, parchmentBright)
-        drawTextAt("GOLD  " + engine.gold, 1005f, 650f, 0.95f, goldLight)
-        centered("MENU", 1005f, 103f, 0.88f, parchmentBright)
+        centered("POGO", 139f, 765f, 0.95f, parchmentBright)
+        centered(engine.enemy.name.uppercase(), 341f, 765f, 0.78f, parchmentBright)
+        centered("HP " + engine.heroHealth + "/" + engine.heroMaxHealth, 134f, 596f, 0.62f, parchmentBright)
+        centered("HP " + engine.enemyHealth + "/" + engine.enemyMaxHealth, 346f, 596f, 0.62f, parchmentBright)
+        centered("GOLD " + engine.gold, 240f, 610f, 0.62f, goldLight)
 
-        centered("POGO", 178f, 558f, 1.25f, ink)
-        centered("WORDSMITH", 178f, 536f, 0.70f, inkMuted)
-        centered("HP  " + engine.heroHealth + " / " + engine.heroMaxHealth, 176f, 245f, 0.86f, ink)
-        centered("YOUR COMPANION", 178f, 218f, 0.66f, inkMuted)
-
-        centered(engine.enemy.name, 1104f, 558f, 1.08f, ink)
-        centered(engine.enemy.epithet, 1104f, 536f, 0.58f, inkMuted)
-        centered("HP  " + engine.enemyHealth + " / " + engine.enemyMaxHealth, 1104f, 245f, 0.82f, ink)
-        centered("FOE  " + engine.wave, 1104f, 218f, 0.68f, inkMuted)
-
-        centered(
-            if (engine.selectedWord.isEmpty()) "CHOOSE YOUR LETTERS"
-            else engine.selectedWord,
-            640f, 567f, if (engine.selectedWord.length > 9) 1.1f else 1.4f,
-            ink
-        )
+        val selectedLabel = if (engine.selectedWord.isEmpty()) "TAP LETTERS TO BUILD A WORD" else engine.selectedWord
+        centered(selectedLabel, 240f, 560f, if (engine.selectedWord.length > 10) 0.95f else 1.2f, ink)
 
         for (index in engine.tiles.indices) {
             val column = index % BattleEngine.COLUMNS
@@ -305,34 +325,32 @@ class BattleScreen(
             val x = boardX + column * (tileWidth + tileGap)
             val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
             val selectedOrder = engine.selectedIndices.indexOf(index)
-
-            centered(letterLabels[engine.tiles[index] - 'A'], x + tileWidth / 2f, y + 25f, 1.45f, ink)
-            drawTextAt(WordScoring.letterValue(engine.tiles[index]).toString(), x + tileWidth - 14f, y + 12f, 0.55f, inkMuted)
-            if (selectedOrder >= 0) {
-                centered((selectedOrder + 1).toString(), x + 16f, y + tileHeight - 5f, 0.48f, parchmentBright)
-            }
+            centered(letterLabels[engine.tiles[index] - 'A'], x + tileWidth / 2f, y + 17f, 1.15f, ink)
+            drawAt(WordScoring.letterValue(engine.tiles[index]).toString(), x + tileWidth - 11f, y + 9f, 0.42f, mutedInk())
+            if (selectedOrder >= 0) centered((selectedOrder + 1).toString(), x + 13f, y + tileHeight - 5f, 0.42f, parchmentBright)
         }
 
-        centered("CLEAR", 452f, 104f, 0.95f, parchmentBright)
-        centered("ATTACK", 735f, 104f, 1.12f, if (engine.canSubmitWord) parchmentBright else inkMuted)
-        centered(statusLine(), 640f, 49f, 0.78f, statusColor)
+        centered("CLEAR", 130f, 101f, 0.9f, parchmentBright)
+        centered("ATTACK", 345f, 101f, 1.05f, if (engine.canSubmitWord) parchmentBright else muted)
+        centered(statusLine(), 240f, 48f, 0.62f, statusColor)
 
         if (overlay == Overlay.VICTORY) {
-            centered("VICTORY!", 640f, 442f, 2.2f, ink)
-            centered(defeatedEnemyName + " has been defeated.", 640f, 397f, 1.1f, inkMuted)
-            centered("The next encounter awaits. +GOLD  /  +18 HP", 640f, 355f, 0.9f, inkMuted)
-            centered("CONTINUE", 640f, 269f, 1.15f, parchmentBright)
+            centered("VICTORY!", 240f, 478f, 1.8f, ink)
+            centered(defeatedEnemyName + " has been defeated.", 240f, 445f, 0.82f, ink)
+            centered("Your journey continues!", 240f, 426f, 0.76f, ink)
+            centered("CONTINUE", 240f, 372f, 0.95f, parchmentBright)
         } else if (overlay == Overlay.DEFEAT) {
-            centered("THE GROVE GROWS QUIET", 640f, 438f, 1.7f, ink)
-            centered("Pogo's adventure pauses here.", 640f, 394f, 1.0f, inkMuted)
-            centered("BEST WAVE  " + progress.bestWave + "     BEST SCORE  " + progress.bestScore, 640f, 350f, 0.9f, inkMuted)
-            centered("NEW ADVENTURE", 525f, 269f, 0.80f, parchmentBright)
-            centered("MAIN MENU", 755f, 269f, 0.80f, parchmentBright)
+            centered("ADVENTURE PAUSED", 240f, 478f, 1.4f, ink)
+            centered("Pogo needs a new beginning.", 240f, 445f, 0.82f, ink)
+            centered("BEST WAVE " + progress.bestWave + "  SCORE " + progress.bestScore, 240f, 426f, 0.70f, ink)
+            centered("NEW ADVENTURE", 142f, 372f, 0.72f, parchmentBright)
+            centered("MAIN MENU", 337f, 372f, 0.72f, parchmentBright)
         }
-
         batch.end()
         font.data.setScale(1f)
     }
+
+    private fun mutedInk(): Color = Color(0.45f, 0.40f, 0.30f, 1f)
 
     private fun chapterName(wave: Int): String = when ((wave - 1) / 4) {
         0 -> "THE WHISPERING GROVE"
@@ -342,13 +360,13 @@ class BattleScreen(
     }
 
     private fun statusLine(): String = when {
-        engine.canSubmitWord -> "REAL WORD RECOGNISED — READY TO ATTACK!"
+        engine.canSubmitWord -> "WORD FOUND! YOUR ATTACK IS READY."
         engine.selectedWord.isEmpty() -> statusText
-        engine.selectedWord.length < 3 -> "PICK AT LEAST THREE LETTERS."
-        else -> "NOT RECOGNISED YET — KEEP CHOOSING LETTERS."
+        engine.selectedWord.length < 3 -> "CHOOSE AT LEAST THREE LETTERS."
+        else -> "NOT A WORD YET - KEEP SPELLING."
     }
 
-    private fun drawTextAt(text: String, x: Float, y: Float, scale: Float, color: Color) {
+    private fun drawAt(text: String, x: Float, y: Float, scale: Float, color: Color) {
         font.data.setScale(scale)
         font.color = color
         font.draw(batch, text, x, y)
@@ -366,51 +384,42 @@ class BattleScreen(
 
     private fun handleWorldTouch(x: Float, y: Float) {
         if (overlay == Overlay.VICTORY) {
-            if (x in 500f..780f && y in 246f..308f) {
+            if (x in 93f..387f && y in 350f..408f) {
                 overlay = Overlay.NONE
                 statusText = "FIND YOUR NEXT WORD."
             }
             return
         }
         if (overlay == Overlay.DEFEAT) {
-            if (x in 430f..620f && y in 246f..308f) onNewAdventure()
-            else if (x in 660f..850f && y in 246f..308f) onMenu()
+            if (x in 60f..225f && y in 350f..408f) onNewAdventure()
+            else if (x in 255f..420f && y in 350f..408f) onMenu()
             return
         }
 
-        if (x in 915f..1095f && y in 78f..140f) {
-            progress.saveCheckpoint(engine)
-            onMenu()
-            return
-        }
-        if (x in 350f..555f && y in 78f..140f) {
-            engine.clearSelection()
-            statusText = "SELECTION CLEARED."
-            return
-        }
-        if (x in 580f..890f && y in 78f..140f) {
+        if (x in 245f..445f && y in 76f..138f) {
             if (engine.canSubmitWord) showResult(engine.submitWord())
             else statusText = "ATTACK IS READY WHEN A REAL WORD IS FORMED."
             return
         }
-
-        if (x >= boardX && y >= boardY &&
-            x < boardX + boardWidth && y < boardY + boardHeight
-        ) {
+        if (x in 35f..225f && y in 76f..138f) {
+            engine.clearSelection()
+            statusText = "SELECTION CLEARED."
+            statusColor = muted
+            return
+        }
+        if (x >= boardX && y >= boardY && x < boardX + boardWidth && y < boardY + boardHeight) {
             val column = ((x - boardX) / (tileWidth + tileGap)).toInt()
             val visualRow = ((y - boardY) / (tileHeight + tileGap)).toInt()
             val inTileX = (x - boardX) % (tileWidth + tileGap)
             val inTileY = (y - boardY) % (tileHeight + tileGap)
-            if (column !in 0 until BattleEngine.COLUMNS ||
-                visualRow !in 0 until BattleEngine.ROWS ||
+            if (column !in 0 until BattleEngine.COLUMNS || visualRow !in 0 until BattleEngine.ROWS ||
                 inTileX > tileWidth || inTileY > tileHeight
             ) return
-
             val row = BattleEngine.ROWS - 1 - visualRow
             val index = row * BattleEngine.COLUMNS + column
             if (engine.selectTile(index)) {
-                statusText = "TAP MORE LETTERS OR REMOVE A SELECTED TILE."
-                statusColor = inkMuted
+                statusText = "TAP ANOTHER LETTER OR REMOVE A PICKED TILE."
+                statusColor = muted
             }
         }
     }
@@ -426,19 +435,25 @@ class BattleScreen(
                 statusColor = red
             }
             WordResultKind.ALREADY_USED -> {
-                statusText = "THAT WORD HAS ALREADY BEEN USED IN THIS FIGHT."
+                statusText = "THAT WORD HAS ALREADY BEEN USED."
                 statusColor = red
             }
             WordResultKind.ATTACK -> {
-                statusText = result.word + "  -" + result.damage + " FOE HP  /  -" +
-                    result.enemyDamage + " POGO HP"
-                statusColor = greenDark
+                statusText = result.word + "  -" + result.damage + " FOE HP"
+                statusColor = green
+                attackAnimation = 0.34f
+                hitAnimation = 0.42f
+                heroHitAnimation = 0.32f
+                screenShake = 0.22f
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.VICTORY -> {
                 defeatedEnemyName = result.enemyName
-                statusText = result.enemyName + " DEFEATED!  +18 HP  /  GOLD EARNED"
-                statusColor = greenDark
+                statusText = result.enemyName + " DEFEATED!"
+                statusColor = green
+                attackAnimation = 0.34f
+                hitAnimation = 0.55f
+                screenShake = 0.28f
                 progress.saveCheckpoint(engine)
                 overlay = Overlay.VICTORY
             }
