@@ -13,11 +13,11 @@ An Android-only, portrait word-powered fantasy RPG built with Kotlin and LibGDX.
 - The Attack button turns green immediately when the selected letters form an unused dictionary word. Invalid and incomplete selections cannot trigger enemy turns.
 - Offline validation uses the official US English SCOWL/ESDB size-60 wordlist, pinned to release `rel-2026.02.25`. The project adds no custom or Pogo-specific dictionary words.
 - All ordinary letters have equal value; damage scales only with word length. Successful attacks trigger enemy turns; victories advance the wave, award gold, and restore health.
-- Original forest-fantasy 2D presentation, character-versus-creature staging, health bars, score, illustrated beveled letter tiles, animated tile-to-word-tray selection, and combat feedback.
+- 2D sprite-based battle rendering with frame-animated Pogo poses, an illustrated enemy sprite, textured letter tiles, illustrated action buttons, animated tile-to-word-tray flights, and forest-fantasy staging.
 - Main menu includes New Adventure and Continue. Local preferences save wave, score, gold, health, enemy health, and words already used in the current fight.
 - Four original chapter names rotate as the adventure advances, with enemy health and attacks scaling over time.
 
-This remains a playable gameplay milestone, not the finished campaign. Ordinary tiles are intentionally uniform; future special gem tiles will add distinct effects and buffs. A dedicated production sprite-sheet art pipeline, additional original enemy illustrations, audio, and deeper animation remain future work.
+This remains a playable gameplay milestone, not the finished campaign. Ordinary tiles are intentionally uniform; special gem tiles remain deferred. `GameAssets` loads sprite sheets and the UI atlas once per session. A companion art ZIP can be extracted directly into the repository's root `assets/` folder; until those files are installed, small 2D fallback textures keep the app runnable. Additional enemy sets, story content, audio, and device-side visual tuning remain future work.
 
 ## Technology baseline
 
@@ -52,7 +52,7 @@ Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
 - `docs/`: architecture and roadmap.
 - `.github/workflows/`: Android CI.
 
-Gameplay rules are renderer-independent and deterministically tested with a seeded random source. `WordScoring` uses word length only. The screen reacts to `BattleEngine.canSubmitWord` on every render so its Attack affordance reflects the currently selected letters. Selected letter glyphs animate from their board cells into the word-building tray.
+Gameplay rules are renderer-independent and deterministically tested with a seeded random source. `WordScoring` uses word length only (`word.length × 8`). Every newly generated board injects an unused candidate word only after checking it against the bundled dictionary. Victory waits for the player to continue before the next enemy is spawned or the next checkpoint is saved. Selected tile sprites fly from their board cells into the word-building tray.
 
 ## Dictionary source and policy
 
