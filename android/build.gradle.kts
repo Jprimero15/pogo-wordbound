@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins { alias(libs.plugins.android.application) }
 
 val natives = configurations.create("natives")
@@ -34,7 +36,7 @@ android {
     sourceSets.getByName("main").apply {
         jniLibs.srcDir(generatedJniLibs.get().asFile)
         assets.srcDir("../assets")
-        assets.srcDir(generatedGameArt)
+        assets.srcDir(generatedGameArt.get().asFile)
     }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
@@ -88,7 +90,7 @@ tasks.register("extractGameArtAssets") {
         val encodedArchive = gameArtArchiveBase64.asFile.readText().trim()
         val archiveFile = layout.buildDirectory.file("tmp/game-art-assets.zip").get().asFile
         archiveFile.parentFile.mkdirs()
-        archiveFile.writeBytes(java.util.Base64.getDecoder().decode(encodedArchive))
+        archiveFile.writeBytes(Base64.getDecoder().decode(encodedArchive))
         project.copy {
             from(project.zipTree(archiveFile))
             into(outputRoot)

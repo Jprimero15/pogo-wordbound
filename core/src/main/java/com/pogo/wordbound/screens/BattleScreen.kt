@@ -278,7 +278,7 @@ class BattleScreen(
         batch.setColor(Color.WHITE)
         batch.draw(heroFrame, heroX - 66f, heroY, 132f, 166f)
         batch.setColor(enemyTint.r, enemyTint.g, enemyTint.b, enemyTint.a * enemyAlpha)
-        batch.draw(assets.brambleSlime, enemyX - 77f, enemyY, 154f, 116f * (1f - enemySquash))
+        batch.draw(assets.shadowWolf, enemyX - 62f, enemyY - 15f, 124f, 150f * (1f - enemySquash))
         batch.setColor(Color.WHITE)
 
         // Normal letters all use the same illustrated tile. Selected cells become empty sockets.
@@ -388,8 +388,6 @@ class BattleScreen(
             centered(letterLabels[engine.tiles[index] - 'A'], drawX, drawY, 1.0f - 0.12f * eased, ink)
         }
 
-        centered("CLEAR", 130f, 101f, 0.9f, parchmentBright)
-        centered("ATTACK", 345f, 101f, 1.05f, if (engine.canSubmitWord) parchmentBright else muted)
         centered(statusLine(), 240f, 48f, 0.62f, statusColor)
 
         if (overlay == Overlay.VICTORY) {

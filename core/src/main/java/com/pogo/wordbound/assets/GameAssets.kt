@@ -15,54 +15,50 @@ import com.badlogic.gdx.utils.Disposable
  */
 class GameAssets : Disposable {
     val pogoSheet = loadTexture("sprites/pogo-sheet.png", ::createFallbackPogoSheet)
-    val brambleSlime = loadTexture("sprites/bramble-slime.png", ::createFallbackSlime)
+    val shadowWolf = loadTexture("sprites/shadow-wolf.png", ::createFallbackSlime)
     val uiAtlas = loadTexture("ui/ui-atlas.png", ::createFallbackUiAtlas)
+    private val attackButtonTexture = loadTexture("ui/attack-button.png", ::createFallbackAttackButton)
+    private val clearButtonTexture = loadTexture("ui/clear-button.png", ::createFallbackClearButton)
 
     private val pogoFrames: Array<Array<TextureRegion>> =
-        TextureRegion.split(pogoSheet, pogoSheet.width / 4, pogoSheet.height / 2)
+        TextureRegion.split(pogoSheet, pogoSheet.width / 4, pogoSheet.height / 4)
 
-    val pogoIdle = Animation(
-        0.38f,
-        arrayOf(pogoFrames[0][0], pogoFrames[0][1])
-    ).apply { playMode = Animation.PlayMode.PINGPONG }
+    // The production Pogo sheet is a 4x4 grid: idle, attack, hurt, victory.
+    // Each row contains four equally-sized frames.
+    val pogoIdle = Animation(0.20f, *pogoFrames[0])
+        .apply { playMode = Animation.PlayMode.LOOP }
 
-    val pogoRun = Animation(
-        0.12f,
-        arrayOf(pogoFrames[0][2], pogoFrames[0][3])
-    ).apply { playMode = Animation.PlayMode.LOOP }
+    val pogoRun = Animation(0.12f, *pogoFrames[0])
+        .apply { playMode = Animation.PlayMode.LOOP }
 
-    val pogoAttack = Animation(
-        0.11f,
-        arrayOf(pogoFrames[0][2], pogoFrames[1][0], pogoFrames[0][3])
-    )
+    val pogoAttack = Animation(0.09f, *pogoFrames[1])
+        .apply { playMode = Animation.PlayMode.NORMAL }
 
-    val pogoHit = Animation(
-        0.16f,
-        arrayOf(pogoFrames[1][1], pogoFrames[1][2])
-    )
+    val pogoHit = Animation(0.13f, *pogoFrames[2])
+        .apply { playMode = Animation.PlayMode.NORMAL }
 
-    val pogoVictory = Animation(
-        0.22f,
-        arrayOf(pogoFrames[1][3], pogoFrames[0][1])
-    ).apply { playMode = Animation.PlayMode.PINGPONG }
+    val pogoVictory = Animation(0.20f, *pogoFrames[3])
+        .apply { playMode = Animation.PlayMode.LOOP_PINGPONG }
 
     val letterTile = TextureRegion(uiAtlas, 0, 0, 144, 88)
     val selectedLetterTile = TextureRegion(uiAtlas, 148, 0, 144, 88)
     val wordSlot = TextureRegion(uiAtlas, 298, 2, 64, 64)
-    val attackButton = TextureRegion(uiAtlas, 2, 98, 240, 72)
-    val clearButton = TextureRegion(uiAtlas, 246, 98, 192, 72)
+    val attackButton = TextureRegion(attackButtonTexture)
+    val clearButton = TextureRegion(clearButtonTexture)
     val woodPanel = TextureRegion(uiAtlas, 2, 178, 256, 128)
 
     init {
-        listOf(pogoSheet, brambleSlime, uiAtlas).forEach {
+        listOf(pogoSheet, shadowWolf, uiAtlas, attackButtonTexture, clearButtonTexture).forEach {
             it.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }
     }
 
     override fun dispose() {
         pogoSheet.dispose()
-        brambleSlime.dispose()
+        shadowWolf.dispose()
         uiAtlas.dispose()
+        attackButtonTexture.dispose()
+        clearButtonTexture.dispose()
     }
 
     companion object {
@@ -78,11 +74,11 @@ class GameAssets : Disposable {
         }
 
         private fun createFallbackPogoSheet(): Pixmap {
-            val p = Pixmap(320, 216, Pixmap.Format.RGBA8888)
+            val p = Pixmap(320, 432, Pixmap.Format.RGBA8888)
             p.setBlending(Pixmap.Blending.None)
             p.setColor(0f, 0f, 0f, 0f)
             p.fill()
-            for (row in 0 until 2) for (column in 0 until 4) {
+            for (row in 0 until 4) for (column in 0 until 4) {
                 val ox = column * 80
                 val oy = row * 108
                 val bob = if (column % 2 == 0) 0 else 2
@@ -130,6 +126,24 @@ class GameAssets : Disposable {
             p.fillCircle(155, 123, 4)
             p.setColor(0.05f, 0.17f, 0.25f, 1f)
             p.drawLine(115, 91, 141, 91)
+            return p
+        }
+
+        private fun createFallbackAttackButton(): Pixmap =
+            createFallbackButton(280, 75, 0.10f, 0.48f, 0.19f)
+
+        private fun createFallbackClearButton(): Pixmap =
+            createFallbackButton(275, 67, 0.08f, 0.24f, 0.56f)
+
+        private fun createFallbackButton(
+            width: Int, height: Int, red: Float, green: Float, blue: Float
+        ): Pixmap {
+            val p = Pixmap(width, height, Pixmap.Format.RGBA8888)
+            p.setBlending(Pixmap.Blending.None)
+            p.setColor(0f, 0f, 0f, 0f)
+            p.fill()
+            rounded(p, 1, 1, width - 2, height - 2, 14, 0.72f, 0.48f, 0.18f)
+            rounded(p, 5, 5, width - 10, height - 10, 11, red, green, blue)
             return p
         }
 
