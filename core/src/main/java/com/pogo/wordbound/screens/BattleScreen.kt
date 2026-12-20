@@ -61,6 +61,10 @@ class BattleScreen(
     private val attackShine = Color(0.75f, 1f, 0.76f, 0.7f)
     private val gold = Color(0.91f, 0.65f, 0.24f, 1f)
     private val goldLight = Color(1f, 0.82f, 0.42f, 1f)
+    private val slimeGreenTint = Color(0.78f, 1f, 0.82f, 1f)
+    private val slimePurpleTint = Color(0.82f, 0.75f, 1f, 1f)
+    private val slimeGoldTint = Color(1f, 0.88f, 0.68f, 1f)
+    private val disabledButtonTint = Color(0.58f, 0.58f, 0.58f, 1f)
     private val green = Color(0.18f, 0.68f, 0.35f, 1f)
     private val greenLight = Color(0.42f, 0.91f, 0.51f, 1f)
     private val red = Color(0.78f, 0.24f, 0.20f, 1f)
@@ -245,32 +249,87 @@ class BattleScreen(
         shapes.circle(x + width - radius, y + height - radius, radius)
     }
 
+    /** SpriteBatch-only layer: characters, illustrated board, flying tiles and controls. */
     private fun drawSpriteLayer() {
         val shake = if (screenShake > 0f) sin(elapsed * 75f) * screenShake * 8f else 0f
+        val idle = sin(elapsed * 2.2f) * 4f
         val heroLunge = if (attackAnimation > 0f) sin((1f - attackAnimation / 0.34f) * Math.PI).toFloat() * 23f else 0f
+        val enemyRecoil = if (hitAnimation > 0f) sin(elapsed * 48f) * hitAnimation * 13f else 0f
+        val heroRecoil = if (heroHitAnimation > 0f) sin(elapsed * 55f) * heroHitAnimation * 11f else 0f
+        val enemyLunge = if (enemyAttackAnimation > 0f) sin((1f - enemyAttackAnimation / 0.30f) * Math.PI).toFloat() * 22f else 0f
+
         val heroFrame = when (heroState) {
             HeroState.ATTACK -> assets.pogoAttack.getKeyFrame(heroAnimationTime)
             HeroState.HIT -> assets.pogoHit.getKeyFrame(heroAnimationTime)
             HeroState.VICTORY -> assets.pogoVictory.getKeyFrame(elapsed)
             HeroState.IDLE -> assets.pogoIdle.getKeyFrame(elapsed)
         }
-        val heroX = 139f + shake + heroLunge
-        val heroY = 620f + sin(elapsed * 2.2f) * 4f
+        val heroX = 139f + shake + heroLunge - heroRecoil
+        val heroY = 620f + idle
+        val enemyX = 341f + shake - heroLunge * 0.45f + enemyRecoil - enemyLunge
+        val enemyY = 620f - idle * 0.65f
+        val enemyTint = when ((engine.wave - 1) % 4) {
+            0 -> Color.WHITE
+            1 -> slimeGreenTint
+            2 -> slimePurpleTint
+            else -> slimeGoldTint
+        }
+        val enemySquash = if (hitAnimation > 0f) sin(elapsed * 34f) * hitAnimation * 0.08f else 0f
+        val enemyAlpha = if (overlay == Overlay.VICTORY) 0.30f else 1f
+
         batch.begin()
-        batch.draw(assets.brambleSlime, 264f, 620f, 154f, 116f)
+        batch.setColor(Color.WHITE)
         batch.draw(heroFrame, heroX - 66f, heroY, 132f, 166f)
+        batch.setColor(enemyTint.r, enemyTint.g, enemyTint.b, enemyTint.a * enemyAlpha)
+        batch.draw(assets.brambleSlime, enemyX - 77f, enemyY, 154f, 116f * (1f - enemySquash))
+        batch.setColor(Color.WHITE)
+
+        // Normal letters all use the same illustrated tile. Selected cells become empty sockets.
         for (index in engine.tiles.indices) {
             val column = index % BattleEngine.COLUMNS
             val row = index / BattleEngine.COLUMNS
             val x = boardX + column * (tileWidth + tileGap)
             val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap)
-            val region = if (engine.isSelected(index)) assets.selectedLetterTile else assets.letterTile
-            batch.draw(region, x, y, tileWidth, tileHeight)
+            val selected = engine.isSelected(index)
+            val pulse = if (selected) sin(elapsed * 7f + index) * 1.5f else 0f
+            val region = if (selected) assets.selectedLetterTile else assets.letterTile
+            batch.draw(region, x, y + pulse, tileWidth, tileHeight)
         }
+
+        val selected = engine.selectedIndices
+        val slotWidth = 24f
+        val slotHeight = 24f
+        val slotGap = 2f
+        val trayWidth = selected.size * slotWidth + (selected.size - 1).coerceAtLeast(0) * slotGap
+        val trayStart = 240f - trayWidth / 2f
+        val trayCenterY = 554f
+        for (slot in 0 until selected.size.coerceAtLeast(1)) {
+            batch.draw(assets.wordSlot, trayStart + slot * (slotWidth + slotGap), trayCenterY - slotHeight / 2f, slotWidth, slotHeight)
+        }
+        selected.forEachIndexed { order, index ->
+            val column = index % BattleEngine.COLUMNS
+            val row = index / BattleEngine.COLUMNS
+            val sourceX = boardX + column * (tileWidth + tileGap) + tileWidth / 2f
+            val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGap) + 22f
+            val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
+            val targetY = trayCenterY
+            val startTime = tileFlights[index] ?: elapsed
+            val progress = ((elapsed - startTime) / 0.24f).coerceIn(0f, 1f)
+            val eased = 1f - (1f - progress) * (1f - progress) * (1f - progress)
+            val drawX = sourceX + (targetX - sourceX) * eased
+            val drawY = sourceY + (targetY - sourceY) * eased
+            val drawWidth = tileWidth + (slotWidth - tileWidth) * eased
+            val drawHeight = tileHeight + (slotHeight - tileHeight) * eased
+            batch.draw(assets.letterTile, drawX - drawWidth / 2f, drawY - drawHeight / 2f, drawWidth, drawHeight)
+        }
+
         batch.draw(assets.clearButton, 40f, 81f, 180f, 52f)
+        batch.setColor(if (engine.canSubmitWord) Color.WHITE else disabledButtonTint)
         batch.draw(assets.attackButton, 250f, 81f, 190f, 52f)
+        batch.setColor(Color.WHITE)
         batch.end()
     }
+
     private fun drawText() {
         batch.begin()
         drawAt("POGO: WORDBOUND", 43f, 824f, 1.05f, parchmentBright)
