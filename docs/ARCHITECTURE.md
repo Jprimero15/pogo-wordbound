@@ -3,14 +3,14 @@
 ## Modules
 
 - `:core`: renderer-independent dictionary, battle rules, save/progression model, and LibGDX screens.
-- `:android`: Android lifecycle, landscape manifest, and packaging of LibGDX native libraries.
+- `:android`: Android lifecycle, portrait-only manifest, and packaging of LibGDX native libraries.
 - `assets/data/dictionary`: offline official ESDB/SCOWL wordlist and attribution.
 
 ## Runtime flow
 
 `PogoWordboundGame` loads the word dictionary once at startup and owns the `GameProgress` preferences-backed checkpoint. It presents `MainMenuScreen`, then creates a `BattleEngine` and `BattleScreen` for a new or continued run.
 
-`BattleEngine` owns the 7 × 5 letter board, ordered tap selection, dictionary recognition, word scoring, enemy turns, and wave state. It has no rendering or Android dependencies. The screen reads `canSubmitWord` to update the Attack button as the selected letters change.
+`BattleEngine` owns the 5 × 7 letter board, ordered tap selection, dictionary recognition, word scoring, enemy turns, and wave state. It has no rendering or Android dependencies. The portrait battle screen stages the hero and enemy above the board, keeps controls below it, and reads `canSubmitWord` to update Attack as letters change.
 
 ## Word selection
 
