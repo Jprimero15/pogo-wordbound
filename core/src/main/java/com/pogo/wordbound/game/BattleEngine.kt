@@ -7,7 +7,7 @@ import java.util.Collections
 import java.util.Locale
 
 enum class WordResultKind {
-    TOO_SHORT, NOT_A_WORD, ALREADY_USED, ATTACK, SPELL, POTION, NO_RESOURCE, VICTORY, DEFEAT
+    TOO_SHORT, NOT_A_WORD, ALREADY_USED, ATTACK, VICTORY, DEFEAT
 }
 
 data class WordResult(
@@ -16,8 +16,6 @@ data class WordResult(
     val damage: Int = 0,
     val enemyName: String = "",
     val enemyDamage: Int = 0,
-    val healing: Int = 0,
-    val manaGained: Int = 0,
     val rewardGold: Int = 0,
     val rewardXp: Int = 0,
     val levelUps: Int = 0
@@ -36,7 +34,7 @@ data class EnemyProfile(
  * Renderer-independent rules for a complete word-combat encounter.
  *
  * The board permits non-adjacent selection in tap order. Every valid word is a
- * turn: it damages the enemy, replenishes mana, advances the combo, and allows
+ * turn: it damages the enemy, advances the combo, and allows
  * a counterattack unless that blow defeats the enemy. A board always contains
  * at least one dictionary word so a randomized board cannot soft-lock a run.
  */
@@ -52,8 +50,6 @@ class BattleEngine(
     initialUsedWords: List<String> = emptyList(),
     initialLevel: Int = 1,
     initialExperience: Int = 0,
-    initialMana: Int = 0,
-    initialPotions: Int = 2,
     initialCombo: Int = 0,
     initialBoard: String? = null
 ) {
@@ -62,8 +58,6 @@ class BattleEngine(
         const val ROWS = GameConfig.BOARD_ROWS
         const val TILE_COUNT = COLUMNS * ROWS
         const val MAX_WORD_LENGTH = 15
-        const val SPELL_COST = 40
-        const val POTION_HEAL = 38
         const val BASE_HEALTH = 120
         const val MAX_LEVEL = 100
         const val MAX_WAVE = 500
@@ -119,12 +113,6 @@ class BattleEngine(
     var heroHealth: Int = initialHeroHealth.coerceIn(1, heroMaxHealth)
         private set
 
-    var mana: Int = initialMana.coerceIn(0, 100)
-        private set
-
-    var potions: Int = initialPotions.coerceIn(0, 5)
-        private set
-
     var combo: Int = initialCombo.coerceIn(0, 8)
         private set
 
@@ -156,12 +144,6 @@ class BattleEngine(
             selectedWord.length in 3..MAX_WORD_LENGTH &&
             selectedWord.lowercase(Locale.ROOT) !in usedWords &&
             dictionary.contains(selectedWord)
-
-    val canCastSpell: Boolean
-        get() = !isGameOver && mana >= SPELL_COST
-
-    val canUsePotion: Boolean
-        get() = !isGameOver && potions > 0 && heroHealth < heroMaxHealth
 
     init {
         usedWords.addAll(initialUsedWords.map { it.lowercase(Locale.ROOT) }.filter { it.length in 3..MAX_WORD_LENGTH })
@@ -219,57 +201,26 @@ class BattleEngine(
             return WordResult(WordResultKind.NOT_A_WORD, word)
         }
 
+        val consumedIndices = chosenTiles.toList()
         usedWords.add(normalized)
         wordsPlayed = (wordsPlayed.toLong() + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         combo = (combo + 1).coerceAtMost(8)
         val damage = WordScoring.score(word) + combo * 2
         score = (score.toLong() + damage.toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        val manaBefore = mana
-        mana = (mana + word.length * 5).coerceAtMost(100)
         clearSelection()
+
+        // Refill only the cells used to build this word. Every other letter
+        // remains in place so the player can plan around the existing board.
+        replaceUsedTiles(consumedIndices, normalized)
         enemyHealth = (enemyHealth - damage).coerceAtLeast(0)
 
-        if (enemyHealth == 0) return winEnemy(word, damage, mana - manaBefore)
+        if (enemyHealth == 0) return winEnemy(word, damage)
         val enemyDamage = enemyTurn()
         if (heroHealth == 0) {
             isGameOver = true
-            return WordResult(WordResultKind.DEFEAT, word, damage, enemy.name, enemyDamage,
-                manaGained = mana - manaBefore)
+            return WordResult(WordResultKind.DEFEAT, word, damage, enemy.name, enemyDamage)
         }
-        generateBoard()
-        return WordResult(WordResultKind.ATTACK, word, damage, enemy.name, enemyDamage,
-            manaGained = mana - manaBefore)
-    }
-
-    fun castSpell(): WordResult {
-        if (!canCastSpell) return WordResult(WordResultKind.NO_RESOURCE)
-        mana -= SPELL_COST
-        val damage = 46 + level * 3
-        enemyHealth = (enemyHealth - damage).coerceAtLeast(0)
-        if (enemyHealth == 0) return winEnemy("ARCANE BURST", damage, 0)
-        val enemyDamage = enemyTurn()
-        if (heroHealth == 0) {
-            isGameOver = true
-            return WordResult(WordResultKind.DEFEAT, "ARCANE BURST", damage, enemy.name, enemyDamage)
-        }
-        generateBoard()
-        return WordResult(WordResultKind.SPELL, "ARCANE BURST", damage, enemy.name, enemyDamage)
-    }
-
-    fun usePotion(): WordResult {
-        if (!canUsePotion) return WordResult(WordResultKind.NO_RESOURCE)
-        val before = heroHealth
-        heroHealth = (heroHealth + POTION_HEAL).coerceAtMost(heroMaxHealth)
-        val healing = heroHealth - before
-        potions -= 1
-        val enemyDamage = enemyTurn()
-        if (heroHealth == 0) {
-            isGameOver = true
-            return WordResult(WordResultKind.DEFEAT, "HEALING TONIC", enemyName = enemy.name,
-                enemyDamage = enemyDamage, healing = healing)
-        }
-        return WordResult(WordResultKind.POTION, "HEALING TONIC", enemyName = enemy.name,
-            enemyDamage = enemyDamage, healing = healing)
+        return WordResult(WordResultKind.ATTACK, word, damage, enemy.name, enemyDamage)
     }
 
     fun restart() {
@@ -278,8 +229,6 @@ class BattleEngine(
         experience = 0
         heroMaxHealth = BASE_HEALTH
         heroHealth = heroMaxHealth
-        mana = 0
-        potions = 2
         combo = 0
         score = 0
         gold = 0
@@ -292,27 +241,25 @@ class BattleEngine(
         generateBoard()
     }
 
-    private fun winEnemy(word: String, damage: Int, manaGained: Int): WordResult {
+    private fun winEnemy(word: String, damage: Int): WordResult {
         val defeated = enemy.name
         val rewardGold = 14 + wave * 4 + if (enemy.isBoss) 35 else 0
         val rewardXp = 24 + wave * 7 + if (enemy.isBoss) 55 else 0
         gold = (gold.toLong() + rewardGold.toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val levels = awardExperience(rewardXp)
         heroHealth = (heroHealth + 24).coerceAtMost(heroMaxHealth)
-        mana = (mana + 12).coerceAtMost(100)
-        potions = (potions + if (enemy.isBoss) 2 else 1).coerceAtMost(5)
         usedWords.clear()
         combo = 0
         wave = (wave + 1).coerceAtMost(MAX_WAVE)
         enemyTurns = 0
         spawnEnemy(wave)
-        generateBoard()
+        // The puzzle carries into the next encounter; only the winning
+        // word's cells were refilled before the transition.
         return WordResult(
             kind = WordResultKind.VICTORY,
             word = word,
             damage = damage,
             enemyName = defeated,
-            manaGained = manaGained,
             rewardGold = rewardGold,
             rewardXp = rewardXp,
             levelUps = levels
@@ -355,13 +302,54 @@ class BattleEngine(
         for (index in tiles.indices) {
             tiles[index] = LETTER_BAG[random.nextInt(LETTER_BAG.length)].uppercaseChar()
         }
-        val usableSeeds = PLAYABLE_SEEDS.filter(dictionary::contains)
-        val seed = usableSeeds.takeIf { it.isNotEmpty() }?.let { it[random.nextInt(it.size)] }
-        if (seed != null) {
-            val positions = (tiles.indices).shuffled(random).take(seed.length)
-            seed.forEachIndexed { index, letter -> tiles[positions[index]] = letter.uppercaseChar() }
-        }
+        ensurePlayableSeed(tiles.indices.toList(), excludedWord = null)
         clearSelection()
+    }
+
+    private fun replaceUsedTiles(indices: List<Int>, usedWord: String) {
+        val usedIndices = indices.distinct().filter { it in tiles.indices }
+        if (usedIndices.isEmpty()) return
+        usedIndices.forEach { index ->
+            val previous = tiles[index]
+            val alternatives = LETTER_BAG.filter { it.uppercaseChar() != previous }
+            tiles[index] = alternatives[random.nextInt(alternatives.length)].uppercaseChar()
+        }
+        ensurePlayableSeed(usedIndices, excludedWord = usedWord)
+    }
+
+    /**
+     * Keep an unused playable seed available without touching cells outside
+     * the replacement set. This avoids random refills soft-locking the board.
+     */
+    private fun ensurePlayableSeed(replacementIndices: List<Int>, excludedWord: String?) {
+        if (hasPlayableSeed(excludedWord)) return
+        val candidates = PLAYABLE_SEEDS
+            .filter { dictionary.contains(it) && it != excludedWord && it.length <= replacementIndices.size }
+            .shuffled(random)
+        for (seed in candidates) {
+            val positions = replacementIndices.shuffled(random).take(seed.length)
+            if (positions.indices.any { tiles[positions[it]] == seed[it].uppercaseChar() }) continue
+            seed.forEachIndexed { letterIndex, letter ->
+                tiles[positions[letterIndex]] = letter.uppercaseChar()
+            }
+            return
+        }
+    }
+
+    private fun hasPlayableSeed(excludedWord: String?): Boolean {
+        val available = IntArray(26)
+        tiles.forEach { letter ->
+            if (letter in 'A'..'Z') available[letter - 'A']++
+        }
+        return PLAYABLE_SEEDS.any { seed ->
+            if (seed == excludedWord || !dictionary.contains(seed)) {
+                false
+            } else {
+                val required = IntArray(26)
+                seed.forEach { letter -> required[letter - 'a']++ }
+                required.indices.all { required[it] <= available[it] }
+            }
+        }
     }
 
     private fun spawnEnemy(forWave: Int) {
