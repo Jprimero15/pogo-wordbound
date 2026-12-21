@@ -8,16 +8,18 @@ import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
-import com.badlogic.gdx.utils.viewport.FitViewport
+import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.pogo.wordbound.PogoWordboundGame
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.progression.GameProgress
@@ -32,15 +34,18 @@ class MainMenuScreen(
     private val dictionarySize: Int
 ) : ScreenAdapter(), InputProcessor {
     private val camera = OrthographicCamera()
-    private val viewport = FitViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
+    private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
     private val shapes = ShapeRenderer()
     private val batch = SpriteBatch()
     private val font = BitmapFont()
     private val layout = GlyphLayout()
     private val theme = GameUiTheme()
     private val stage = Stage(viewport)
+    private val uiRoot = Group()
     private val input = InputMultiplexer(stage, this)
     private var elapsed = 0f
+    private var offsetX = 0f
+    private var offsetY = 0f
 
     private val night = Color(0.025f, 0.075f, 0.065f, 1f)
     private val deep = Color(0.012f, 0.043f, 0.040f, 1f)
@@ -51,6 +56,9 @@ class MainMenuScreen(
     private val muted = Color(0.70f, 0.77f, 0.65f, 1f)
 
     init {
+        viewport.update(Gdx.graphics.width.coerceAtLeast(1), Gdx.graphics.height.coerceAtLeast(1), true)
+        stage.addActor(uiRoot)
+        updateCompositionLayout()
         font.data.setScale(1f)
         buildMenu()
     }
@@ -82,8 +90,8 @@ class MainMenuScreen(
                 }
             })
         }
-        stage.addActor(start)
-        stage.addActor(continueRun)
+        uiRoot.addActor(start)
+        uiRoot.addActor(continueRun)
     }
 
     override fun show() {
@@ -96,40 +104,68 @@ class MainMenuScreen(
         Gdx.gl.glClearColor(night.r, night.g, night.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
         viewport.apply()
-        shapes.projectionMatrix = camera.combined
-        batch.projectionMatrix = camera.combined
 
+        // ExtendViewport fills the complete device height without stretching the
+        // characters or leaving FitViewport letterbox bars.
+        shapes.projectionMatrix = camera.combined
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = night
-        shapes.rect(0f, 0f, GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT)
-        for (i in 0 until 34) {
-            val x = ((i * 137) % 468 + 6).toFloat()
-            val y = ((i * 79) % 835 + 8).toFloat()
-            shapes.color = if (i % 5 == 0) gold else canopyLight
-            shapes.circle(x, y, if (i % 5 == 0) 2.0f else 1.1f)
+        shapes.rect(0f, 0f, viewport.worldWidth, viewport.worldHeight)
+        for (i in 0 until 58) {
+            val x = ((i * 137) % viewport.worldWidth.toInt().coerceAtLeast(1)).toFloat()
+            val y = ((i * 79) % viewport.worldHeight.toInt().coerceAtLeast(1)).toFloat()
+            shapes.color = if (i % 6 == 0) gold else canopyLight
+            shapes.circle(x, y, if (i % 6 == 0) 2.0f else 1.1f)
         }
+        shapes.end()
+
+        val composition = compositionProjection()
+        shapes.projectionMatrix = composition
+        batch.projectionMatrix = composition
+
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
         roundedRect(13f, 13f, 454f, 828f, 26f, Color(0.14f, 0.25f, 0.17f, 1f))
         roundedRect(19f, 19f, 442f, 816f, 22f, deep)
+        roundedRect(31f, 31f, 418f, 792f, 18f, Color(0.07f, 0.13f, 0.10f, 1f))
+        roundedRect(40f, 40f, 400f, 774f, 15f, deep)
+
+        // A layered forest clearing and a softly illuminated character stage.
+        shapes.color = Color(0.045f, 0.12f, 0.085f, 1f)
+        shapes.circle(240f, 634f, 196f)
         shapes.color = canopy
-        shapes.circle(240f, 620f, 185f)
-        shapes.color = Color(0.74f, 0.67f, 0.35f, 0.07f)
-        shapes.circle(240f, 620f, 158f)
-        shapes.color = deep
-        shapes.ellipse(76f, 468f, 328f, 30f)
-        CharacterRenderer.drawHero(shapes, 240f, 620f, 1.72f, elapsed, false)
+        shapes.circle(240f, 634f, 177f)
+        shapes.color = Color(0.20f, 0.31f, 0.17f, 1f)
+        shapes.circle(240f, 634f, 151f)
+        shapes.color = Color(0.76f, 0.69f, 0.36f, 0.10f)
+        shapes.circle(240f, 634f, 126f)
+        for (i in 0 until 10) {
+            val x = 52f + i * 42f
+            shapes.color = if (i % 2 == 0) Color(0.12f, 0.25f, 0.15f, 1f) else Color(0.20f, 0.31f, 0.17f, 1f)
+            shapes.ellipse(x, 468f + (i % 3) * 7f, 13f, 42f)
+        }
+        shapes.color = Color(0.012f, 0.035f, 0.027f, 1f)
+        shapes.ellipse(76f, 463f, 328f, 36f)
+        shapes.color = Color(0.96f, 0.75f, 0.37f, 0.20f)
+        shapes.ellipse(110f, 474f, 260f, 13f)
+        CharacterRenderer.drawHero(shapes, 240f, 625f, 1.70f, elapsed, false)
+
+        // Decorative sign plates behind the title and the progress summary.
+        roundedRect(50f, 345f, 380f, 100f, 20f, Color(0.19f, 0.27f, 0.17f, 1f))
+        roundedRect(56f, 351f, 368f, 88f, 16f, Color(0.05f, 0.10f, 0.08f, 1f))
         roundedRect(58f, 91f, 364f, 67f, 16f, canopy)
+        roundedRect(64f, 97f, 352f, 55f, 12f, Color(0.08f, 0.17f, 0.12f, 1f))
         shapes.end()
 
         batch.begin()
-        centered("POGO", 240f, 423f, 2.55f, parchment)
-        centered("W O R D B O U N D", 240f, 392f, 0.88f, gold)
-        centered("A WORD-POWERED FANTASY ADVENTURE", 240f, 365f, 0.62f, muted)
-        centered(
-            "BEST WAVE  ${progress.bestWave}       BEST SCORE  ${progress.bestScore}",
-            240f, 138f, 0.70f, parchment
+        drawCenteredFit("POGO", 240f, 423f, 350f, 2.55f, 1.75f, parchment)
+        drawCenteredFit("W O R D B O U N D", 240f, 392f, 350f, 0.88f, 0.62f, gold)
+        drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 365f, 350f, 0.62f, 0.42f, muted)
+        drawCenteredFit(
+            "BEST WAVE  ${progress.bestWave}     •     BEST SCORE  ${progress.bestScore}",
+            240f, 138f, 340f, 0.70f, 0.48f, parchment
         )
-        centered("OFFLINE DICTIONARY  •  ${dictionarySize} WORDS", 240f, 116f, 0.57f, muted)
-        centered("SPELL WORDS  /  DEFEAT FOES  /  GROW STRONGER", 240f, 66f, 0.57f, muted)
+        drawCenteredFit("OFFLINE DICTIONARY  •  ${dictionarySize} WORDS", 240f, 116f, 340f, 0.57f, 0.40f, muted)
+        drawCenteredFit("SPELL WORDS  /  DEFEAT FOES  /  GROW STRONGER", 240f, 66f, 390f, 0.57f, 0.38f, muted)
         batch.end()
 
         stage.act(frame)
@@ -146,14 +182,32 @@ class MainMenuScreen(
         shapes.circle(x + width - radius, y + height - radius, radius)
     }
 
-    private fun centered(text: String, cx: Float, y: Float, scale: Float, color: Color) {
-        font.data.setScale(scale)
+    private fun drawCenteredFit(text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float, color: Color) {
+        var scale = preferredScale
         font.color = color
+        font.data.setScale(scale)
         layout.setText(font, text)
+        while (layout.width > maxWidth && scale > minScale) {
+            scale = (scale - 0.035f).coerceAtLeast(minScale)
+            font.data.setScale(scale)
+            layout.setText(font, text)
+        }
         font.draw(batch, layout, cx - layout.width / 2f, y)
     }
 
-    override fun resize(width: Int, height: Int) = viewport.update(width, height, true)
+    private fun updateCompositionLayout() {
+        offsetX = ((viewport.worldWidth - GameConfig.WORLD_WIDTH) / 2f).coerceAtLeast(0f)
+        offsetY = ((viewport.worldHeight - GameConfig.WORLD_HEIGHT) / 2f).coerceAtLeast(0f)
+        uiRoot.setPosition(offsetX, offsetY)
+    }
+
+    private fun compositionProjection(): Matrix4 =
+        camera.combined.cpy().translate(offsetX, offsetY, 0f)
+
+    override fun resize(width: Int, height: Int) {
+        viewport.update(width, height, true)
+        updateCompositionLayout()
+    }
     override fun keyDown(keycode: Int): Boolean {
         if (keycode != Input.Keys.BACK) return false
         Gdx.app.exit()
