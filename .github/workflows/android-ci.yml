@@ -43,6 +43,8 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Fetch and validate CC0 2.5D sprite sheets
+        run: ./scripts/fetch-pixor-assets.sh
       - name: Run tests, lint, and assemble
         run: ./gradlew --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
       - name: Verify packaged libGDX native libraries
@@ -76,8 +78,11 @@ jobs:
           done
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-ADVENTURE-LICENSE.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-RPG-EXPANSION-LICENSE.txt' <<< "$APK_CONTENTS"
+          for ASSET in red-panda-villager-64.png mushroom-man-48.png frog-32.png birch-tree-112.png bush-56.png README.txt; do
+            grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
+          done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: package, launcher, minimum SDK, game dex, offline dictionary, font, licensed UI textures, and asset licenses are packaged."
+          echo "APK smoke test passed: launch contract, offline dictionary, fonts, Kenney UI textures, and all CC0 2.5D sprites are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7
