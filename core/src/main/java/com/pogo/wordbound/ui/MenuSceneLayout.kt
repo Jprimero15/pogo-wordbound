@@ -20,5 +20,5 @@ internal object MenuSceneLayout {
     const val ACTIONS_HEIGHT = 154f
     const val CHARACTER_X = 120f
     const val CHARACTER_Y = 450f
-    const val CHARACTER_SIZE = 232f
+    const val CHARACTER_SIZE = 248f
 }
