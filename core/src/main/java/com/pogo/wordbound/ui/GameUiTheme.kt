@@ -37,6 +37,9 @@ internal class GameUiTheme : Disposable {
     private val refreshIcon = texture("kenney-refresh.png")
     private val woodSurfaceTint = Color(0.94f, 0.82f, 0.66f, 1f)
     private val goldIconTint = Color(1f, 0.80f, 0.34f, 1f)
+    val swordIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(swordIcon))
+    val shieldIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(shieldIcon))
+    val refreshIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(refreshIcon))
 
     private val backLeft = texture("barBack_horizontalLeft.png")
     private val backMid = texture("barBack_horizontalMid.png")
