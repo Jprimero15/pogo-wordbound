@@ -2,6 +2,7 @@ package com.pogo.wordbound.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BoardTileLayoutTest {
@@ -10,8 +11,8 @@ class BoardTileLayoutTest {
         assertEquals(4, BoardTileLayout.COLUMNS)
         assertEquals(5, BoardTileLayout.ROWS)
         assertEquals(BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT, 0f)
-        assertEquals(264f, BoardTileLayout.BOARD_WIDTH, 0f)
-        assertEquals(332f, BoardTileLayout.BOARD_HEIGHT, 0f)
+        assertEquals(284f, BoardTileLayout.BOARD_WIDTH, 0f)
+        assertEquals(356f, BoardTileLayout.BOARD_HEIGHT, 0f)
     }
 
     @Test
@@ -20,12 +21,14 @@ class BoardTileLayoutTest {
             if (index % BoardTileLayout.COLUMNS != BoardTileLayout.COLUMNS - 1) {
                 val horizontalGap = BoardTileLayout.tileX(index + 1) -
                     BoardTileLayout.tileX(index) - BoardTileLayout.TILE_WIDTH
+                assertEquals(4f, BoardTileLayout.GAP_X, 0f)
                 assertEquals(BoardTileLayout.GAP_X, horizontalGap, 0f)
             }
             if (index + BoardTileLayout.COLUMNS < BoardTileLayout.TILE_COUNT) {
                 val verticalGap = BoardTileLayout.tileY(index) -
                     BoardTileLayout.tileY(index + BoardTileLayout.COLUMNS) -
                     BoardTileLayout.TILE_HEIGHT
+                assertEquals(4f, BoardTileLayout.GAP_Y, 0f)
                 assertEquals(BoardTileLayout.GAP_Y, verticalGap, 0f)
             }
         }
@@ -35,8 +38,17 @@ class BoardTileLayoutTest {
             BoardTileLayout.tileX(BoardTileLayout.COLUMNS - 1) + BoardTileLayout.TILE_WIDTH,
             0f
         )
-        assertEquals(108f, BoardTileLayout.BOARD_X, 0f)
-        assertEquals(203f, BoardTileLayout.BOARD_Y, 0f)
+        assertEquals(98f, BoardTileLayout.BOARD_X, 0f)
+        assertEquals(179f, BoardTileLayout.BOARD_Y, 0f)
+    }
+
+    @Test
+    fun boardLeavesTheWordTrayClearAndFitsInsideTheBoardPanel() {
+        assertTrue(BoardTileLayout.BOARD_Y + BoardTileLayout.BOARD_HEIGHT <= 570f)
+        assertTrue(BoardTileLayout.BOARD_Y + BoardTileLayout.BOARD_HEIGHT <
+            WordTrayLayout.CENTER_Y - WordTrayLayout.SLOT_HEIGHT / 2f)
+        assertTrue(BoardTileLayout.BOARD_X >= 23f)
+        assertTrue(BoardTileLayout.BOARD_X + BoardTileLayout.BOARD_WIDTH <= 457f)
     }
 
     @Test
