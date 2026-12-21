@@ -129,12 +129,13 @@ class MainMenuScreen(
         batch.begin()
         art.drawMenuCharacter(batch, elapsed)
 
-        // Single-surface panels replace the previous nested wood/metal frames.
-        theme.panelDrawable.draw(batch, MenuSceneLayout.CONTENT_PANEL_X, MenuSceneLayout.CONTENT_PANEL_Y,
+        // Match the battle materials: dark timber surfaces, a gilded title
+        // sign, and the same locally bundled fantasy panels.
+        theme.drawWoodPanel(batch, MenuSceneLayout.CONTENT_PANEL_X, MenuSceneLayout.CONTENT_PANEL_Y,
             MenuSceneLayout.CONTENT_PANEL_WIDTH, MenuSceneLayout.CONTENT_PANEL_HEIGHT)
         theme.titleBannerDrawable.draw(batch, MenuSceneLayout.TITLE_PANEL_X, MenuSceneLayout.TITLE_PANEL_Y,
             MenuSceneLayout.TITLE_PANEL_WIDTH, MenuSceneLayout.TITLE_PANEL_HEIGHT)
-        theme.panelDrawable.draw(batch, MenuSceneLayout.STATS_PANEL_X, MenuSceneLayout.STATS_PANEL_Y,
+        theme.drawWoodPanel(batch, MenuSceneLayout.STATS_PANEL_X, MenuSceneLayout.STATS_PANEL_Y,
             MenuSceneLayout.STATS_PANEL_WIDTH, MenuSceneLayout.STATS_PANEL_HEIGHT)
 
         drawCenteredFit("POGO", 240f, 423f, 350f, 2.45f, 1.75f, darkInk, displayFont)
