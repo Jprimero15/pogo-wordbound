@@ -162,6 +162,202 @@ internal object CharacterRenderer {
         shapes.circle(x + px(1f), y + px(86f), px(3.5f))
     }
 
+
+    /**
+     * Side-on 2.5D duel pose. Positive local X is the direction the character
+     * faces; the hero faces right while the enemy mirrors toward the left.
+     * The layered silhouette, cheek mask, muzzle, scarf and tail are all vector
+     * geometry, so the artwork remains crisp at every viewport scale.
+     */
+    fun drawHeroDuel(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        scale: Float,
+        elapsed: Float,
+        hit: Boolean
+    ) {
+        val bob = sin(elapsed * 2.35f) * 2.2f
+        val recoil = if (hit) sin(elapsed * 48f) * 3.5f else 0f
+        val s = scale.coerceAtLeast(0.1f)
+        fun x(v: Float) = cx + (v + recoil) * s
+        fun y(v: Float) = cy + v * s + bob
+        fun oval(px: Float, py: Float, w: Float, h: Float, color: Color) {
+            shapes.color = color
+            shapes.ellipse(x(px) - w * s * 0.5f, y(py) - h * s * 0.5f, w * s, h * s)
+        }
+        fun circle(px: Float, py: Float, radius: Float, color: Color) {
+            shapes.color = color
+            shapes.circle(x(px), y(py), radius * s)
+        }
+        fun tri(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, color: Color) {
+            shapes.color = color
+            shapes.triangle(x(ax), y(ay), x(bx), y(by), x(cx), y(cy))
+        }
+
+        // A curled, banded red-panda tail anchors the silhouette behind Pogo.
+        oval(-49f, -72f, 124f, 18f, characterShadow)
+        oval(-67f, -34f, 76f, 45f, outline)
+        oval(-65f, -32f, 66f, 37f, furShadow)
+        oval(-80f, -31f, 17f, 32f, cream)
+        oval(-58f, -30f, 17f, 34f, furLight)
+        oval(-36f, -34f, 16f, 35f, cream)
+        oval(-16f, -37f, 18f, 30f, fur)
+
+        // Feet, torso and a softly shaded belly patch.
+        oval(-21f, -66f, 41f, 25f, outline)
+        oval(17f, -66f, 40f, 25f, outline)
+        oval(-20f, -63f, 33f, 17f, furShadow)
+        oval(17f, -63f, 33f, 17f, furShadow)
+        oval(-7f, -31f, 96f, 82f, outline)
+        oval(-5f, -28f, 88f, 76f, furShadow)
+        oval(-1f, -23f, 79f, 69f, fur)
+        oval(-3f, -20f, 59f, 60f, furLight)
+        oval(4f, -35f, 52f, 45f, creamShadow)
+        oval(7f, -31f, 46f, 40f, cream)
+
+        // Near arm and layered scarf with a trailing end.
+        oval(26f, -20f, 29f, 42f, outline)
+        oval(28f, -17f, 22f, 34f, furLight)
+        tri(-2f, 4f, -35f, -24f, -11f, -37f, outline)
+        tri(-1f, 1f, -29f, -24f, -8f, -29f, scarf)
+        oval(5f, -4f, 69f, 27f, outline)
+        oval(6f, -1f, 63f, 20f, scarf)
+        oval(28f, -3f, 18f, 15f, scarfLight)
+        circle(29f, -2f, 7f, gold)
+        circle(27f, 0f, 3f, goldLight)
+
+        // Back and near ear, rounded head silhouette, then the forward muzzle.
+        oval(-9f, 75f, 31f, 39f, outline)
+        oval(24f, 77f, 34f, 41f, outline)
+        oval(-8f, 77f, 23f, 31f, furShadow)
+        oval(24f, 79f, 26f, 34f, fur)
+        oval(-8f, 80f, 11f, 17f, creamShadow)
+        oval(24f, 83f, 13f, 18f, creamShadow)
+        oval(6f, 39f, 81f, 83f, outline)
+        oval(8f, 42f, 73f, 76f, furShadow)
+        oval(11f, 44f, 66f, 69f, fur)
+        oval(-4f, 62f, 25f, 34f, furLight)
+        oval(16f, 22f, 57f, 42f, creamShadow)
+        oval(22f, 25f, 49f, 35f, cream)
+        tri(-18f, 77f, -20f, 103f, 1f, 84f, furLight)
+        tri(1f, 85f, 17f, 105f, 20f, 78f, furGlow)
+        tri(35f, 32f, 48f, 18f, 51f, 39f, cream)
+
+        // A single visible eye and brow establish the right-facing profile.
+        oval(28f, 53f, 22f, 27f, outlineSoft)
+        oval(31f, 54f, 15f, 20f, eyeWhite)
+        oval(36f, 54f, 7f, 14f, dark)
+        circle(38f, 61f, 2.7f, Color.WHITE)
+        tri(17f, 70f, 35f, 74f, 43f, 67f, furShadow)
+        oval(53f, 25f, 25f, 18f, creamShadow)
+        oval(58f, 29f, 19f, 13f, cream)
+        oval(68f, 31f, 11f, 8f, outline)
+        circle(70f, 34f, 2f, goldLight)
+        // Small freckles and a bright scarf clasp add readable facial detail.
+        circle(44f, 15f, 1.8f, furShadow)
+        circle(49f, 12f, 1.5f, furShadow)
+        circle(16f, -3f, 2.8f, gold)
+        if (hit) {
+            circle(31f, 47f, 4f + sin(elapsed * 37f) * 1.1f, hitGlow)
+        }
+    }
+
+    /** Mirrored moss-and-root creature in a left-facing profile. */
+    fun drawEnemyDuel(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        scale: Float,
+        variant: Int,
+        elapsed: Float,
+        hit: Boolean
+    ) {
+        val s = scale.coerceAtLeast(0.1f)
+        val sway = if (hit) sin(elapsed * 42f) * 4.2f else sin(elapsed * 2.7f) * 1.5f
+        val lift = sin(elapsed * 2.1f + 0.8f) * 1.8f
+        val facing = -1f
+        fun x(v: Float) = cx + (v + sway) * s * facing
+        fun y(v: Float) = cy + v * s + lift
+        fun oval(px: Float, py: Float, w: Float, h: Float, color: Color) {
+            shapes.color = color
+            shapes.ellipse(x(px) - w * s * 0.5f, y(py) - h * s * 0.5f, w * s, h * s)
+        }
+        fun circle(px: Float, py: Float, radius: Float, color: Color) {
+            shapes.color = color
+            shapes.circle(x(px), y(py), radius * s)
+        }
+        fun tri(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, color: Color) {
+            shapes.color = color
+            shapes.triangle(x(ax), y(ay), x(bx), y(by), x(cx), y(cy))
+        }
+
+        val base = when (variant % 4) {
+            0 -> enemyGreen
+            1 -> marshBody
+            2 -> duskBody
+            else -> briarBody
+        }
+        val highlight = when (variant % 4) {
+            0 -> enemyLight
+            1 -> marshHighlight
+            2 -> duskHighlight
+            else -> briarHighlight
+        }
+
+        // Knotted roots trail behind the creature, emphasizing the mirrored pose.
+        oval(-10f, -74f, 140f, 17f, characterShadow)
+        tri(-30f, -39f, -84f, -77f, -51f, -24f, enemyDark)
+        tri(-10f, -38f, -28f, -82f, 14f, -46f, enemyShadow)
+        tri(-57f, -17f, -92f, -54f, -49f, -43f, enemyDark)
+        oval(-3f, -35f, 112f, 65f, outline)
+        oval(0f, -30f, 103f, 59f, enemyDark)
+        oval(3f, -25f, 91f, 54f, base)
+        oval(13f, -20f, 59f, 51f, highlight)
+        oval(19f, -18f, 33f, 34f, enemyGlow)
+
+        // A shoulder guard and bark plates sit behind the face.
+        tri(-16f, 4f, -37f, 50f, 9f, 23f, enemyDark)
+        tri(-22f, 12f, -31f, 43f, 1f, 25f, highlight)
+        tri(-47f, 0f, -66f, 37f, -24f, 24f, outline)
+        tri(-45f, 4f, -58f, 29f, -26f, 20f, gold)
+
+        // Side-profile head with a forward brow, snout and single visible eye.
+        oval(-13f, 78f, 34f, 39f, outline)
+        oval(-12f, 80f, 25f, 31f, base)
+        tri(-35f, 87f, -52f, 117f, -20f, 96f, enemyDark)
+        tri(-21f, 91f, -28f, 113f, -3f, 98f, highlight)
+        oval(17f, 43f, 83f, 78f, outline)
+        oval(18f, 46f, 75f, 72f, enemyDark)
+        oval(21f, 48f, 67f, 64f, base)
+        oval(30f, 62f, 40f, 39f, highlight)
+        oval(49f, 36f, 44f, 28f, base)
+        oval(55f, 37f, 34f, 21f, enemyLight)
+
+        // Thorn crest and small moss plates break the head's silhouette.
+        tri(-8f, 75f, -18f, 112f, 7f, 87f, enemyDark)
+        tri(7f, 82f, 18f, 117f, 27f, 83f, gold)
+        tri(-35f, 70f, -50f, 100f, -21f, 82f, enemyShadow)
+        oval(-31f, 55f, 18f, 16f, marshHighlight)
+        oval(-5f, 31f, 13f, 12f, enemyGlow)
+
+        // The eye looks toward Pogo; nose and jaw project to the left.
+        oval(30f, 57f, 23f, 28f, enemyDark)
+        oval(34f, 58f, 15f, 20f, eyeWhite)
+        oval(39f, 58f, 7f, 14f, outline)
+        circle(41f, 65f, 2.4f, Color.WHITE)
+        tri(18f, 75f, 36f, 79f, 46f, 72f, enemyDark)
+        oval(69f, 40f, 12f, 9f, outline)
+        circle(71f, 43f, 1.8f, goldLight)
+        oval(49f, 23f, 29f, 17f, enemyDark)
+        tri(31f, 21f, 51f, 13f, 63f, 22f, outline)
+        oval(8f, 3f, 28f, 23f, enemyShadow)
+        circle(-1f, 8f, 3f, gold)
+        if (hit) {
+            circle(31f, 49f, 4.5f + sin(elapsed * 39f) * 1.2f, hitGlow)
+        }
+    }
+
     fun drawEnemy(shapes: ShapeRenderer, cx: Float, cy: Float, scale: Float, variant: Int, hit: Boolean) {
         val wobble = if (hit) sin(cx * 0.1f + cy) * 5f else sin(cy * 0.03f) * 1.5f
         val x = cx + wobble
