@@ -92,19 +92,19 @@ jobs:
           APK_CONTENTS="$(unzip -l "$APK")"
           grep -q 'assets/data/dictionary/scowl-us-60.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/fonts/RobotoCondensed[wght].ttf' <<< "$APK_CONTENTS"
-          for ASSET in button_brown.png button_grey.png button_red.png panel_brown.png panel_border_brown.png round_brown.png round_brown_dark.png round_damaged_brown.png banner_hanging.png barGreen_horizontalLeft.png barGreen_horizontalMid.png barGreen_horizontalRight.png barRed_horizontalLeft.png barRed_horizontalMid.png barRed_horizontalRight.png barBlue_horizontalLeft.png barBlue_horizontalBlue.png barBlue_horizontalRight.png barBack_horizontalLeft.png barBack_horizontalMid.png barBack_horizontalRight.png; do
+          for ASSET in button_brown.png button_grey.png button_red.png panel_brown.png panel_border_brown.png round_brown.png round_brown_dark.png round_damaged_brown.png banner_hanging.png barGreen_horizontalLeft.png barGreen_horizontalMid.png barGreen_horizontalRight.png barRed_horizontalLeft.png barRed_horizontalMid.png barRed_horizontalRight.png barBack_horizontalLeft.png barBack_horizontalMid.png barBack_horizontalRight.png; do
             grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing UI texture: $ASSET"; exit 1; }
           done
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-ADVENTURE-LICENSE.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-RPG-EXPANSION-LICENSE.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-DEPTH-GRADIENT-LICENSE.txt' <<< "$APK_CONTENTS"
-          for ASSET in depth-gold-rectangle.png depth-gold-rectangle-flat.png depth-green-rectangle.png depth-green-rectangle-flat.png depth-blue-rectangle.png depth-blue-rectangle-flat.png depth-red-rectangle.png depth-red-rectangle-flat.png depth-grey-rectangle.png depth-grey-rectangle-flat.png depth-gold-square.png depth-blue-square.png panel-grey-blue.png; do
+          for ASSET in depth-gold-rectangle.png depth-gold-rectangle-flat.png depth-green-rectangle.png depth-green-rectangle-flat.png depth-blue-rectangle.png depth-blue-rectangle-flat.png depth-grey-rectangle.png depth-grey-rectangle-flat.png depth-gold-square.png depth-blue-square.png panel-grey-blue.png round_brown_dark.png; do
             grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D UI texture: $ASSET"; exit 1; }
           done
-          for ASSET in slash-01.png star-01.png magic-01.png; do
+          for ASSET in slash-01.png star-01.png; do
             grep -Fq "assets/images/effects/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing combat VFX sprite: $ASSET"; exit 1; }
           done
-          for ASSET in ui-click.ogg ui-select.ogg ui-drop.ogg ui-error.ogg ui-confirm.ogg impact-punch.ogg impact-bell.ogg; do
+          for ASSET in ui-click.ogg ui-select.ogg ui-drop.ogg ui-error.ogg ui-confirm.ogg impact-punch.ogg; do
             grep -Fq "assets/audio/sfx/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing audio cue: $ASSET"; exit 1; }
           done
           grep -Fq 'assets/images/forest/kenney-background-elements-redux-forest.png' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background"; exit 1; }
@@ -118,7 +118,7 @@ jobs:
             grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
           done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: launch contract, offline dictionary, fonts, Kenney forest/depth-gradient UI, particle VFX, OGG audio, and all CC0 2.5D sprites are packaged."
+          echo "APK smoke test passed: launch contract, offline dictionary, fonts, square depth-gradient tiles, word-only action UI, forest art, attack/impact VFX, six OGG cues, and all CC0 2.5D sprites are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7
