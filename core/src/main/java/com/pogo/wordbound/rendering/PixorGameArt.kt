@@ -39,6 +39,8 @@ class PixorGameArt : Disposable {
     private val duskTint = Color(0.78f, 0.84f, 1f, 1f)
     private val mossTint = Color(0.82f, 1f, 0.78f, 1f)
     private val foliageTint = Color(0.78f, 0.88f, 0.72f, 1f)
+    private val farFoliageTint = Color(0.32f, 0.48f, 0.35f, 0.78f)
+    private val midFoliageTint = Color(0.52f, 0.72f, 0.49f, 0.92f)
 
     private fun load(file: String, cell: Int, columns: Int, rows: Int): Sheet {
         val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
@@ -68,7 +70,8 @@ class PixorGameArt : Disposable {
         wave: Int,
         heroHit: Boolean,
         enemyHit: Boolean,
-        isBoss: Boolean
+        isBoss: Boolean,
+        screenShake: Float = 0f
     ) {
         drawForestProps(batch, elapsed, menu = false)
 
@@ -76,7 +79,8 @@ class PixorGameArt : Disposable {
         val heroRow = EAST + if (heroBlink) 8 else 0
         val heroFrame = floor(elapsed * 6f).toInt().mod(8)
         val heroBob = kotlin.math.sin(elapsed * 2.2f).toFloat() * 1.8f
-        val heroX = 69f + if (heroHit) 3f else 0f
+        val stageShake = if (screenShake > 0f) kotlin.math.sin(elapsed * 72f) * screenShake * 4f else 0f
+        val heroX = 69f + stageShake + if (heroHit) 3f else 0f
         val heroY = 616f + heroBob + if (heroHit) 1.5f else 0f
         batch.color = if (heroHit) bossTint else white
         batch.draw(hero.frame(heroRow, heroFrame), heroX, heroY, 140f, 140f)
@@ -95,31 +99,46 @@ class PixorGameArt : Disposable {
         val recoil = if (enemyHit) 3.5f else 0f
         val enemyBob = kotlin.math.sin(elapsed * 2.1f + 0.8f).toFloat() * 1.6f
         batch.color = enemyTint
-        batch.draw(enemySprite, 342f - enemySize / 2f + recoil, 616f + enemyBob, enemySize, enemySize)
+        batch.draw(
+            enemySprite,
+            342f - enemySize / 2f - stageShake + recoil,
+            616f + enemyBob,
+            enemySize,
+            enemySize
+        )
         batch.color = white
     }
 
     private fun drawForestProps(batch: SpriteBatch, elapsed: Float, menu: Boolean) {
-        // East-facing tree sheets sway over 16 frames. Props are deliberately
-        // behind characters and remain inside the woodland stage panels.
+        // Layered, animated Pixor forest art replaces the old circular vector
+        // clearing. All source cells remain square so the 2.5D silhouettes do
+        // not stretch when the screen composition is fitted to a phone.
         val treeFrame = floor(elapsed * 4f).toInt().mod(birch.columns)
         val bushFrame = floor(elapsed * 5f).toInt().mod(bush.columns)
         if (menu) {
-            batch.color = white
-            // Keep source cells square; non-uniform scaling made the 2.5D
-            // trees look pinched behind the menu character.
-            batch.draw(birch.frame(EAST, treeFrame), 24f, 478f, 144f, 144f)
-            batch.draw(birch.frame(WEST, treeFrame), 312f, 478f, 144f, 144f)
-            batch.draw(bush.frame(EAST, bushFrame), 50f, 462f, 82f, 82f)
-            batch.draw(bush.frame(WEST, bushFrame), 348f, 462f, 82f, 82f)
-        } else {
+            batch.color = farFoliageTint
+            batch.draw(birch.frame(0, treeFrame), 2f, 490f, 150f, 150f)
+            batch.draw(birch.frame(4, treeFrame), 328f, 490f, 150f, 150f)
+
+            batch.color = midFoliageTint
+            batch.draw(birch.frame(EAST, treeFrame), 28f, 472f, 142f, 142f)
+            batch.draw(birch.frame(WEST, treeFrame), 310f, 472f, 142f, 142f)
+
             batch.color = foliageTint
-            // A matched 2.5D tree/bush pair frames both fighters without
-            // stretching the source cells or covering their silhouettes.
-            batch.draw(birch.frame(EAST, treeFrame), 24f, 646f, 82f, 82f)
-            batch.draw(birch.frame(WEST, treeFrame), 374f, 646f, 82f, 82f)
-            batch.draw(bush.frame(EAST, bushFrame), 34f, 610f, 68f, 68f)
-            batch.draw(bush.frame(WEST, bushFrame), 378f, 610f, 68f, 68f)
+            batch.draw(bush.frame(EAST, bushFrame), 28f, 456f, 90f, 90f)
+            batch.draw(bush.frame(WEST, bushFrame), 362f, 456f, 90f, 90f)
+        } else {
+            batch.color = farFoliageTint
+            batch.draw(birch.frame(0, treeFrame), 8f, 654f, 88f, 88f)
+            batch.draw(birch.frame(4, treeFrame), 384f, 654f, 88f, 88f)
+
+            batch.color = midFoliageTint
+            batch.draw(birch.frame(EAST, treeFrame), 24f, 642f, 78f, 78f)
+            batch.draw(birch.frame(WEST, treeFrame), 378f, 642f, 78f, 78f)
+
+            batch.color = foliageTint
+            batch.draw(bush.frame(EAST, bushFrame), 28f, 608f, 72f, 72f)
+            batch.draw(bush.frame(WEST, bushFrame), 380f, 608f, 72f, 72f)
         }
         batch.color = white
     }
