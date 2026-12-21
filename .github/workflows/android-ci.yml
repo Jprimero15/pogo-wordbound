@@ -71,8 +71,13 @@ jobs:
           APK_CONTENTS="$(unzip -l "$APK")"
           grep -q 'assets/data/dictionary/scowl-us-60.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/fonts/RobotoCondensed[wght].ttf' <<< "$APK_CONTENTS"
+          for ASSET in button_brown.png button_grey.png button_red.png panel_brown.png panel_border_brown.png round_brown.png round_brown_dark.png round_damaged_brown.png banner_hanging.png barGreen_horizontalLeft.png barGreen_horizontalMid.png barGreen_horizontalRight.png barRed_horizontalLeft.png barRed_horizontalMid.png barRed_horizontalRight.png barBlue_horizontalLeft.png barBlue_horizontalBlue.png barBlue_horizontalRight.png; do
+            grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing UI texture: $ASSET"; exit 1; }
+          done
+          grep -Fq 'assets/images/ui/KENNEY-UI-PACK-ADVENTURE-LICENSE.txt' <<< "$APK_CONTENTS"
+          grep -Fq 'assets/images/ui/KENNEY-UI-PACK-RPG-EXPANSION-LICENSE.txt' <<< "$APK_CONTENTS"
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: package, launcher, minimum SDK, game dex, offline dictionary, and font assets are packaged."
+          echo "APK smoke test passed: package, launcher, minimum SDK, game dex, offline dictionary, font, licensed UI textures, and asset licenses are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7
