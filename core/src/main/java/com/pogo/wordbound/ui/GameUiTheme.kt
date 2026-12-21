@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.NinePatch
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
@@ -27,6 +28,16 @@ internal class GameUiTheme : Disposable {
     private val roundBrownDark = texture("round_brown_dark.png")
     private val roundDamagedBrown = texture("round_damaged_brown.png")
     private val bannerHanging = texture("banner_hanging.png")
+    private val barBack = texture("round_brown_dark.png")
+    private val greenLeft = texture("barGreen_horizontalLeft.png")
+    private val greenMid = texture("barGreen_horizontalMid.png")
+    private val greenRight = texture("barGreen_horizontalRight.png")
+    private val redLeft = texture("barRed_horizontalLeft.png")
+    private val redMid = texture("barRed_horizontalMid.png")
+    private val redRight = texture("barRed_horizontalRight.png")
+    private val blueLeft = texture("barBlue_horizontalLeft.png")
+    private val blueMid = texture("barBlue_horizontalBlue.png")
+    private val blueRight = texture("barBlue_horizontalRight.png")
 
     val panelDrawable: Drawable = patch(panelBrown, 18, 18, 18, 18)
     val frameDrawable: Drawable = patch(panelBorderBrown, 22, 22, 22, 22)
@@ -62,6 +73,29 @@ internal class GameUiTheme : Disposable {
         spellButtonStyle = style(redButton, brownButton, Color(0.98f, 0.94f, 0.82f, 1f))
     }
 
+    fun drawHealthBar(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, ratio: Float, enemy: Boolean) {
+        drawBar(batch, x, y, width, height, ratio,
+            if (enemy) redLeft else greenLeft,
+            if (enemy) redMid else greenMid,
+            if (enemy) redRight else greenRight)
+    }
+
+    fun drawManaBar(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, ratio: Float) {
+        drawBar(batch, x, y, width, height, ratio, blueLeft, blueMid, blueRight)
+    }
+
+    private fun drawBar(
+        batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, ratio: Float,
+        left: Texture, middle: Texture, right: Texture
+    ) {
+        batch.draw(barBack, x, y, width, height)
+        val fill = (width - height * 2f).coerceAtLeast(0f) * ratio.coerceIn(0f, 1f)
+        if (ratio <= 0f) return
+        batch.draw(left, x, y, height, height)
+        if (fill > 0f) batch.draw(middle, x + height, y, fill, height)
+        batch.draw(right, x + height + fill, y, height, height)
+    }
+
     private fun texture(file: String) = Texture(Gdx.files.internal("images/ui/$file")).apply {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
@@ -83,7 +117,8 @@ internal class GameUiTheme : Disposable {
     override fun dispose() {
         listOf(
             buttonBrown, buttonGrey, buttonRed, panelBrown, panelBorderBrown,
-            roundBrown, roundBrownDark, roundDamagedBrown, bannerHanging
+            roundBrown, roundBrownDark, roundDamagedBrown, bannerHanging, barBack,
+            greenLeft, greenMid, greenRight, redLeft, redMid, redRight, blueLeft, blueMid, blueRight
         ).forEach(Texture::dispose)
         font.dispose()
     }
