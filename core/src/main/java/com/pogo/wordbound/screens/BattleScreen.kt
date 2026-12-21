@@ -101,6 +101,8 @@ class BattleScreen(
     private val flightShadow = Color(0f, 0f, 0f, 0.32f)
     private val flightRim = Color(0.96f, 0.72f, 0.31f, 1f)
     private val flightFace = Color(0.99f, 0.96f, 0.85f, 1f)
+    private val boardSurface = Color(0.88f, 0.81f, 0.64f, 1f)
+    private val spellStatus = Color(0.50f, 0.76f, 1f, 1f)
 
     private var overlay = Overlay.NONE
     private var elapsed = 0f
@@ -443,7 +445,7 @@ class BattleScreen(
             }
             WordResultKind.SPELL -> {
                 status = "ARCANE BURST DEALS ${result.damage} DAMAGE."
-                statusColor = Color(0.50f, 0.76f, 1f, 1f)
+                statusColor = spellStatus
                 hitFlash = 0.45f
                 screenShake = 0.24f
                 progress.saveCheckpoint(engine)
