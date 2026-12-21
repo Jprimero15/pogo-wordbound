@@ -521,7 +521,9 @@ class BattleScreen(
         val trayStart = WordTrayLayout.startX(selected.size)
         val trayY = WordTrayLayout.CENTER_Y
 
-        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        // Both the settled word and flying letters use the same Kenney button
+        // texture as the board. No procedural rounded rectangles are mixed in.
+        batch.begin()
         selected.forEachIndexed { order, index ->
             val column = index % BattleEngine.COLUMNS
             val row = index / BattleEngine.COLUMNS
@@ -535,38 +537,28 @@ class BattleScreen(
             val drawX = sourceX + (targetX - sourceX) * eased
             val drawY = sourceY + (trayY - sourceY) * eased + arc
 
-            // Destination slots remain visible after the jump so the word builds
-            // into a tactile row of miniature parchment tiles.
-            roundedRect(targetX - slotWidth / 2f, trayY - slotHeight / 2f, slotWidth, slotHeight, 5f, trayRim)
-            roundedRect(targetX - slotWidth / 2f + 2f, trayY - slotHeight / 2f + 2f, slotWidth - 4f, slotHeight - 4f, 4f, trayFace)
-
+            theme.drawWordTile(
+                batch, targetX - slotWidth / 2f, trayY - slotHeight / 2f,
+                slotWidth, slotHeight, selected = false
+            )
             if (t < 1f) {
                 val drawWidth = tileWidth * (1f - 0.64f * eased)
                 val drawHeight = tileHeight * (1f - 0.42f * eased)
-                roundedRect(drawX - drawWidth / 2f + 2f, drawY - drawHeight / 2f - 3f, drawWidth, drawHeight, 9f, flightShadow)
-                roundedRect(drawX - drawWidth / 2f, drawY - drawHeight / 2f, drawWidth, drawHeight, 9f, flightRim)
-                roundedRect(drawX - drawWidth / 2f + 3f, drawY - drawHeight / 2f + 3f, drawWidth - 6f, drawHeight - 6f, 7f, flightFace)
+                theme.drawWordTile(
+                    batch, drawX - drawWidth / 2f, drawY - drawHeight / 2f,
+                    drawWidth, drawHeight, selected = false
+                )
             }
-        }
-        shapes.end()
 
-        batch.begin()
-        selected.forEachIndexed { order, index ->
-            val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
-            val start = tileFlights[index] ?: (elapsed - 0.5f)
-            val t = ((elapsed - start) / 0.34f).coerceIn(0f, 1f)
-            val column = index % BattleEngine.COLUMNS
-            val row = index / BattleEngine.COLUMNS
-            val sourceX = boardX + column * (tileWidth + tileGapX) + tileWidth / 2f
-            val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGapY) + tileHeight / 2f
-            val eased = 1f - (1f - t) * (1f - t) * (1f - t)
-            val arc = sin(t * PI).toFloat() * 38f
-            val drawX = sourceX + (targetX - sourceX) * eased
-            val drawY = sourceY + (trayY - sourceY) * eased + arc
+            val letter = engine.tiles[index].toString()
             if (t < 1f) {
-                drawCenteredFit(engine.tiles[index].toString(), drawX, drawY + 3f, tileWidth * (1f - 0.64f * eased) * 0.82f, 1.0f - 0.28f * eased, 0.55f, letterInk)
+                drawCenteredFit(
+                    letter, drawX, drawY + 3f,
+                    tileWidth * (1f - 0.64f * eased) * 0.82f,
+                    1.0f - 0.28f * eased, 0.55f, letterInk
+                )
             } else {
-                drawCenteredFit(engine.tiles[index].toString(), targetX, trayY + 3f, slotWidth - 5f, 0.72f, 0.56f, letterInk)
+                drawCenteredFit(letter, targetX, trayY + 3f, slotWidth - 5f, 0.72f, 0.56f, letterInk)
             }
         }
         batch.end()
