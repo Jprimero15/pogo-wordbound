@@ -30,6 +30,14 @@ internal object CharacterRenderer {
     private val enemyDark = Color(0.075f, 0.19f, 0.12f, 1f)
     private val enemyShadow = Color(0.12f, 0.29f, 0.18f, 1f)
     private val violet = Color(0.40f, 0.32f, 0.57f, 1f)
+    private val characterShadow = Color(0.025f, 0.035f, 0.025f, 0.38f)
+    private val marshBody = Color(0.36f, 0.43f, 0.27f, 1f)
+    private val duskBody = Color(0.31f, 0.36f, 0.49f, 1f)
+    private val briarBody = Color(0.42f, 0.30f, 0.46f, 1f)
+    private val marshHighlight = Color(0.73f, 0.72f, 0.42f, 1f)
+    private val duskHighlight = Color(0.66f, 0.77f, 0.91f, 1f)
+    private val briarHighlight = Color(0.80f, 0.65f, 0.88f, 1f)
+    private val hitGlow = Color(1f, 0.85f, 0.52f, 1f)
 
     fun drawHero(shapes: ShapeRenderer, cx: Float, cy: Float, scale: Float, elapsed: Float, hit: Boolean) {
         val bob = sin(elapsed * 2.2f) * 2.8f
@@ -39,7 +47,7 @@ internal object CharacterRenderer {
         fun px(v: Float) = v * scale
 
         // Ground shadow and curled tail.
-        shapes.color = Color(0.025f, 0.035f, 0.025f, 0.38f)
+        shapes.color = characterShadow
         shapes.ellipse(x + px(-70f), y + px(-75f), px(139f), px(22f))
         shapes.color = outline
         shapes.ellipse(x + px(34f), y + px(-53f), px(51f), px(39f))
@@ -161,15 +169,15 @@ internal object CharacterRenderer {
         fun px(v: Float) = v * scale
         val base = when (variant % 4) {
             0 -> enemyGreen
-            1 -> Color(0.36f, 0.43f, 0.27f, 1f)
-            2 -> Color(0.31f, 0.36f, 0.49f, 1f)
-            else -> Color(0.42f, 0.30f, 0.46f, 1f)
+            1 -> marshBody
+            2 -> duskBody
+            else -> briarBody
         }
         val highlight = when (variant % 4) {
             0 -> enemyLight
-            1 -> Color(0.73f, 0.72f, 0.42f, 1f)
-            2 -> Color(0.66f, 0.77f, 0.91f, 1f)
-            else -> Color(0.80f, 0.65f, 0.88f, 1f)
+            1 -> marshHighlight
+            2 -> duskHighlight
+            else -> briarHighlight
         }
 
         // Ground shadow, root feet and the bark-like lower body.
@@ -254,7 +262,7 @@ internal object CharacterRenderer {
         shapes.color = goldLight
         shapes.circle(x - px(2f), y + px(59f), px(2.5f))
         if (hit) {
-            shapes.color = Color(1f, 0.85f, 0.52f, 1f)
+            shapes.color = hitGlow
             shapes.circle(x, y + px(7f), px(5f))
         }
     }
