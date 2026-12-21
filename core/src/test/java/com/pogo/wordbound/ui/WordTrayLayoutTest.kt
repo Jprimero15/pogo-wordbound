@@ -25,7 +25,7 @@ class WordTrayLayoutTest {
         val end = start + width
         assertTrue(start >= 24f)
         assertTrue(end <= 456f)
-        assertEquals(480f, start + width / 2f, 0.001f)
+        assertEquals(240f, start + width / 2f, 0.001f)
         assertEquals(0, WordTrayLayout.hitTest(start + WordTrayLayout.SLOT_WIDTH / 2f, WordTrayLayout.CENTER_Y, count))
         assertEquals(14, WordTrayLayout.hitTest(end - WordTrayLayout.SLOT_WIDTH / 2f, WordTrayLayout.CENTER_Y, count))
     }
