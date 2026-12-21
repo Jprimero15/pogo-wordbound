@@ -30,9 +30,11 @@ class PixorGameArt : Disposable {
         }
     }
 
-    private val hero = load("red-panda-villager-64.png", 64, 8, 16)
-    private val mushroom = load("mushroom-man-48.png", 48, 6, 16)
-    private val frog = load("frog-32.png", 32, 6, 16)
+    // Smooth sampling softens the 64px character cells when enlarged into the
+    // duel stage. Environmental sprite sheets keep their crisp nearest filter.
+    private val hero = load("red-panda-villager-64.png", 64, 8, 16, smooth = true)
+    private val mushroom = load("mushroom-man-48.png", 48, 6, 16, smooth = true)
+    private val frog = load("frog-32.png", 32, 6, 16, smooth = true)
     private val birch = load("birch-tree-112.png", 112, 16, 8)
     private val bush = load("bush-56.png", 56, 12, 8)
     // Retina-resolution CC0 Kenney props, bundled with the game.
@@ -44,10 +46,10 @@ class PixorGameArt : Disposable {
     ).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
     private val characterShadow = TextureRegion(characterShadowTexture)
     private val shadowTint = Color(0.06f, 0.08f, 0.05f, 0.38f)
-    // Kenney's CC0 forest scene is kept at its source aspect ratio. The
-    // center-crop helper selects a portrait region instead of stretching it.
+    // CC0 watercolor trees-and-ruins art gives the battle scene a painterly
+    // fantasy backdrop, kept at source aspect ratio and center-cropped.
     private val forestBackground = Texture(
-        Gdx.files.internal("images/forest/kenney-background-elements-redux-forest.png")
+        Gdx.files.internal("images/forest/oga-trees-ruins-background.png")
     ).apply {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
@@ -92,11 +94,18 @@ class PixorGameArt : Disposable {
     private val duskForestTint = Color(0.66f, 0.70f, 0.88f, 1f)
     private val emberForestTint = Color(0.92f, 0.72f, 0.56f, 1f)
 
-    private fun load(file: String, cell: Int, columns: Int, rows: Int): Sheet {
+    private fun load(
+        file: String,
+        cell: Int,
+        columns: Int,
+        rows: Int,
+        smooth: Boolean = false
+    ): Sheet {
         val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
-        // Pixor exports these 64px cells as pixel-art renders. Nearest sampling
-        // preserves the hand-authored edges instead of softening them when enlarged.
-        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
+        // The hero and enemy bodies use smooth sampling at battle scale.
+        // Smaller environmental sheets retain crisp nearest-neighbour edges.
+        val filter = if (smooth) Texture.TextureFilter.Linear else Texture.TextureFilter.Nearest
+        texture.setFilter(filter, filter)
         check(texture.width == cell * columns && texture.height == cell * rows) {
             "Invalid Pixor sprite sheet $file: ${texture.width}x${texture.height}; " +
                 "expected ${cell * columns}x${cell * rows}"
@@ -154,12 +163,12 @@ class PixorGameArt : Disposable {
         val attackLunge = if (enemyHit) 12f else 0f
         val heroRecoil = if (heroHit) 5f else 0f
         val heroSize = when {
-            heroHit -> 140f
-            enemyHit -> 152f
-            else -> 146f
+            heroHit -> 158f
+            enemyHit -> 170f
+            else -> 166f
         }
-        val heroX = 65f + stageShake + attackLunge - heroRecoil
-        val heroY = 612f + heroBob + if (heroHit) 1.5f else 0f
+        val heroX = 56f + stageShake + attackLunge - heroRecoil
+        val heroY = 592f + heroBob + if (heroHit) 1.5f else 0f
         val heroBreath = 1f + kotlin.math.sin(elapsed * 3.1f).toFloat() * 0.014f
         val heroDrawSize = heroSize * heroBreath
 
@@ -186,11 +195,11 @@ class PixorGameArt : Disposable {
             (wave - 1).mod(4) == 1 -> mossTint
             else -> white
         }
-        val enemySize = if (isBoss) 158f else if (enemyUsesFrog) 136f else 144f
+        val enemySize = if (isBoss) 176f else if (enemyUsesFrog) 158f else 166f
         val enemyDrawSize = enemySize * if (enemyHit) 1.045f else 1f
         val enemyBob = kotlin.math.sin(elapsed * 2.1f + 0.8f).toFloat() * 1.6f
         val enemyX = 342f - enemyDrawSize / 2f - stageShake + if (enemyHit) 9f else 0f
-        val enemyY = 612f + enemyBob
+        val enemyY = 592f + enemyBob
         val enemyBreath = 1f + kotlin.math.sin(elapsed * 2.8f + 0.7f).toFloat() * 0.012f
         val enemyFrameSize = enemyDrawSize * enemyBreath
 
@@ -263,18 +272,10 @@ class PixorGameArt : Disposable {
      * the combatants' feet while the lower board/action panels cover the base.
      */
     private fun drawForestBackdrop(batch: SpriteBatch, menu: Boolean, wave: Int) {
-        val tint = if (menu) {
-            menuForestTint
-        } else {
-            when ((wave - 1).coerceAtLeast(0).mod(4)) {
-                0 -> lushForestTint
-                1 -> mossForestTint
-                2 -> duskForestTint
-                else -> emberForestTint
-            }
-        }
+        // Preserve the source watercolor palette; foreground props and enemy
+        // palettes provide encounter variation without washing out the scene.
         val bottom = if (menu) 0f else 76f
-        batch.color = tint
+        batch.color = white
         batch.draw(
             forestBackgroundRegion,
             0f,
