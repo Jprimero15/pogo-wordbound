@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "assets" / "images"
 SPRITES = ART / "2.5d"
 UI = ART / "ui"
+FOREST = ART / "forest"
+FOREST_BACKGROUND = "kenney-background-elements-redux-forest.png"
 
 SPRITE_SHEETS = {
     "red-panda-villager-64.png": (512, 1024),
@@ -54,6 +56,30 @@ for filename, expected in SPRITE_SHEETS.items():
             f"expected {expected[0]}x{expected[1]}"
         )
     print(f"Verified 2.5D sprite {filename}: {actual[0]}x{actual[1]} ({path.stat().st_size} bytes)")
+
+forest_path = FOREST / FOREST_BACKGROUND
+if not forest_path.is_file():
+    raise SystemExit(f"Missing vendored Kenney forest background: {forest_path.relative_to(ROOT)}")
+forest_dimensions = validate_png(forest_path)
+if forest_dimensions != (1024, 1024):
+    raise SystemExit(
+        f"Wrong dimensions for Kenney forest background: {forest_dimensions[0]}x{forest_dimensions[1]}, "
+        "expected 1024x1024"
+    )
+forest_license = FOREST / "KENNEY-BACKGROUND-ELEMENTS-REDUX-LICENSE.txt"
+if not forest_license.is_file():
+    raise SystemExit("Missing Kenney Background Elements Redux licence")
+license_text = forest_license.read_text(encoding="utf-8")
+if "Creative Commons Zero, CC0" not in license_text or "Kenney" not in license_text:
+    raise SystemExit("Kenney forest background licence must identify the author and CC0 terms")
+forest_readme = FOREST / "README.txt"
+if not forest_readme.is_file() or "Background Elements Redux" not in forest_readme.read_text(encoding="utf-8"):
+    raise SystemExit("Missing Kenney forest background source/provenance note")
+rendering_path = ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGameArt.kt"
+rendering_source = rendering_path.read_text(encoding="utf-8")
+if FOREST_BACKGROUND not in rendering_source or "ForestBackdropLayout.centerCrop" not in rendering_source:
+    raise SystemExit("PixorGameArt must load and aspect-crop the vendored Kenney forest background")
+print(f"Verified Kenney forest background {FOREST_BACKGROUND}: {forest_dimensions[0]}x{forest_dimensions[1]} ({forest_path.stat().st_size} bytes)")
 
 theme_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/GameUiTheme.kt"
 theme = theme_path.read_text(encoding="utf-8")

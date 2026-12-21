@@ -78,11 +78,14 @@ jobs:
           done
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-ADVENTURE-LICENSE.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-RPG-EXPANSION-LICENSE.txt' <<< "$APK_CONTENTS"
+          grep -Fq 'assets/images/forest/kenney-background-elements-redux-forest.png' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background"; exit 1; }
+          grep -Fq 'assets/images/forest/KENNEY-BACKGROUND-ELEMENTS-REDUX-LICENSE.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background licence"; exit 1; }
+          grep -Fq 'assets/images/forest/README.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest source note"; exit 1; }
           for ASSET in red-panda-villager-64.png mushroom-man-48.png frog-32.png birch-tree-112.png bush-56.png README.txt; do
             grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
           done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: launch contract, offline dictionary, fonts, Kenney UI textures, and all CC0 2.5D sprites are packaged."
+          echo "APK smoke test passed: launch contract, offline dictionary, fonts, Kenney forest/UI textures, and all CC0 2.5D sprites are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7

@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.pogo.wordbound.config.GameConfig
 import com.badlogic.gdx.utils.Disposable
 import kotlin.math.floor
 
@@ -33,6 +34,19 @@ class PixorGameArt : Disposable {
     private val frog = load("frog-32.png", 32, 6, 16)
     private val birch = load("birch-tree-112.png", 112, 16, 8)
     private val bush = load("bush-56.png", 56, 12, 8)
+    // Kenney's CC0 forest scene is kept at its source aspect ratio. The
+    // center-crop helper selects a portrait region instead of stretching it.
+    private val forestBackground = Texture(
+        Gdx.files.internal("images/forest/kenney-background-elements-redux-forest.png")
+    ).apply {
+        setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+    }
+    private val forestBackgroundRegion = forestBackground.let { texture ->
+        val crop = ForestBackdropLayout.centerCrop(
+            texture.width, texture.height, GameConfig.aspectRatio
+        )
+        TextureRegion(texture, crop.x, crop.y, crop.width, crop.height)
+    }
 
     private val white = Color.WHITE
     private val bossTint = Color(1f, 0.82f, 0.48f, 1f)
@@ -42,6 +56,11 @@ class PixorGameArt : Disposable {
     private val farFoliageTint = Color(0.32f, 0.48f, 0.35f, 0.78f)
     private val deepFoliageTint = Color(0.20f, 0.30f, 0.22f, 0.34f)
     private val midFoliageTint = Color(0.52f, 0.72f, 0.49f, 0.92f)
+    private val menuForestTint = Color(0.60f, 0.78f, 0.64f, 1f)
+    private val lushForestTint = Color(0.70f, 0.86f, 0.62f, 1f)
+    private val mossForestTint = Color(0.52f, 0.78f, 0.62f, 1f)
+    private val duskForestTint = Color(0.66f, 0.70f, 0.88f, 1f)
+    private val emberForestTint = Color(0.92f, 0.72f, 0.56f, 1f)
 
     private fun load(file: String, cell: Int, columns: Int, rows: Int): Sheet {
         val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
@@ -55,6 +74,7 @@ class PixorGameArt : Disposable {
 
     /** Main-menu Pogo, three-quarter East-facing idle animation. */
     fun drawMenuCharacter(batch: SpriteBatch, elapsed: Float) {
+        drawForestBackdrop(batch, menu = true, wave = 1)
         drawForestProps(batch, elapsed, menu = true)
         batch.color = white
         val blink = elapsed % 4.8f > 4.48f
@@ -74,6 +94,7 @@ class PixorGameArt : Disposable {
         isBoss: Boolean,
         screenShake: Float = 0f
     ) {
+        drawForestBackdrop(batch, menu = false, wave = wave)
         drawForestProps(batch, elapsed, menu = false)
 
         val heroBlink = elapsed % 5.1f > 4.82f
@@ -111,6 +132,34 @@ class PixorGameArt : Disposable {
             616f + enemyBob,
             enemySize,
             enemySize
+        )
+        batch.color = white
+    }
+
+    /**
+     * Draw the full Kenney forest plate behind the Pixor foreground props.
+     * The battle scene is shifted upward so the distant tree line sits around
+     * the combatants' feet while the lower board/action panels cover the base.
+     */
+    private fun drawForestBackdrop(batch: SpriteBatch, menu: Boolean, wave: Int) {
+        val tint = if (menu) {
+            menuForestTint
+        } else {
+            when ((wave - 1).coerceAtLeast(0).mod(4)) {
+                0 -> lushForestTint
+                1 -> mossForestTint
+                2 -> duskForestTint
+                else -> emberForestTint
+            }
+        }
+        val bottom = if (menu) 0f else 76f
+        batch.color = tint
+        batch.draw(
+            forestBackgroundRegion,
+            0f,
+            bottom,
+            GameConfig.WORLD_WIDTH,
+            GameConfig.WORLD_HEIGHT
         )
         batch.color = white
     }
@@ -170,7 +219,7 @@ class PixorGameArt : Disposable {
     }
 
     override fun dispose() {
-        listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture)
+        listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture, forestBackground)
             .forEach(Texture::dispose)
     }
 
