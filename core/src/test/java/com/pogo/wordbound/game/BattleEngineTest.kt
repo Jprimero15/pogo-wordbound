@@ -46,7 +46,7 @@ class BattleEngineTest {
         assertEquals("CAT", engine.selectedWord)
         assertTrue(engine.canSubmitWord)
         // Tapping the second pick returns it and all picks after it.
-        assertTrue(engine.selectTile(17))
+        assertTrue(engine.selectTile(9))
         assertEquals("C", engine.selectedWord)
         assertEquals(listOf(0), engine.selectedIndices)
 
@@ -60,7 +60,7 @@ class BattleEngineTest {
     fun tappingFirstPickedTileReturnsEveryLaterTileToTheBoard() {
         val engine = BattleEngine(dictionary, Random(9))
         putWord(engine, "WHO", intArrayOf(2, 12, 18))
-        listOf(2, 12, 27).forEach { assertTrue(engine.selectTile(it)) }
+        listOf(2, 12, 18).forEach { assertTrue(engine.selectTile(it)) }
         assertEquals("WHO", engine.selectedWord)
 
         assertTrue(engine.selectTile(2))
@@ -69,17 +69,17 @@ class BattleEngineTest {
         assertTrue(engine.selectedIndices.isEmpty())
         assertFalse(engine.isSelected(2))
         assertFalse(engine.isSelected(12))
-        assertFalse(engine.isSelected(27))
+        assertFalse(engine.isSelected(18))
     }
 
     @Test
     fun validWordEnablesAttackAndTriggersEnemyTurn() {
         val engine = BattleEngine(dictionary, Random(13))
-        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        putWord(engine, "CAT", intArrayOf(0, 9, 19))
         engine.selectTile(0)
         assertFalse(engine.canSubmitWord)
-        engine.selectTile(17)
-        engine.selectTile(34)
+        engine.selectTile(9)
+        engine.selectTile(19)
         val oldEnemyHealth = engine.enemyHealth
         val oldHeroHealth = engine.heroHealth
 
@@ -99,10 +99,10 @@ class BattleEngineTest {
     @Test
     fun invalidWordDoesNotGiveEnemyAFreeTurn() {
         val engine = BattleEngine(SetWordDictionary(emptyList()), Random(21))
-        putWord(engine, "XYZ", intArrayOf(0, 17, 34))
+        putWord(engine, "XYZ", intArrayOf(0, 9, 19))
         engine.selectTile(0)
-        engine.selectTile(17)
-        engine.selectTile(34)
+        engine.selectTile(9)
+        engine.selectTile(19)
         val oldEnemyHealth = engine.enemyHealth
         val oldHeroHealth = engine.heroHealth
         val result = engine.submitWord()
@@ -115,11 +115,11 @@ class BattleEngineTest {
     @Test
     fun aDuplicateWordCannotBeReusedAgainstTheSameEnemy() {
         val engine = BattleEngine(dictionary, Random(23))
-        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        putWord(engine, "CAT", intArrayOf(0, 9, 19))
         listOf(0, 9, 19).forEach(engine::selectTile)
         assertEquals(WordResultKind.ATTACK, engine.submitWord().kind)
         putWord(engine, "CAT", intArrayOf(1, 10, 18))
-        listOf(1, 18, 33).forEach(engine::selectTile)
+        listOf(1, 10, 18).forEach(engine::selectTile)
         assertFalse(engine.canSubmitWord)
         assertEquals(WordResultKind.ALREADY_USED, engine.submitWord().kind)
     }
@@ -132,8 +132,8 @@ class BattleEngineTest {
             initialHeroHealth = 70,
             initialEnemyHealth = 24
         )
-        putWord(engine, "CAT", intArrayOf(0, 17, 34))
-        listOf(0, 17, 34).forEach(engine::selectTile)
+        putWord(engine, "CAT", intArrayOf(0, 9, 19))
+        listOf(0, 9, 19).forEach(engine::selectTile)
         val result = engine.submitWord()
         assertEquals(WordResultKind.VICTORY, result.kind)
         assertEquals(2, engine.wave)
@@ -194,8 +194,8 @@ class BattleEngineTest {
     @Test
     fun defeatIsTerminal() {
         val engine = BattleEngine(dictionary, Random(41), initialHeroHealth = 1)
-        putWord(engine, "CAT", intArrayOf(0, 17, 34))
-        listOf(0, 17, 34).forEach(engine::selectTile)
+        putWord(engine, "CAT", intArrayOf(0, 9, 19))
+        listOf(0, 9, 19).forEach(engine::selectTile)
         val result = engine.submitWord()
         assertEquals(WordResultKind.DEFEAT, result.kind)
         assertTrue(engine.isGameOver)
@@ -224,8 +224,8 @@ class BattleEngineTest {
             engine.heroMaxHealth
         )
 
-        putWord(engine, "CAT", intArrayOf(0, 17, 34))
-        listOf(0, 17, 34).forEach(engine::selectTile)
+        putWord(engine, "CAT", intArrayOf(0, 9, 19))
+        listOf(0, 9, 19).forEach(engine::selectTile)
         assertEquals(WordResultKind.VICTORY, engine.submitWord().kind)
         assertEquals(BattleEngine.MAX_WAVE, engine.wave)
         assertEquals(BattleEngine.MAX_LEVEL, engine.level)
@@ -243,8 +243,8 @@ class BattleEngineTest {
             initialExperience = (BattleEngine.MAX_LEVEL - 1) * 50 - 1,
             initialEnemyHealth = 20
         )
-        putWord(engine, "CAT", intArrayOf(0, 17, 34))
-        listOf(0, 17, 34).forEach(engine::selectTile)
+        putWord(engine, "CAT", intArrayOf(0, 9, 19))
+        listOf(0, 9, 19).forEach(engine::selectTile)
 
         assertEquals(WordResultKind.VICTORY, engine.submitWord().kind)
         assertEquals(BattleEngine.MAX_LEVEL, engine.level)
@@ -298,8 +298,8 @@ class BattleEngineTest {
                 Random(53),
                 initialUsedWords = listOf("sit")
             )
-            putWord(engine, "SIT", intArrayOf(0, 17, 34))
-            listOf(0, 17, 34).forEach(engine::selectTile)
+            putWord(engine, "SIT", intArrayOf(0, 9, 19))
+            listOf(0, 9, 19).forEach(engine::selectTile)
 
             assertFalse(engine.canSubmitWord)
             assertEquals(WordResultKind.ALREADY_USED, engine.submitWord().kind)
