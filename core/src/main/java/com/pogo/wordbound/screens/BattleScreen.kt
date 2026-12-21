@@ -157,6 +157,16 @@ class BattleScreen(
         theme.frameDrawable.draw(batch, 22f, 8f, 436f, 128f)
         theme.panelDrawable.draw(batch, 30f, 16f, 420f, 112f)
 
+        // Give the wave/level readout its own inset parchment header so it
+        // remains legible over the forest canopy on narrow phone displays.
+        theme.frameDrawable.draw(batch, 26f, 790f, 428f, 48f)
+        theme.panelDrawable.draw(batch, 32f, 796f, 416f, 36f)
+
+        // The live combat message is a distinct strip between the board and
+        // the action controls rather than floating directly on the backdrop.
+        theme.frameDrawable.draw(batch, 68f, 135f, 344f, 26f)
+        theme.panelDrawable.draw(batch, 73f, 139f, 334f, 18f)
+
         if (overlay != Overlay.NONE) {
             theme.panelDrawable.draw(batch, 31f, 315f, 418f, 224f)
         }
