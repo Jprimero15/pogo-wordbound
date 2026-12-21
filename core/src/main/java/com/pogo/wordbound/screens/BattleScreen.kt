@@ -174,6 +174,7 @@ class BattleScreen(
         batch.projectionMatrix = composition
 
         drawWorld()
+        drawArtPanels()
         drawHud()
         stage.act(frame)
         syncControls()
@@ -240,6 +241,16 @@ class BattleScreen(
             roundedRect(86f, 350f, 308f, 58f, 13f, if (overlay == Overlay.VICTORY) victoryPanel else defeatPanel)
         }
         shapes.end()
+    }
+
+    private fun drawArtPanels() {
+        batch.begin()
+        // The transparent ornamental frame keeps the duel readable while the
+        // parchment panel supplies a real textured surface behind the board.
+        theme.frameDrawable.draw(batch, 29f, 588f, 422f, 195f)
+        theme.panelDrawable.draw(batch, 23f, 149f, 434f, 430f)
+        theme.frameDrawable.draw(batch, 23f, 149f, 434f, 430f)
+        batch.end()
     }
 
     private fun drawHealthBars() {
