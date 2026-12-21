@@ -324,7 +324,8 @@ class BattleEngine(
     private fun ensurePlayableSeed(replacementIndices: List<Int>, excludedWord: String?) {
         if (hasPlayableSeed(excludedWord)) return
         val candidates = PLAYABLE_SEEDS
-            .filter { dictionary.contains(it) && it != excludedWord && it.length <= replacementIndices.size }
+            .filter { dictionary.contains(it) && it != excludedWord &&
+                it !in usedWords && it.length <= replacementIndices.size }
             .shuffled(random)
         for (seed in candidates) {
             val positions = replacementIndices.shuffled(random).take(seed.length)
@@ -342,7 +343,7 @@ class BattleEngine(
             if (letter in 'A'..'Z') available[letter - 'A']++
         }
         return PLAYABLE_SEEDS.any { seed ->
-            if (seed == excludedWord || !dictionary.contains(seed)) {
+            if (seed == excludedWord || seed in usedWords || !dictionary.contains(seed)) {
                 false
             } else {
                 val required = IntArray(26)
