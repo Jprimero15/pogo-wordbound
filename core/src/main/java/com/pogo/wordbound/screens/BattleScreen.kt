@@ -218,7 +218,6 @@ class BattleScreen(
 
         CharacterRenderer.drawHeroDuel(shapes, 139f + shake, 685f, 0.90f, elapsed, hitFlash > 0f)
         CharacterRenderer.drawEnemyDuel(shapes, 342f + shake, 685f, 0.90f, engine.wave - 1, elapsed, attackPulse > 0f)
-        drawHealthBars()
 
         // Layered carved board: outer wood, inset brass lip and warm felt.
         roundedRect(23f, 149f, 434f, 430f, 19f, panelEdge)
@@ -250,18 +249,15 @@ class BattleScreen(
         theme.frameDrawable.draw(batch, 29f, 588f, 422f, 195f)
         theme.panelDrawable.draw(batch, 23f, 149f, 434f, 430f)
         theme.frameDrawable.draw(batch, 23f, 149f, 434f, 430f)
-        batch.end()
-    }
 
-    private fun drawHealthBars() {
-        roundedRect(48f, 611f, 172f, 10f, 5f, barBack)
-        roundedRect(260f, 611f, 172f, 10f, 5f, barBack)
+        // Kenney's three-piece bars keep their rounded end caps crisp while
+        // the center stretches to the live health/mana ratio.
         val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
         val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
-        if (heroRatio > 0f) roundedRect(48f, 611f, 172f * heroRatio, 10f, 5f, green)
-        if (enemyRatio > 0f) roundedRect(260f, 611f, 172f * enemyRatio, 10f, 5f, red)
-        roundedRect(48f, 594f, 172f, 5f, 2f, barBack)
-        if (engine.mana > 0) roundedRect(48f, 594f, 172f * engine.mana / 100f, 5f, 2f, manaBar)
+        theme.drawHealthBar(batch, 48f, 611f, 172f, 10f, heroRatio, enemy = false)
+        theme.drawHealthBar(batch, 260f, 611f, 172f, 10f, enemyRatio, enemy = true)
+        theme.drawManaBar(batch, 48f, 594f, 172f, 5f, engine.mana / 100f)
+        batch.end()
     }
 
     private fun drawHud() {
