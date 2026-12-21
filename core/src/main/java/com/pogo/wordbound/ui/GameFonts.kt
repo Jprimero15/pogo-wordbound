@@ -4,6 +4,8 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
+import com.badlogic.gdx.graphics.g2d.GlyphLayout
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import com.pogo.wordbound.config.GameConfig
 import kotlin.math.ceil
@@ -35,7 +37,26 @@ internal object GameFonts {
     fun createBold(): BitmapFont = create(bold = true)
 
     fun applyScale(font: BitmapFont, uiScale: Float) {
+        // Always apply one uniform scale factor; never widen glyphs to fill a control.
         font.data.setScale(uiScale * rasterScale)
+    }
+
+    /** Fit Scene2D labels by reducing uniform font size, never by stretching text. */
+    fun fitLabel(label: Label, availableWidth: Float, preferredScale: Float = 1f) {
+        val text = label.text.toString()
+        if (text.isEmpty()) {
+            label.setFontScale(preferredScale, preferredScale)
+            return
+        }
+        val measure = GlyphLayout()
+        measure.setText(label.style.font, text)
+        val width = availableWidth.coerceAtLeast(1f)
+        val fittedScale = if (measure.width > width && measure.width > 0f) {
+            (preferredScale * width / measure.width).coerceAtLeast(0.30f)
+        } else {
+            preferredScale
+        }
+        label.setFontScale(fittedScale, fittedScale)
     }
 
     private fun create(bold: Boolean): BitmapFont {
