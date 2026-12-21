@@ -160,7 +160,7 @@ class BattleScreen(
         // overlapped the board, status strip and action footer.
         if (overlay == Overlay.NONE) {
             theme.panelDrawable.draw(batch, 23f, 168f, 434f, 402f)
-            theme.panelDrawable.draw(batch, 22f, 8f, 436f, 128f)
+            theme.panelDrawable.draw(batch, 18f, 8f, 444f, 128f)
             theme.drawBoardTileShadows(batch)
         } else {
             // Replace the board and footer with a single result card.
@@ -246,10 +246,10 @@ class BattleScreen(
         actionBar.apply {
             defaults().pad(3f)
             add(attackButton).colspan(3).growX().height(50f).row()
-            add(spellButton).growX().height(48f)
+            add(spellButton).width(178f).height(48f)
             add(potionButton).width(116f).height(48f)
-            add(menuButton).width(78f).height(48f)
-            setBounds(30f, 17f, 420f, 115f)
+            add(menuButton).width(104f).height(48f)
+            setBounds(24f, 17f, 432f, 115f)
         }
         uiRoot.addActor(actionBar)
 

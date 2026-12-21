@@ -132,9 +132,9 @@ class MainMenuScreen(
         theme.titleBannerDrawable.draw(batch, 50f, 345f, 380f, 100f)
         theme.panelDrawable.draw(batch, 58f, 91f, 364f, 67f)
 
-        drawCenteredFit("POGO", 240f, 423f, 350f, 2.55f, 1.75f, parchment, displayFont)
-        drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.82f, 0.62f, gold, displayFont)
-        drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 366f, 350f, 0.62f, 0.42f, parchment)
+        drawCenteredFit("POGO", 240f, 423f, 350f, 2.45f, 1.75f, darkInk, displayFont)
+        drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.82f, 0.62f, darkInk, displayFont)
+        drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 366f, 350f, 0.62f, 0.42f, darkInk)
         drawCenteredFit(
             "BEST WAVE  ${progress.bestWave}     •     BEST SCORE  ${progress.bestScore}",
             240f, 138f, 340f, 0.70f, 0.48f, parchment

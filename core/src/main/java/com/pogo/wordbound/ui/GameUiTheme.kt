@@ -98,9 +98,17 @@ internal class GameUiTheme : Disposable {
             patch(greyButtonFlat, 28, 28, 18, 18),
             Color(0.92f, 0.94f, 0.96f, 1f)
         )
-        attackIdleStyle = disabledButtonStyle
+        attackIdleStyle = style(
+            patch(blueButton, 28, 28, 18, 18),
+            patch(blueButtonFlat, 28, 28, 18, 18),
+            Color(0.94f, 0.96f, 0.98f, 1f)
+        )
         attackReadyStyle = primaryButtonStyle
-        utilityButtonStyle = style(tileUp, tileDown, Color(0.16f, 0.12f, 0.07f, 1f))
+        utilityButtonStyle = style(
+            patch(greyButton, 28, 28, 18, 18),
+            patch(greyButtonFlat, 28, 28, 18, 18),
+            Color(0.16f, 0.12f, 0.07f, 1f)
+        )
         spellButtonStyle = secondaryButtonStyle
     }
 
