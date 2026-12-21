@@ -188,6 +188,11 @@ class MainMenuScreen(
         shapes.end()
 
         batch.begin()
+        // CC0 fantasy parchment, carved frame and hanging sign replace the
+        // flat procedural menu plates while preserving the existing layout.
+        theme.frameDrawable.draw(batch, 13f, 13f, 454f, 828f)
+        theme.bannerDrawable.draw(batch, 50f, 345f, 380f, 100f)
+        theme.panelDrawable.draw(batch, 58f, 91f, 364f, 67f)
         drawCenteredFit("POGO", 240f, 423f, 350f, 2.55f, 1.75f, parchment, displayFont)
         drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.82f, 0.62f, gold, displayFont)
         drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 365f, 350f, 0.62f, 0.42f, muted)
