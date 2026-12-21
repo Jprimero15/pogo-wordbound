@@ -102,7 +102,7 @@ class BattleEngineTest {
         val before = engine.tiles.copyOf()
         consumed.forEach(engine::selectTile)
 
-        assertEquals(WordResultKind.ATTACK, engine.submitWord())
+        assertEquals(WordResultKind.ATTACK, engine.submitWord().kind)
 
         val consumedSet = consumed.toSet()
         engine.tiles.indices.filterNot { it in consumedSet }.forEach { index ->
