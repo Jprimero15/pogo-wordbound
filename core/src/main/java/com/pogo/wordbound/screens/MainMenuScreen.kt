@@ -24,7 +24,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.pogo.wordbound.PogoWordboundGame
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.progression.GameProgress
-import com.pogo.wordbound.rendering.CharacterRenderer
+import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.GameUiTheme
 
@@ -32,7 +32,8 @@ import com.pogo.wordbound.ui.GameUiTheme
 class MainMenuScreen(
     private val game: PogoWordboundGame,
     private val progress: GameProgress,
-    private val dictionarySize: Int
+    private val dictionarySize: Int,
+    private val art: PixorGameArt
 ) : ScreenAdapter(), InputProcessor {
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
@@ -178,7 +179,6 @@ class MainMenuScreen(
         shapes.ellipse(76f, 463f, 328f, 36f)
         shapes.color = groundGlow
         shapes.ellipse(110f, 474f, 260f, 13f)
-        CharacterRenderer.drawHero(shapes, 240f, 625f, 1.70f, elapsed, false)
 
         // Decorative sign plates behind the title and the progress summary.
         roundedRect(50f, 345f, 380f, 100f, 20f, titleRim)
@@ -188,6 +188,7 @@ class MainMenuScreen(
         shapes.end()
 
         batch.begin()
+        art.drawMenuCharacter(batch, elapsed)
         // CC0 fantasy parchment, carved frame and hanging sign replace the
         // flat procedural menu plates while preserving the existing layout.
         theme.frameDrawable.draw(batch, 13f, 13f, 454f, 828f)
@@ -195,12 +196,12 @@ class MainMenuScreen(
         theme.panelDrawable.draw(batch, 58f, 91f, 364f, 67f)
         drawCenteredFit("POGO", 240f, 423f, 350f, 2.55f, 1.75f, parchment, displayFont)
         drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.82f, 0.62f, gold, displayFont)
-        drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 365f, 350f, 0.62f, 0.42f, muted)
+        drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 366f, 350f, 0.62f, 0.42f, parchment)
         drawCenteredFit(
             "BEST WAVE  ${progress.bestWave}     •     BEST SCORE  ${progress.bestScore}",
             240f, 138f, 340f, 0.70f, 0.48f, parchment
         )
-        drawCenteredFit("OFFLINE DICTIONARY  •  ${dictionarySize} WORDS", 240f, 116f, 340f, 0.57f, 0.40f, muted)
+        drawCenteredFit("OFFLINE DICTIONARY  •  ${dictionarySize} WORDS", 240f, 116f, 340f, 0.62f, 0.42f, Color(0.25f, 0.17f, 0.09f, 1f))
         drawCenteredFit("SPELL WORDS  /  DEFEAT FOES  /  GROW STRONGER", 240f, 66f, 390f, 0.57f, 0.38f, muted)
         batch.end()
 
