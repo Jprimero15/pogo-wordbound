@@ -275,9 +275,14 @@ class BattleScreen(
             status = "THE NEXT FOE AWAITS."
             statusColor = muted
         }
-        retryButton = button("NEW RUN", theme.primaryButtonStyle, 60f, 350f, 165f, 58f) {
+        retryButton = button("RETRY", theme.primaryButtonStyle, 60f, 350f, 165f, 58f) {
             onNewAdventure()
         }
+        val retryIcon = Image(theme.refreshIconDrawable).apply {
+            color = Color(1f, 0.88f, 0.56f, 1f)
+            setBounds(70f, 362f, 34f, 34f)
+        }
+        uiRoot.addActor(retryIcon)
         overlayMenuButton = button("MAIN MENU", theme.secondaryButtonStyle, 255f, 350f, 165f, 58f) {
             onMenu()
         }
@@ -304,7 +309,7 @@ class BattleScreen(
                     action()
                 }
             })
-            if (text == "CONTINUE" || text == "NEW RUN" || text == "MAIN MENU") isVisible = false
+            if (text == "CONTINUE" || text == "RETRY" || text == "MAIN MENU") isVisible = false
         }
         // Keep the receiver explicit: inside Actor.apply, "stage" resolves to
         // Actor.stage (null until attached), not this BattleScreen's Stage.
