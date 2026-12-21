@@ -85,7 +85,7 @@ class MainMenuScreen(
         val start = TextButton("BEGIN ADVENTURE", theme.primaryButtonStyle).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            label.setFontScale(0.98f)
+            GameFonts.fitLabel(label, 370f, 1.0f)
             setBounds(38f, 251f, 404f, 66f)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
@@ -99,7 +99,7 @@ class MainMenuScreen(
         ).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            label.setFontScale(0.90f)
+            GameFonts.fitLabel(label, 370f, 1.0f)
             setBounds(38f, 172f, 404f, 58f)
             isDisabled = !progress.hasContinue
             addListener(object : ClickListener() {
@@ -221,8 +221,8 @@ class MainMenuScreen(
         typeface.color = color
         GameFonts.applyScale(typeface, scale)
         layout.setText(typeface, text)
-        while (layout.width > maxWidth && scale > minScale) {
-            scale = (scale - 0.035f).coerceAtLeast(minScale)
+        if (layout.width > maxWidth && layout.width > 0f) {
+            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.30f)
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
