@@ -41,21 +41,29 @@ internal object GameFonts {
         font.data.setScale(uiScale * rasterScale)
     }
 
-    /** Fit Scene2D labels by reducing uniform font size, never by stretching text. */
+    /**
+     * Fit Scene2D labels using the same raster scale as direct BitmapFont draws.
+     *
+     * Label.setFontScale is an absolute scale override. Passing only the desired
+     * UI multiplier here discards the supersampling compensation configured on
+     * the generated BitmapFont, making every button label several times too big.
+     * Reset to the base raster scale before measuring as Scene2D may have left
+     * the shared font at the previous label's scale after the last Stage.draw().
+     */
     fun fitLabel(label: Label, availableWidth: Float, preferredScale: Float = 1f) {
+        val font = label.style.font
+        font.data.setScale(rasterScale)
+
         val text = label.text.toString()
-        if (text.isEmpty()) {
-            label.setFontScale(preferredScale, preferredScale)
-            return
-        }
         val measure = GlyphLayout()
-        measure.setText(label.style.font, text)
-        val width = availableWidth.coerceAtLeast(1f)
-        val fittedScale = if (measure.width > width && measure.width > 0f) {
-            (preferredScale * width / measure.width).coerceAtLeast(0.30f)
-        } else {
-            preferredScale
-        }
+        if (text.isNotEmpty()) measure.setText(font, text)
+
+        val fittedScale = Scene2dFontScale.calculate(
+            baseRasterScale = rasterScale,
+            measuredWidth = measure.width,
+            availableWidth = availableWidth.coerceAtLeast(1f),
+            preferredScale = preferredScale
+        )
         label.setFontScale(fittedScale, fittedScale)
     }
 
