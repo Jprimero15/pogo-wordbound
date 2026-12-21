@@ -107,7 +107,12 @@ jobs:
           for ASSET in ui-click.ogg ui-select.ogg ui-drop.ogg ui-error.ogg ui-confirm.ogg impact-punch.ogg; do
             grep -Fq "assets/audio/sfx/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing audio cue: $ASSET"; exit 1; }
           done
-          grep -Fq 'assets/images/forest/kenney-background-elements-redux-forest.png' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background"; exit 1; }
+          grep -Fq 'assets/images/forest/kenney-background-elements-redux-forest.png' <<< "$APK_CONTENTS" || { echo "Missing retained Kenney forest fallback"; exit 1; }
+          grep -Fq 'assets/images/forest/oga-trees-ruins-background.png' <<< "$APK_CONTENTS" || { echo "Missing active OGA forest/ruins background"; exit 1; }
+          grep -Fq 'assets/images/ui/oga-dark-wood-board.jpg' <<< "$APK_CONTENTS" || { echo "Missing dark wood board texture"; exit 1; }
+          for ASSET in oga-golden-border.png kenney-sword.png kenney-shield.png kenney-refresh.png POGO-VISUAL-REFRESH-SOURCES.txt; do
+            grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing fantasy HUD/UI asset: $ASSET"; exit 1; }
+          done
           grep -Fq 'assets/images/forest/KENNEY-BACKGROUND-ELEMENTS-REDUX-LICENSE.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background licence"; exit 1; }
           grep -Fq 'assets/images/forest/README.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest source note"; exit 1; }
           grep -Fq 'assets/images/forest/KENNEY-BACKGROUND-ELEMENTS-REMASTERED-LICENSE.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney Retina forest prop licence"; exit 1; }
@@ -118,7 +123,7 @@ jobs:
             grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
           done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: launch contract, offline dictionary, fonts, square depth-gradient tiles, word-only action UI, forest art, attack/impact VFX, six OGG cues, and all CC0 2.5D sprites are packaged."
+          echo "APK smoke test passed: launch contract, offline dictionary, fonts, 4x5 square tiles, dark-wood/gold board, HUD icons, OGA forest ruins, attack VFX, six OGG cues, and CC0 2.5D sprites are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7
