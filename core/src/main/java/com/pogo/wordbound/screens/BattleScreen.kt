@@ -16,6 +16,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
@@ -146,22 +147,35 @@ class BattleScreen(
 
     private fun drawArtPanels() {
         batch.begin()
-        // Give each region a clear gutter. The previous nested panel stacks
-        // overlapped the board, status strip and action footer.
         if (overlay == Overlay.NONE) {
-            theme.panelDrawable.draw(batch, BattleSceneLayout.BOARD_PANEL_X, BattleSceneLayout.BOARD_PANEL_Y,
-                BattleSceneLayout.BOARD_PANEL_WIDTH, BattleSceneLayout.BOARD_PANEL_HEIGHT)
-            theme.panelDrawable.draw(batch, BattleSceneLayout.FOOTER_PANEL_X, BattleSceneLayout.FOOTER_PANEL_Y,
-                BattleSceneLayout.FOOTER_PANEL_WIDTH, BattleSceneLayout.FOOTER_PANEL_HEIGHT)
+            // The 4×5 board sits on a dark timber well with a gilded fantasy
+            // frame. The larger 4×5 grid geometry and hit targets are unchanged.
+            theme.drawWoodPanel(
+                batch, BattleSceneLayout.BOARD_PANEL_X, BattleSceneLayout.BOARD_PANEL_Y,
+                BattleSceneLayout.BOARD_PANEL_WIDTH, BattleSceneLayout.BOARD_PANEL_HEIGHT,
+                ornate = true
+            )
+            // A separate inset plank gives the word tray the same material
+            // language as the board without changing its 15-letter capacity.
+            theme.drawWoodPanel(
+                batch, 18f, WordTrayLayout.CENTER_Y - 20f, 444f, 40f
+            )
+            theme.drawWoodPanel(
+                batch, BattleSceneLayout.FOOTER_PANEL_X, BattleSceneLayout.FOOTER_PANEL_Y,
+                BattleSceneLayout.FOOTER_PANEL_WIDTH, BattleSceneLayout.FOOTER_PANEL_HEIGHT
+            )
             theme.drawBoardTileShadows(batch)
         } else {
-            // Replace the board and footer with a single result card.
-            theme.panelDrawable.draw(batch, 39f, 309f, 402f, 246f)
+            theme.drawWoodPanel(batch, 39f, 309f, 402f, 246f, ornate = true)
         }
-        theme.panelDrawable.draw(batch, BattleSceneLayout.HEADER_PANEL_X, BattleSceneLayout.HEADER_PANEL_Y,
-            BattleSceneLayout.HEADER_PANEL_WIDTH, BattleSceneLayout.HEADER_PANEL_HEIGHT)
-        theme.panelDrawable.draw(batch, BattleSceneLayout.STATUS_PANEL_X, BattleSceneLayout.STATUS_PANEL_Y,
-            BattleSceneLayout.STATUS_PANEL_WIDTH, BattleSceneLayout.STATUS_PANEL_HEIGHT)
+        theme.drawWoodPanel(
+            batch, BattleSceneLayout.HEADER_PANEL_X, BattleSceneLayout.HEADER_PANEL_Y,
+            BattleSceneLayout.HEADER_PANEL_WIDTH, BattleSceneLayout.HEADER_PANEL_HEIGHT
+        )
+        theme.drawWoodPanel(
+            batch, BattleSceneLayout.STATUS_PANEL_X, BattleSceneLayout.STATUS_PANEL_Y,
+            BattleSceneLayout.STATUS_PANEL_WIDTH, BattleSceneLayout.STATUS_PANEL_HEIGHT
+        )
 
         if (overlay == Overlay.NONE) {
             val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
@@ -174,16 +188,19 @@ class BattleScreen(
 
     private fun drawHud() {
         batch.begin()
-        drawAtFit("POGO: WORDBOUND", 43f, 824f, 196f, 0.98f, 0.72f, ink, displayFont)
-        drawAtFit(chapterName(engine.wave), 43f, 808f, 210f, 0.64f, 0.44f, ink)
-        drawAtFit("WAVE ${engine.wave}", 282f, 824f, 88f, 0.72f, 0.50f, ink)
-        drawAtFit("LV ${engine.level}", 378f, 824f, 62f, 0.72f, 0.48f, ink)
+        // The top HUD now reads as three parts: hero, chapter, and enemy.
+        drawAtFit("POGO", 40f, 824f, 82f, 0.82f, 0.58f, parchmentBright, displayFont)
+        drawCenteredFit(chapterName(engine.wave), 240f, 824f, 230f, 0.88f, 0.58f, gold, displayFont)
+        drawAtFit("LV ${engine.level}", 390f, 824f, 58f, 0.70f, 0.48f, parchmentBright)
+        drawCenteredFit("WAVE ${engine.wave}  •  SCORE ${engine.score}", 240f, 804f, 244f, 0.66f, 0.46f, parchmentBright)
 
+        theme.drawShieldIcon(batch, 44f, 757f, 22f)
+        theme.drawSwordIcon(batch, 404f, 757f, 22f)
         drawCenteredFit("POGO", 139f, 766f, 150f, 0.98f, 0.78f, parchmentBright, displayFont)
         drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 188f, 0.82f, 0.52f, parchmentBright, displayFont)
         drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 632f, 138f, 0.68f, 0.48f, parchmentBright)
         drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 632f, 150f, 0.68f, 0.48f, parchmentBright)
-        drawCenteredFit("GOLD ${engine.gold}  •  SCORE ${engine.score}", 240f, 654f, 320f, 0.70f, 0.48f, gold)
+        drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 120f, 0.70f, 0.48f, gold)
 
         if (engine.selectedWord.isEmpty() && overlay == Overlay.NONE) {
             drawCenteredFit("BUILD YOUR WORD", 240f, 555f, 280f, 0.78f, 0.60f, ink)
@@ -231,6 +248,12 @@ class BattleScreen(
         ) {
             if (engine.canSubmitWord) showResult(engine.submitWord())
         }
+        val attackIcon = Image(theme.swordIconDrawable).apply {
+            color = Color(1f, 0.84f, 0.48f, 1f)
+            setBounds(26f, BattleSceneLayout.ATTACK_Y + 6f, 32f, 32f)
+        }
+        actionBar.addActor(attackIcon)
+
         menuButton = button(
             "MENU", theme.secondaryButtonStyle,
             BattleSceneLayout.MENU_X, BattleSceneLayout.LOWER_ROW_Y,
