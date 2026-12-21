@@ -30,7 +30,7 @@ SPRITE_SHEETS = {
 
 def validate_jpeg(path: Path) -> None:
     data = path.read_bytes()
-    if len(data) < 1024 or data[:3] != b"\\xff\\xd8\\xff" or not data.endswith(b"\\xff\\xd9"):
+    if len(data) < 1024 or data[:3] != b"\xff\xd8\xff" or not data.endswith(b"\xff\xd9"):
         raise SystemExit(f"Invalid or truncated JPEG: {path.relative_to(ROOT)}")
 
 
@@ -279,10 +279,10 @@ for obsolete_property in ("val continueMana:", "val continuePotions:"):
 tile_texture_dimensions = validate_png(UI / "depth-gold-square.png")
 if tile_texture_dimensions != (128, 128):
     raise SystemExit(f"Expected 128x128 square tile source, got {tile_texture_dimensions}")
-if forest_dimensions[0] < 1024 or forest_dimensions[1] < 1024:
-    raise SystemExit("Forest backdrop must remain at least 1024px on each source axis")
+if forest_dimensions[1] < 1024:
+    raise SystemExit("Portrait forest backdrop must retain at least 1024px of source height")
 
 print(
-    f"Verified {len(SPRITE_SHEETS)} Pixor sprite sheets and {len(loaded_textures)} Kenney UI textures. "
+    f"Verified {len(SPRITE_SHEETS)} Pixor sprite sheets and {len(loaded_textures)} locally bundled UI textures. "
     "Square board and tray geometry is enforced; all assets remain locally bundled."
 )
