@@ -583,7 +583,7 @@ class BattleScreen(
         GameFonts.applyScale(typeface, scale)
         layout.setText(typeface, text)
         if (layout.width > maxWidth && layout.width > 0f) {
-            scale = (scale * maxWidth / layout.width).coerceAtLeast(minScale)
+            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.01f)
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }

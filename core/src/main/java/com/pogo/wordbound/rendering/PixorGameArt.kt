@@ -81,10 +81,8 @@ class PixorGameArt : Disposable {
 
     private fun load(file: String, cell: Int, columns: Int, rows: Int): Sheet {
         val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
-        // Shaded low-poly renders are not pixel art; bilinear sampling avoids
-        // jagged stair-steps when sprite cells scale fractionally on phones.
-        // These source sheets are deliberate 64px pixel-art renders. Nearest
-        // sampling keeps outlines crisp instead of blurring them across phones.
+        // Pixor exports these 64px cells as pixel-art renders. Nearest sampling
+        // preserves the hand-authored edges instead of softening them when enlarged.
         texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
         check(texture.width == cell * columns && texture.height == cell * rows) {
             "Invalid Pixor sprite sheet $file: ${texture.width}x${texture.height}; " +

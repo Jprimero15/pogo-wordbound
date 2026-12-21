@@ -77,7 +77,7 @@ internal object GameFonts {
                 genMipMaps = false
                 color = Color.WHITE
                 // The previous bold font was generated identically to regular.
-                // A restrained same-colour edge provides clearer display weight.
+                // A modest same-colour stroke gives headings/buttons a firmer weight.
                 borderWidth = if (bold) 2.0f else 0f
                 borderColor = Color.WHITE
                 borderStraight = true
