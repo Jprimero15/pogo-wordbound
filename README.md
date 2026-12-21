@@ -6,11 +6,7 @@ A portrait, offline-first word-powered fantasy RPG for Android, built with Kotli
 
 ## Game loop
 
-Pogo explores a sequence of forest-fantasy encounters. Each encounter is a 5 × 7 letter board and a creature duel. Tap any letters in any order to spell an English word. Valid words deal damage based on length and build a combo; the creature retaliates after a surviving hit. Defeating an enemy grants gold and experience, restores some health, replenishes supplies, and advances the adventure. Every fifth encounter is a boss.
-
-The player also has two tactical resources:
-- **Arcane Burst** spends 40 mana for a direct magical hit.
-- **Healing Tonic** restores health but gives the enemy a chance to strike.
+Pogo explores a sequence of forest-fantasy encounters. Each encounter is a 4 × 5 letter board and a creature duel. Tap any letters in any order to build an English word. Valid words deal damage based on length and build a combo; the creature retaliates after a surviving hit. After a word is used, only the tiles that formed it receive new random letters—the rest of the puzzle stays put. Defeating an enemy grants gold and experience, restores some health, and advances the adventure. Every fifth encounter is a boss.
 
 Every newly generated board embeds a dictionary-approved playable seed word. This prevents a randomized board from becoming unwinnable simply because its letters contain no valid word.
 
@@ -18,16 +14,16 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 
 - Offline SCOWL/ESDB US English word library; no network access is required.
 - Free-order letter selection, tap-to-remove, live word validation, and duplicate prevention per encounter.
-- Word-length damage, combo scaling, mana, arcane spell, healing tonics, enemy counterattacks, bosses, XP, levels, gold, and encounter scaling.
-- Continue restores the board, enemy health, used words, player resources, level, and encounter checkpoint.
-- Save schema version 2 migrates the earlier prototype checkpoint format.
+- Word-length damage, combo scaling, enemy counterattacks, bosses, XP, levels, gold, and encounter scaling.
+- Continue restores the exact board, enemy health, used words, health, level, and encounter checkpoint.
+- Save schema version 3 migrates older checkpoints and discards the removed tactical-resource values.
 - Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the art stays proportional while the background fills the full device resolution.
 - A locally vendored Kenney CC0 forest backdrop (clouds, pine canopy, rolling hills, and ground), center-cropped for portrait screens without stretching and recolored into four wave-biome palettes.
 - Layered 2.5D forest scenes with distant Kenney scenery, Pixor mid-ground birch trees, animated shrubs, and opposing animated character sprites from locally vendored Pixor low-poly 3D renders.
-- Modern 2.5D interface: Kenney depth-gradient gold tiles, blue selected cells, color-coded raised action buttons, single-surface panels, and a larger word tray sized to support all 15-letter words.
-- Responsive combat presentation: character lunge/recoil, uniform-scale idle breathing, ground-contact shadows, sprite-based slash/magic/impact effects with expanding spark bursts, higher-contrast HUD text, and result cards that replace the hidden board.
-- Square letter board with 128px rounded Kenney tile sources, six-unit gutters, soft offset shadows, center-origin selection pulses, and animated return flights when undoing a word.
-- Local CC0 audio cues for tile selection/undo, UI taps, invalid words, attacks, magic, healing, and encounter results.
+- Modern 2.5D interface: larger 68-unit square Kenney depth-gradient tiles, blue selected cells, high-contrast raised word-submit/menu controls, single-surface panels, and an assembled word tray sized to support all 15-letter words.
+- Responsive combat presentation: character lunge/recoil, uniform-scale idle breathing, ground-contact shadows, sprite-based slash/impact effects with expanding spark bursts, higher-contrast HUD text, and result cards that replace the hidden board.
+- Square 4 × 5 letter board with 128px rounded Kenney tile sources, four-unit gutters, a protected word-tray lane, soft offset shadows, center-origin selection pulses, and animated return flights when undoing a word.
+- Local CC0 audio cues for tile selection/undo, UI taps, invalid words, word attacks, and encounter results.
 - Offline-first art pipeline: every runtime PNG is bundled under `assets/images`; the game never downloads art at runtime.
 
 ## Technology
@@ -72,7 +68,7 @@ Pogo and Wordbound use an original red-panda adventurer, woodland creatures, and
 
 ## UI and typography
 
-The battle footer uses explicit, centrally tested `Group` bounds for the attack row and three lower actions. The board, status strip, footer and menu panels each have shared geometry contracts with unit tests, preventing accidental overlap or off-screen buttons. Selected letters animate from their original board cells into textured word-tray slots. Tapping either a selected board cell or its word-tray slot removes that pick and every later pick while preserving the earlier selection prefix.
+The battle footer uses explicit, centrally tested `Group` bounds for a full-width word-submit action and a centered menu control. The board, status strip, footer and menu panels each have shared geometry contracts with unit tests, preventing accidental overlap or off-screen buttons. Selected letters animate from their original board cells into textured word-tray slots. Tapping either a selected board cell or its word-tray slot removes that pick and every later pick while preserving the earlier selection prefix.
 
 Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-freetype`. Glyphs are rasterized at 4x the active display density and linearly filtered; all text is fitted with a single uniform scale factor rather than stretched horizontally. A requested minimum display size is never allowed to force long labels beyond their available width. The 64px Pixor sprites use nearest-neighbour sampling to preserve their original pixel-art edges; the 1024px forest plate and 512px VFX sources retain smooth filtering. NinePatch drawables preserve the Kenney control corners when panels, buttons, and tiles change size. The font is distributed under the SIL Open Font License 1.1; see `assets/fonts/RobotoCondensed-OFL.txt`.
 
@@ -81,7 +77,7 @@ Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-fre
 - **Kenney forest background:** CC0 Background Elements Redux forest scene used as the distant sky/canopy/hills/ground plate. The original licence and source note are stored in `assets/images/forest/`.
 - **Pixor 2.5D sprites:** CC0 sprite sheets for Pogo, woodland enemies, birch trees, and bushes. Sources and file URLs are recorded in `assets/images/2.5d/README.txt`.
 - **Kenney UI textures:** CC0 UI Pack depth-gradient controls and Adventure panels, with licence/provenance under `assets/images/ui/`.
-- **Kenney Particle Pack:** CC0 slash, star and magic sprites under `assets/images/effects/`.
+- **Kenney Particle Pack:** CC0 slash and star sprites under `assets/images/effects/`.
 - **Kenney audio:** CC0 Interface Sounds and Impact Sounds OGG clips under `assets/audio/sfx/`.
 
 All art and sound are loaded through LibGDX internal files. The asset verifier checks PNG integrity, sprite-sheet dimensions, UI/VFX wiring, OGG headers, portrait crop wiring, and local licence/provenance files without network access.
