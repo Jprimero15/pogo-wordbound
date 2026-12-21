@@ -27,7 +27,7 @@ import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.game.WordResult
 import com.pogo.wordbound.game.WordResultKind
 import com.pogo.wordbound.progression.GameProgress
-import com.pogo.wordbound.rendering.CharacterRenderer
+import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.ui.WordTrayLayout
@@ -41,7 +41,8 @@ class BattleScreen(
     private val engine: BattleEngine,
     private val progress: GameProgress,
     private val onMenu: () -> Unit,
-    private val onNewAdventure: () -> Unit
+    private val onNewAdventure: () -> Unit,
+    private val art: PixorGameArt
 ) : ScreenAdapter(), InputProcessor {
     private enum class Overlay { NONE, VICTORY, DEFEAT }
 
@@ -216,23 +217,8 @@ class BattleScreen(
         shapes.circle(344f + shake, 700f, 88f)
         roundedRect(58f + shake, 620f, 365f, 10f, 5f, forestDeep)
 
-        CharacterRenderer.drawHeroDuel(shapes, 139f + shake, 685f, 0.90f, elapsed, hitFlash > 0f)
-        CharacterRenderer.drawEnemyDuel(shapes, 342f + shake, 685f, 0.90f, engine.wave - 1, elapsed, attackPulse > 0f)
-
-        // Layered carved board: outer wood, inset brass lip and warm felt.
-        roundedRect(23f, 149f, 434f, 430f, 19f, panelEdge)
-        roundedRect(28f, 154f, 424f, 420f, 16f, forestDeep)
-        roundedRect(33f, 159f, 414f, 410f, 13f, parchment)
-        roundedRect(38f, 164f, 404f, 400f, 10f, trayRim)
-        roundedRect(42f, 168f, 396f, 392f, 8f, boardSurface)
-        roundedRect(42f, 539f, 396f, 21f, 6f, parchmentBright)
-        // Etched separators add board structure without competing with letters.
-        shapes.color = boardEtch
-        for (row in 1 until BattleEngine.ROWS) {
-            val y = boardY + row * (tileHeight + tileGapY) - 3f
-            shapes.rect(50f, y, 380f, 1f)
-        }
-
+        // The board and its parchment face are drawn from the textured
+        // Kenney panels after this world pass; do not draw a second vector frame.
         if (overlay != Overlay.NONE) {
             roundedRect(31f, 315f, 418f, 224f, 22f, panelEdge)
             roundedRect(38f, 322f, 404f, 210f, 18f, parchmentBright)
@@ -240,6 +226,15 @@ class BattleScreen(
             roundedRect(86f, 350f, 308f, 58f, 13f, if (overlay == Overlay.VICTORY) victoryPanel else defeatPanel)
         }
         shapes.end()
+
+        // True 2.5D-ready sprites are rendered after the woodland stage floor
+        // and before its transparent ornamental frame. This keeps the character
+        // pixels crisp and prevents the panel texture from covering them.
+        batch.begin()
+        art.drawBattleCharacters(
+            batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f, engine.enemy.isBoss
+        )
+        batch.end()
     }
 
     private fun drawArtPanels() {
@@ -266,8 +261,8 @@ class BattleScreen(
         drawAtFit(chapterName(engine.wave), 43f, 808f, 210f, 0.53f, 0.38f, muted)
         drawAtFit("WAVE ${engine.wave}", 282f, 824f, 88f, 0.70f, 0.48f, gold)
         drawAtFit("LV ${engine.level}", 378f, 824f, 62f, 0.70f, 0.44f, parchmentBright)
-        drawCenteredFit("POGO", 139f, 784f, 150f, 0.88f, 0.72f, parchmentBright)
-        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 784f, 188f, 0.72f, 0.42f, parchmentBright, displayFont)
+        drawCenteredFit("POGO", 139f, 772f, 150f, 0.88f, 0.72f, parchmentBright)
+        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 772f, 188f, 0.72f, 0.42f, parchmentBright, displayFont)
         drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 629f, 138f, 0.54f, 0.40f, parchmentBright)
         drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 629f, 150f, 0.54f, 0.38f, parchmentBright)
         drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 100f, 0.56f, 0.40f, gold)
