@@ -1,18 +1,25 @@
-Pogo: Wordbound - bundled 2.5D-ready sprites
+Pogo: Wordbound — vendored Pixor 2.5D sprite sheets
 
-All sprite sheets in this folder are from the Pixor free library:
-https://pixor.art/
+Source: Pixor free library — https://pixor.art/library/
+All five assets below are CC0 1.0 Universal. They are shaded, three-quarter-view
+sprite sheets rendered from low-poly 3D models. They are stored locally and are
+loaded through Gdx.files.internal; the game and normal Android builds never
+download art from the Internet.
 
-Each library model is a low-poly 3D model rendered into shaded three-quarter
-pixel-art sprite sheets. The library assets are dedicated under CC0 1.0
-Universal; no attribution is required.
+Bundled sprite sheets:
+- red-panda-villager-64.png — 64 px cells, Pogo protagonist; eight directions
+  and a second blink set.
+- mushroom-man-48.png — 48 px cells, woodland enemy animation/directions.
+- frog-32.png — 32 px cells, alternate swamp/woodland enemy animation.
+- birch-tree-112.png — 112 px cells, animated sway in eight directions.
+- bush-56.png — 56 px cells, animated sway in eight directions.
 
-Included:
-- Red panda villager (64px): Pogo protagonist; idle and idle-blink directions.
-- Mushroom folk (48px): woodland enemy walk animation.
-- Frog (32px): alternate woodland/swamp enemy hop animation.
-- Birch tree (112px): 8-direction sway animation for layered forest dressing.
-- Bush (56px): 8-direction sway animation for foreground foliage.
+The exact PNG sprite downloads use Pixor's public library file paths:
+https://pixor.art/library/files/red-panda-villager/red-panda-villager-selout-64.png
+https://pixor.art/library/files/mushroom-man/mushroom-man-selout-48.png
+https://pixor.art/library/files/frog/frog-selout-32.png
+https://pixor.art/library/files/birch-tree/birch-tree-selout-112.png
+https://pixor.art/library/files/bush/bush-selout-56.png
 
-The fetch script validates the expected PNG sheet dimensions before Gradle
-packages the assets into the offline Android APK.
+The repository's scripts/verify-game-art-assets.py validates the PNG headers,
+dimensions, source note, and the UI texture references without network access.
