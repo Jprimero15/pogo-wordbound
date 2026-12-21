@@ -65,8 +65,6 @@ class BattleScreen(
     private var offsetY = 0f
     private val tileButtons = ArrayList<TextButton>(BattleEngine.TILE_COUNT)
     private lateinit var attackButton: TextButton
-    private lateinit var spellButton: TextButton
-    private lateinit var potionButton: TextButton
     private lateinit var menuButton: TextButton
     private lateinit var continueButton: TextButton
     private lateinit var retryButton: TextButton
@@ -81,8 +79,6 @@ class BattleScreen(
     private val green = Color(0.23f, 0.69f, 0.39f, 1f)
     private val red = Color(0.78f, 0.25f, 0.20f, 1f)
     private val letterInk = Color(0.19f, 0.14f, 0.09f, 1f)
-    // Cached render colors: avoid allocating Color instances in the frame loop.
-    private val spellStatus = Color(0.50f, 0.76f, 1f, 1f)
 
     private var overlay = Overlay.NONE
     private var elapsed = 0f
@@ -90,10 +86,6 @@ class BattleScreen(
     private var statusColor = ink
     private var lastOverlayActive: Boolean? = null
     private var lastAttackReady: Boolean? = null
-    private var lastSpellReady: Boolean? = null
-    private var lastPotionReady: Boolean? = null
-    private var lastManaLabel = -1
-    private var lastPotionLabel = -1
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
     private data class TileReturnFlight(val startedAt: Float, val sourceX: Float, val sourceY: Float)
@@ -101,7 +93,6 @@ class BattleScreen(
     private val tileReturnFlights = HashMap<Int, TileReturnFlight>()
     private var hitFlash = 0f
     private var attackPulse = 0f
-    private var spellPulse = 0f
     private var screenShake = 0f
     private var defeatedEnemy = ""
 
@@ -123,7 +114,6 @@ class BattleScreen(
         elapsed += frame
         hitFlash = (hitFlash - frame).coerceAtLeast(0f)
         attackPulse = (attackPulse - frame).coerceAtLeast(0f)
-        spellPulse = (spellPulse - frame).coerceAtLeast(0f)
         screenShake = (screenShake - frame).coerceAtLeast(0f)
 
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
@@ -147,10 +137,10 @@ class BattleScreen(
     private fun drawWorld() {
         batch.begin()
         art.drawBattleCharacters(
-            batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f || spellPulse > 0f,
+            batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f,
             engine.enemy.isBoss, screenShake
         )
-        art.drawBattleEffects(batch, elapsed, attackPulse, spellPulse, hitFlash)
+        art.drawBattleEffects(batch, attackPulse, hitFlash)
         batch.end()
     }
 
@@ -193,9 +183,8 @@ class BattleScreen(
         drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 188f, 0.82f, 0.52f, parchmentBright, displayFont)
         drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 632f, 138f, 0.68f, 0.48f, parchmentBright)
         drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 632f, 150f, 0.68f, 0.48f, parchmentBright)
-        drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 120f, 0.70f, 0.48f, gold)
+        drawCenteredFit("GOLD ${engine.gold}  •  SCORE ${engine.score}", 240f, 654f, 320f, 0.70f, 0.48f, gold)
 
-        // Mana is carried by the spell button to avoid a tiny, repeated HUD label.
         if (engine.selectedWord.isEmpty() && overlay == Overlay.NONE) {
             drawCenteredFit("BUILD YOUR WORD", 240f, 555f, 280f, 0.78f, 0.60f, ink)
         }
@@ -235,31 +224,15 @@ class BattleScreen(
         // Explicit bounds keep the attack control from being stretched by a
         // spanning table cell when the viewport grows or shrinks.
         attackButton = button(
-            "ATTACK", theme.attackIdleStyle,
+            "SUBMIT WORD", theme.attackIdleStyle,
             BattleSceneLayout.ATTACK_X, BattleSceneLayout.ATTACK_Y,
             BattleSceneLayout.ATTACK_WIDTH, BattleSceneLayout.ATTACK_HEIGHT,
             parent = actionBar
         ) {
             if (engine.canSubmitWord) showResult(engine.submitWord())
         }
-        spellButton = button(
-            "SPELL 40", theme.spellButtonStyle,
-            BattleSceneLayout.SPELL_X, BattleSceneLayout.LOWER_ROW_Y,
-            BattleSceneLayout.SPELL_WIDTH, BattleSceneLayout.LOWER_ROW_HEIGHT,
-            parent = actionBar
-        ) {
-            showResult(engine.castSpell())
-        }
-        potionButton = button(
-            "TONIC", theme.dangerButtonStyle,
-            BattleSceneLayout.POTION_X, BattleSceneLayout.LOWER_ROW_Y,
-            BattleSceneLayout.POTION_WIDTH, BattleSceneLayout.LOWER_ROW_HEIGHT,
-            parent = actionBar
-        ) {
-            showResult(engine.usePotion())
-        }
         menuButton = button(
-            "MENU", theme.utilityButtonStyle,
+            "MENU", theme.secondaryButtonStyle,
             BattleSceneLayout.MENU_X, BattleSceneLayout.LOWER_ROW_Y,
             BattleSceneLayout.MENU_WIDTH, BattleSceneLayout.LOWER_ROW_HEIGHT,
             parent = actionBar
@@ -337,7 +310,7 @@ class BattleScreen(
         }
 
         if (lastOverlayActive != active) {
-            listOf(attackButton, spellButton, potionButton, menuButton).forEach {
+            listOf(attackButton, menuButton).forEach {
                 it.isVisible = active
                 it.isDisabled = !active
             }
@@ -346,8 +319,6 @@ class BattleScreen(
             overlayMenuButton.isVisible = overlay == Overlay.DEFEAT
             lastOverlayActive = active
             lastAttackReady = null
-            lastSpellReady = null
-            lastPotionReady = null
         }
 
         val attackReady = engine.canSubmitWord
@@ -356,28 +327,6 @@ class BattleScreen(
             attackButton.isDisabled = !active || !attackReady
             lastAttackReady = attackReady
         }
-        val spellReady = engine.canCastSpell
-        if (lastSpellReady != spellReady) {
-            spellButton.isDisabled = !active || !spellReady
-            lastSpellReady = spellReady
-        }
-        val potionReady = engine.canUsePotion
-        if (lastPotionReady != potionReady) {
-            potionButton.isDisabled = !active || !potionReady
-            lastPotionReady = potionReady
-        }
-        if (lastManaLabel != engine.mana) {
-            spellButton.setText("SPELL  ${engine.mana}/40")
-            GameFonts.fitLabel(spellButton.label, spellButton.width - 20f, 1.0f)
-            lastManaLabel = engine.mana
-        }
-        if (lastPotionLabel != engine.potions) {
-            potionButton.setText("TONIC x${engine.potions}")
-            GameFonts.fitLabel(potionButton.label, potionButton.width - 20f, 1.0f)
-            lastPotionLabel = engine.potions
-        }
-    }
-
     private fun chooseTile(index: Int) {
         if (overlay != Overlay.NONE) return
         val previousPicks = engine.selectedIndices.toList()
@@ -427,11 +376,6 @@ class BattleScreen(
                 status = "THAT WORD HAS ALREADY BEEN USED IN THIS FIGHT."
                 statusColor = red
             }
-            WordResultKind.NO_RESOURCE -> {
-                audio.error()
-                status = "YOU NEED MORE MANA OR A TONIC."
-                statusColor = red
-            }
             WordResultKind.ATTACK -> {
                 audio.attack()
                 status = "${result.word} DEALS ${result.damage} DAMAGE."
@@ -441,24 +385,6 @@ class BattleScreen(
                 attackPulse = 0.32f
                 hitFlash = if (result.enemyDamage > 0) 0.28f else 0f
                 screenShake = 0.18f
-                progress.saveCheckpoint(engine)
-            }
-            WordResultKind.SPELL -> {
-                audio.spell()
-                spellPulse = 0.58f
-                status = "ARCANE BURST DEALS ${result.damage} DAMAGE."
-                statusColor = spellStatus
-                attackPulse = 0f
-                hitFlash = if (result.enemyDamage > 0) 0.28f else 0f
-                screenShake = 0.24f
-                progress.saveCheckpoint(engine)
-            }
-            WordResultKind.POTION -> {
-                audio.heal()
-                status = "TONIC RESTORES ${result.healing} HEALTH."
-                statusColor = green
-                hitFlash = if (result.enemyDamage > 0) 0.32f else 0f
-                screenShake = if (result.enemyDamage > 0) 0.12f else 0f
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.VICTORY -> {
