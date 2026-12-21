@@ -206,38 +206,6 @@ class BattleScreen(
         batch.end()
     }
 
-    private fun drawHud() {
-        batch.begin()
-        drawAtFit("POGO: WORDBOUND", 43f, 824f, 196f, 0.98f, 0.72f, parchmentBright, displayFont)
-        drawAtFit(chapterName(engine.wave), 43f, 808f, 210f, 0.53f, 0.38f, muted)
-        drawAtFit("WAVE ${engine.wave}", 282f, 824f, 88f, 0.70f, 0.48f, gold)
-        drawAtFit("LV ${engine.level}", 378f, 824f, 62f, 0.70f, 0.44f, parchmentBright)
-        drawCenteredFit("POGO", 139f, 772f, 150f, 0.88f, 0.72f, parchmentBright)
-        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 772f, 188f, 0.72f, 0.42f, parchmentBright, displayFont)
-        drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 629f, 138f, 0.54f, 0.40f, parchmentBright)
-        drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 629f, 150f, 0.54f, 0.38f, parchmentBright)
-        drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 100f, 0.56f, 0.40f, gold)
-        drawCenteredFit("MANA ${engine.mana}/100", 134f, 581f, 160f, 0.48f, 0.36f, muted)
-        drawCenteredFit(if (engine.enemy.isBoss) "BOSS ENCOUNTER" else engine.enemy.epithet.uppercase(Locale.ROOT), 342f, 581f, 180f, 0.46f, 0.32f, muted)
-        // The selected letters are rendered as miniature flying tiles in
-        // drawSelectionFlights(); do not print the same word underneath them.
-        if (engine.selectedWord.isEmpty()) {
-            drawCenteredFit("BUILD YOUR WORD", 240f, 558f, 280f, 0.75f, 0.58f, ink)
-        }
-        drawCenteredFit(statusLine(), 240f, 145f, 392f, 0.58f, 0.36f, statusColor)
-        if (overlay == Overlay.VICTORY) {
-            drawCenteredFit("VICTORY!", 240f, 478f, 360f, 1.65f, 1.20f, ink, displayFont)
-            drawCenteredFit("$defeatedEnemy defeated", 240f, 445f, 350f, 0.83f, 0.55f, ink)
-            drawCenteredFit("REWARDS: +${lastRewardGold} GOLD  •  +${lastRewardXp} XP", 240f, 425f, 350f, 0.66f, 0.48f, ink)
-            if (lastLevelUps > 0) drawCenteredFit("LEVEL UP!  NOW LEVEL ${engine.level}", 240f, 402f, 350f, 0.72f, 0.50f, ink)
-        } else if (overlay == Overlay.DEFEAT) {
-            drawCenteredFit("THE JOURNEY ENDS", 240f, 478f, 360f, 1.36f, 0.94f, ink, displayFont)
-            drawCenteredFit("Pogo has fallen. Your discoveries remain.", 240f, 445f, 350f, 0.70f, 0.48f, ink)
-            drawCenteredFit("BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}", 240f, 423f, 350f, 0.64f, 0.46f, ink)
-        }
-        batch.end()
-    }
-
     private var lastRewardGold = 0
     private var lastRewardXp = 0
     private var lastLevelUps = 0

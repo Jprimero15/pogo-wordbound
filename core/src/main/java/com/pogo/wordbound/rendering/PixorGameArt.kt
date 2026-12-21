@@ -41,9 +41,12 @@ class PixorGameArt : Disposable {
     ).apply {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
-    private val slashEffect = effect("slash-01.png")
-    private val starEffect = effect("star-01.png")
-    private val magicEffect = effect("magic-01.png")
+    private val slashEffectTexture = effect("slash-01.png")
+    private val starEffectTexture = effect("star-01.png")
+    private val magicEffectTexture = effect("magic-01.png")
+    private val slashEffect = TextureRegion(slashEffectTexture)
+    private val starEffect = TextureRegion(starEffectTexture)
+    private val magicEffect = TextureRegion(magicEffectTexture)
     private val slashTint = Color(1f, 0.84f, 0.36f, 1f)
     private val starTint = Color(1f, 0.94f, 0.68f, 1f)
     private val magicTint = Color(0.45f, 0.82f, 1f, 1f)
@@ -274,7 +277,7 @@ class PixorGameArt : Disposable {
 
     override fun dispose() {
         listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture, forestBackground,
-            slashEffect, starEffect, magicEffect)
+            slashEffectTexture, starEffectTexture, magicEffectTexture)
             .forEach(Texture::dispose)
     }
 

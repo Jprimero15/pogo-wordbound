@@ -5,7 +5,7 @@ import com.badlogic.gdx.audio.Sound
 import com.badlogic.gdx.utils.Disposable
 
 /** Shared, locally bundled CC0 Kenney sound cues. Missing codecs never block gameplay. */
-internal class GameAudioSfx : Disposable {
+class GameAudioSfx : Disposable {
     private val owned = ArrayList<Sound>()
     private val click = load("ui-click.ogg")
     private val select = load("ui-select.ogg")
