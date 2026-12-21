@@ -280,9 +280,9 @@ class BattleScreen(
         }
         val retryIcon = Image(theme.refreshIconDrawable).apply {
             color = Color(1f, 0.88f, 0.56f, 1f)
-            setBounds(70f, 362f, 34f, 34f)
+            setBounds(8f, 12f, 34f, 34f)
         }
-        uiRoot.addActor(retryIcon)
+        retryButton.addActor(retryIcon)
         overlayMenuButton = button("MAIN MENU", theme.secondaryButtonStyle, 255f, 350f, 165f, 58f) {
             onMenu()
         }
