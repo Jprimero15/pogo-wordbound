@@ -64,6 +64,8 @@ class BattleEngine(
         const val SPELL_COST = 40
         const val POTION_HEAL = 38
         const val BASE_HEALTH = 120
+        const val MAX_LEVEL = 100
+        const val MAX_WAVE = 500
 
         private const val LETTER_BAG =
             "eeeeeeeeeeeeeeaaaaaaaaaaaaiiiiiiiiii" +
@@ -97,13 +99,17 @@ class BattleEngine(
     var selectedWord: String = ""
         private set
 
-    var wave: Int = initialWave.coerceAtLeast(1)
+    // Bound persisted progression before deriving health, enemy scaling or
+    // experience thresholds. This prevents corrupt/extreme saves from
+    // overflowing integer arithmetic or creating unbounded level-up loops.
+    var wave: Int = initialWave.coerceIn(1, MAX_WAVE)
         private set
 
-    var level: Int = initialLevel.coerceAtLeast(1)
+    var level: Int = initialLevel.coerceIn(1, MAX_LEVEL)
         private set
 
-    var experience: Int = initialExperience.coerceAtLeast(0)
+    var experience: Int = if (level >= MAX_LEVEL) 0
+        else initialExperience.coerceIn(0, level * 50 - 1)
         private set
 
     var heroMaxHealth: Int = BASE_HEALTH + (level - 1) * 8
@@ -213,10 +219,10 @@ class BattleEngine(
         }
 
         usedWords.add(normalized)
-        wordsPlayed += 1
+        wordsPlayed = (wordsPlayed.toLong() + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         combo = (combo + 1).coerceAtMost(8)
         val damage = WordScoring.score(word) + combo * 2
-        score += damage
+        score = (score.toLong() + damage.toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val manaBefore = mana
         mana = (mana + word.length * 5).coerceAtMost(100)
         clearSelection()
@@ -289,14 +295,14 @@ class BattleEngine(
         val defeated = enemy.name
         val rewardGold = 14 + wave * 4 + if (enemy.isBoss) 35 else 0
         val rewardXp = 24 + wave * 7 + if (enemy.isBoss) 55 else 0
-        gold += rewardGold
+        gold = (gold.toLong() + rewardGold.toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val levels = awardExperience(rewardXp)
         heroHealth = (heroHealth + 24).coerceAtMost(heroMaxHealth)
         mana = (mana + 12).coerceAtMost(100)
         potions = (potions + if (enemy.isBoss) 2 else 1).coerceAtMost(5)
         usedWords.clear()
         combo = 0
-        wave += 1
+        wave = (wave + 1).coerceAtMost(MAX_WAVE)
         enemyTurns = 0
         spawnEnemy(wave)
         generateBoard()
@@ -313,15 +319,19 @@ class BattleEngine(
     }
 
     private fun awardExperience(amount: Int): Int {
-        experience += amount
+        val totalExperience = experience.toLong() + amount.coerceAtLeast(0).toLong()
+        experience = totalExperience.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         var gainedLevels = 0
-        while (experience >= level * 50) {
+        while (level < MAX_LEVEL && experience >= level * 50) {
             experience -= level * 50
             level += 1
             heroMaxHealth += 8
             heroHealth = (heroHealth + 18).coerceAtMost(heroMaxHealth)
             gainedLevels += 1
         }
+        // The final level is a hard cap: discard overflow rather than retaining
+        // an ever-growing experience value which could overflow in long runs.
+        if (level >= MAX_LEVEL) experience = 0
         return gainedLevels
     }
 
