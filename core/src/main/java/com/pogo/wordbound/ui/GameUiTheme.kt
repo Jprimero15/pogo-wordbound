@@ -42,6 +42,10 @@ internal class GameUiTheme : Disposable {
     val panelDrawable: Drawable = patch(panelBrown, 18, 18, 18, 18)
     val frameDrawable: Drawable = patch(panelBorderBrown, 22, 22, 22, 22)
     val bannerDrawable: Drawable = TextureRegionDrawable(TextureRegion(bannerHanging))
+    lateinit var letterTileDrawable: Drawable
+        private set
+    lateinit var selectedLetterTileDrawable: Drawable
+        private set
 
     val tileStyle: TextButtonStyle
     val selectedTileStyle: TextButtonStyle
@@ -65,6 +69,8 @@ internal class GameUiTheme : Disposable {
         val darkTile = patch(buttonGrey, 20, 20, 14, 14)
         val raisedTile = patch(buttonBrown, 20, 20, 14, 14)
 
+        letterTileDrawable = normalTile
+        selectedLetterTileDrawable = selectedTile
         tileStyle = style(normalTile, raisedTile, Color(0.24f, 0.16f, 0.08f, 1f))
         // Selected board cells are empty placeholders, not broken/cracked
         // treasure tokens. A pressed blue-grey tile gives a subtle state cue.
@@ -99,6 +105,10 @@ internal class GameUiTheme : Disposable {
         batch.draw(left, x, y, height, height)
         if (fill > 0f) batch.draw(middle, x + height, y, fill, height)
         batch.draw(right, x + height + fill, y, height, height)
+    }
+
+    fun drawWordTile(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, selected: Boolean) {
+        (if (selected) selectedLetterTileDrawable else letterTileDrawable).draw(batch, x, y, width, height)
     }
 
     private fun texture(file: String) = Texture(Gdx.files.internal("images/ui/$file")).apply {
