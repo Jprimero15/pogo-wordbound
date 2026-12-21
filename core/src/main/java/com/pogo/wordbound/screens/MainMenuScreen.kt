@@ -53,6 +53,19 @@ class MainMenuScreen(
     private val gold = Color(0.95f, 0.70f, 0.30f, 1f)
     private val parchment = Color(0.98f, 0.94f, 0.82f, 1f)
     private val muted = Color(0.70f, 0.77f, 0.65f, 1f)
+    // Reused presentation colors keep the menu render loop allocation-free.
+    private val frameRim = Color(0.14f, 0.25f, 0.17f, 1f)
+    private val frameInner = Color(0.07f, 0.13f, 0.10f, 1f)
+    private val groveOuter = Color(0.045f, 0.12f, 0.085f, 1f)
+    private val groveMiddle = Color(0.20f, 0.31f, 0.17f, 1f)
+    private val groveGlow = Color(0.76f, 0.69f, 0.36f, 0.10f)
+    private val leafDark = Color(0.12f, 0.25f, 0.15f, 1f)
+    private val leafLight = Color(0.20f, 0.31f, 0.17f, 1f)
+    private val groundShadow = Color(0.012f, 0.035f, 0.027f, 1f)
+    private val groundGlow = Color(0.96f, 0.75f, 0.37f, 0.20f)
+    private val titleRim = Color(0.19f, 0.27f, 0.17f, 1f)
+    private val titleFace = Color(0.05f, 0.10f, 0.08f, 1f)
+    private val progressFace = Color(0.08f, 0.17f, 0.12f, 1f)
 
     init {
         viewport.update(Gdx.graphics.width.coerceAtLeast(1), Gdx.graphics.height.coerceAtLeast(1), true)
@@ -125,36 +138,36 @@ class MainMenuScreen(
         batch.projectionMatrix = composition
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        roundedRect(13f, 13f, 454f, 828f, 26f, Color(0.14f, 0.25f, 0.17f, 1f))
+        roundedRect(13f, 13f, 454f, 828f, 26f, frameRim)
         roundedRect(19f, 19f, 442f, 816f, 22f, deep)
-        roundedRect(31f, 31f, 418f, 792f, 18f, Color(0.07f, 0.13f, 0.10f, 1f))
+        roundedRect(31f, 31f, 418f, 792f, 18f, frameInner)
         roundedRect(40f, 40f, 400f, 774f, 15f, deep)
 
         // A layered forest clearing and a softly illuminated character stage.
-        shapes.color = Color(0.045f, 0.12f, 0.085f, 1f)
+        shapes.color = groveOuter
         shapes.circle(240f, 634f, 196f)
         shapes.color = canopy
         shapes.circle(240f, 634f, 177f)
-        shapes.color = Color(0.20f, 0.31f, 0.17f, 1f)
+        shapes.color = groveMiddle
         shapes.circle(240f, 634f, 151f)
-        shapes.color = Color(0.76f, 0.69f, 0.36f, 0.10f)
+        shapes.color = groveGlow
         shapes.circle(240f, 634f, 126f)
         for (i in 0 until 10) {
             val x = 52f + i * 42f
-            shapes.color = if (i % 2 == 0) Color(0.12f, 0.25f, 0.15f, 1f) else Color(0.20f, 0.31f, 0.17f, 1f)
+            shapes.color = if (i % 2 == 0) leafDark else leafLight
             shapes.ellipse(x, 468f + (i % 3) * 7f, 13f, 42f)
         }
-        shapes.color = Color(0.012f, 0.035f, 0.027f, 1f)
+        shapes.color = groundShadow
         shapes.ellipse(76f, 463f, 328f, 36f)
-        shapes.color = Color(0.96f, 0.75f, 0.37f, 0.20f)
+        shapes.color = groundGlow
         shapes.ellipse(110f, 474f, 260f, 13f)
         CharacterRenderer.drawHero(shapes, 240f, 625f, 1.70f, elapsed, false)
 
         // Decorative sign plates behind the title and the progress summary.
-        roundedRect(50f, 345f, 380f, 100f, 20f, Color(0.19f, 0.27f, 0.17f, 1f))
-        roundedRect(56f, 351f, 368f, 88f, 16f, Color(0.05f, 0.10f, 0.08f, 1f))
+        roundedRect(50f, 345f, 380f, 100f, 20f, titleRim)
+        roundedRect(56f, 351f, 368f, 88f, 16f, titleFace)
         roundedRect(58f, 91f, 364f, 67f, 16f, canopy)
-        roundedRect(64f, 97f, 352f, 55f, 12f, Color(0.08f, 0.17f, 0.12f, 1f))
+        roundedRect(64f, 97f, 352f, 55f, 12f, progressFace)
         shapes.end()
 
         batch.begin()
