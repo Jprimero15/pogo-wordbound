@@ -91,8 +91,27 @@ class BattleEngineTest {
         assertEquals(oldEnemyHealth - result.damage, engine.enemyHealth)
         assertEquals(oldHeroHealth - result.enemyDamage, engine.heroHealth)
         assertEquals(1, engine.wordsPlayed)
-        assertEquals(15, result.manaGained)
-        assertEquals(15, engine.mana)
+        assertTrue(engine.selectedWord.isEmpty())
+    }
+
+    @Test
+    fun validWordRerollsOnlyConsumedTilesAndChangesTheirLetters() {
+        val engine = BattleEngine(dictionary, Random(131))
+        val consumed = intArrayOf(0, 9, 19)
+        putWord(engine, "CAT", consumed)
+        val before = engine.tiles.copyOf()
+        consumed.forEach(engine::selectTile)
+
+        assertEquals(WordResultKind.ATTACK, engine.submitWord())
+
+        val consumedSet = consumed.toSet()
+        engine.tiles.indices.filterNot { it in consumedSet }.forEach { index ->
+            assertEquals("Untouched tile $index must be preserved", before[index], engine.tiles[index])
+        }
+        consumed.forEach { index ->
+            assertNotEquals("Consumed tile $index must be refilled", before[index], engine.tiles[index])
+        }
+        assertTrue(engine.selectedIndices.isEmpty())
         assertTrue(engine.selectedWord.isEmpty())
     }
 
@@ -132,46 +151,27 @@ class BattleEngineTest {
             initialHeroHealth = 70,
             initialEnemyHealth = 24
         )
-        putWord(engine, "CAT", intArrayOf(0, 9, 19))
-        listOf(0, 9, 19).forEach(engine::selectTile)
+        val consumed = intArrayOf(0, 9, 19)
+        putWord(engine, "CAT", consumed)
+        val before = engine.tiles.copyOf()
+        consumed.forEach(engine::selectTile)
         val result = engine.submitWord()
         assertEquals(WordResultKind.VICTORY, result.kind)
+        val consumedSet = consumed.toSet()
+        engine.tiles.indices.filterNot { it in consumedSet }.forEach { index ->
+            assertEquals("Victory must preserve tile $index", before[index], engine.tiles[index])
+        }
+        consumed.forEach { index ->
+            assertNotEquals("Winning word tile $index must be refilled", before[index], engine.tiles[index])
+        }
         assertEquals(2, engine.wave)
         assertEquals(94, engine.heroHealth)
         assertEquals(18, result.rewardGold)
         assertEquals(31, result.rewardXp)
         assertEquals(18, engine.gold)
-        assertEquals(3, engine.potions)
         assertEquals(0, result.enemyDamage)
         assertFalse(engine.isGameOver)
         assertTrue(engine.enemyHealth > 0)
-    }
-
-    @Test
-    fun spellConsumesManaAndDealsGuaranteedDamage() {
-        val engine = BattleEngine(dictionary, Random(34), initialMana = 40, initialEnemyHealth = 20)
-        val result = engine.castSpell()
-        assertEquals(WordResultKind.VICTORY, result.kind)
-        assertEquals(49, result.damage)
-        assertEquals(12, engine.mana)
-        assertEquals(2, engine.wave)
-    }
-
-    @Test
-    fun potionHealsAndUsesAnEnemyTurn() {
-        val engine = BattleEngine(dictionary, Random(35), initialHeroHealth = 60, initialPotions = 1)
-        val result = engine.usePotion()
-        assertEquals(WordResultKind.POTION, result.kind)
-        assertEquals(38, result.healing)
-        assertEquals(0, engine.potions)
-        assertTrue(engine.heroHealth < 98)
-    }
-
-    @Test
-    fun resourcesCannotBeUsedWhenUnavailable() {
-        val engine = BattleEngine(dictionary, Random(36))
-        assertEquals(WordResultKind.NO_RESOURCE, engine.castSpell().kind)
-        assertEquals(WordResultKind.NO_RESOURCE, engine.usePotion().kind)
     }
 
     @Test
@@ -256,7 +256,7 @@ class BattleEngineTest {
     fun restartingResetsAllRunProgress() {
         val engine = BattleEngine(
             dictionary, Random(43), initialWave = 5, initialScore = 90, initialGold = 20,
-            initialLevel = 3, initialExperience = 35, initialMana = 60, initialPotions = 5
+            initialLevel = 3, initialExperience = 35
         )
         engine.restart()
         assertEquals(1, engine.wave)
@@ -265,8 +265,6 @@ class BattleEngineTest {
         assertEquals(BattleEngine.BASE_HEALTH, engine.heroHealth)
         assertEquals(0, engine.score)
         assertEquals(0, engine.gold)
-        assertEquals(0, engine.mana)
-        assertEquals(2, engine.potions)
         assertFalse(engine.isGameOver)
     }
 
