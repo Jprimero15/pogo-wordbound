@@ -284,16 +284,21 @@ class BattleScreen(
         width: Float,
         height: Float,
         action: () -> Unit
-    ) = TextButton(text, style).apply {
-        pad(0f)
-        label.setAlignment(Align.center)
-        label.setFontScale(0.94f)
-        setBounds(x, y, width, height)
-        addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) = action()
-        })
-        if (text == "CONTINUE" || text == "NEW RUN" || text == "MAIN MENU") isVisible = false
-        stage.addActor(this)
+    ): TextButton {
+        val actor = TextButton(text, style).apply {
+            pad(0f)
+            label.setAlignment(Align.center)
+            label.setFontScale(0.94f)
+            setBounds(x, y, width, height)
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) = action()
+            })
+            if (text == "CONTINUE" || text == "NEW RUN" || text == "MAIN MENU") isVisible = false
+        }
+        // Keep the receiver explicit: inside Actor.apply, "stage" resolves to
+        // Actor.stage (null until attached), not this BattleScreen's Stage.
+        this@BattleScreen.stage.addActor(actor)
+        return actor
     }
 
     private fun syncControls() {
