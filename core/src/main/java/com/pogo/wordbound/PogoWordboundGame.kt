@@ -7,6 +7,7 @@ import com.pogo.wordbound.dictionary.WordDictionary
 import com.pogo.wordbound.dictionary.WordDictionaryLoader
 import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.progression.GameProgress
+import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.screens.BattleScreen
 import com.pogo.wordbound.screens.MainMenuScreen
 import com.pogo.wordbound.screens.StartupErrorScreen
@@ -15,6 +16,7 @@ import com.pogo.wordbound.screens.StartupErrorScreen
 class PogoWordboundGame : Game() {
     private lateinit var dictionary: WordDictionary
     private lateinit var progress: GameProgress
+    private lateinit var art: PixorGameArt
     private var transitionQueued = false
 
     override fun create() {
@@ -24,6 +26,7 @@ class PogoWordboundGame : Game() {
             dictionary = WordDictionaryLoader.load(dictionaryFile)
             check(dictionary.size >= 1_000) { "The bundled word library appears incomplete (${dictionary.size} words)." }
             progress = GameProgress(Gdx.app.getPreferences("pogo-wordbound-save-v1"))
+            art = PixorGameArt()
             Gdx.app.log("PogoWordbound", "Ready. Loaded ${dictionary.size} offline words.")
             replaceScreen(createMainMenu())
         } catch (error: Exception) {
@@ -71,7 +74,7 @@ class PogoWordboundGame : Game() {
     }
 
     private fun createMainMenu(): ScreenAdapter =
-        MainMenuScreen(this, progress, dictionary.size)
+        MainMenuScreen(this, progress, dictionary.size, art)
 
     private fun queueTransition(transition: () -> Unit) {
         if (transitionQueued) return
@@ -107,7 +110,7 @@ class PogoWordboundGame : Game() {
             initialCombo = combo,
             initialBoard = board
         )
-        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure))
+        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art))
     }
 
     private fun replaceScreen(next: ScreenAdapter) {
@@ -123,6 +126,11 @@ class PogoWordboundGame : Game() {
         next.show()
         next.resize(Gdx.graphics.width, Gdx.graphics.height)
         previous?.dispose()
+    }
+
+    override fun dispose() {
+        super.dispose()
+        if (::art.isInitialized) art.dispose()
     }
 
     private fun showStartupError(error: Exception) {
