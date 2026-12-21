@@ -35,6 +35,10 @@ class PixorGameArt : Disposable {
     private val frog = load("frog-32.png", 32, 6, 16)
     private val birch = load("birch-tree-112.png", 112, 16, 8)
     private val bush = load("bush-56.png", 56, 12, 8)
+    // Retina-resolution CC0 Kenney props, bundled with the game.
+    private val forestTree = forestProp("kenney-tree-retina.png")
+    private val forestPine = forestProp("kenney-tree-pine-retina.png")
+    private val forestBush = forestProp("kenney-bush-retina.png")
     private val characterShadowTexture = Texture(
         Gdx.files.internal("images/ui/round_brown_dark.png")
     ).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
@@ -60,6 +64,12 @@ class PixorGameArt : Disposable {
 
     private fun effect(file: String): Texture = Texture(
         Gdx.files.internal("images/effects/$file")
+    ).apply {
+        setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+    }
+
+    private fun forestProp(file: String): Texture = Texture(
+        Gdx.files.internal("images/forest/$file")
     ).apply {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
@@ -297,6 +307,25 @@ class PixorGameArt : Disposable {
         // not stretch when the screen composition is fitted to a phone.
         val treeFrame = floor(elapsed * 4f).toInt().mod(birch.columns)
         val bushFrame = floor(elapsed * 5f).toInt().mod(bush.columns)
+
+        // Retina props deepen the forest while keeping the center lane clear.
+        // Draw bounds preserve the source ratios: 188:408, 212:508, 240:120.
+        if (menu) {
+            batch.color = farFoliageTint
+            batch.draw(forestTree, -18f, 430f, 116f, 251.75f)
+            batch.draw(forestPine, 382f, 430f, 106f, 254f)
+            batch.color = foliageTint
+            batch.draw(forestBush, 20f, 452f, 116f, 58f)
+            batch.draw(forestBush, 344f, 452f, 116f, 58f)
+        } else {
+            batch.color = farFoliageTint
+            batch.draw(forestTree, -28f, 575f, 108f, 234.13f)
+            batch.draw(forestPine, 400f, 572f, 100f, 239.62f)
+            batch.color = foliageTint
+            batch.draw(forestBush, 6f, 580f, 116f, 58f)
+            batch.draw(forestBush, 356f, 580f, 116f, 58f)
+        }
+        batch.color = white
         if (menu) {
             // A distant canopy layer turns the forest backdrop into a
             // textured 2.5D scene instead of relying on the clear colour.
@@ -346,8 +375,9 @@ class PixorGameArt : Disposable {
     }
 
     override fun dispose() {
-        listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture, characterShadowTexture,
-            forestBackground, slashEffectTexture, starEffectTexture, magicEffectTexture)
+        listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture,
+            forestTree, forestPine, forestBush, characterShadowTexture, forestBackground,
+            slashEffectTexture, starEffectTexture, magicEffectTexture)
             .forEach(Texture::dispose)
     }
 
