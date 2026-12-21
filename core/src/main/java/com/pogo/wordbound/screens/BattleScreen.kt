@@ -228,10 +228,10 @@ class BattleScreen(
         drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 100f, 0.56f, 0.40f, gold)
         drawCenteredFit("MANA ${engine.mana}/100", 134f, 581f, 160f, 0.48f, 0.36f, muted)
         drawCenteredFit(if (engine.enemy.isBoss) "BOSS ENCOUNTER" else engine.enemy.epithet.uppercase(Locale.ROOT), 342f, 581f, 180f, 0.46f, 0.32f, muted)
+        // The selected letters are rendered as miniature flying tiles in
+        // drawSelectionFlights(); do not print the same word underneath them.
         if (engine.selectedWord.isEmpty()) {
             drawCenteredFit("BUILD YOUR WORD", 240f, 558f, 280f, 0.75f, 0.58f, ink)
-        } else {
-            drawCenteredFit(engine.selectedWord, 240f, 558f, 360f, 0.88f, 0.58f, ink)
         }
         drawCenteredFit(statusLine(), 240f, 145f, 392f, 0.58f, 0.36f, statusColor)
         if (overlay == Overlay.VICTORY) {
