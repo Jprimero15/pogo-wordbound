@@ -10,7 +10,7 @@ internal object WordTrayLayout {
     const val SLOT_GAP = 2f
     const val CENTER_X = 240f
     const val CENTER_Y = 553.5f
-    private const val TOUCH_PADDING_X = 5f
+    private const val TOUCH_PADDING_X = 0f
     private const val TOUCH_PADDING_Y = 8f
 
     fun startX(count: Int): Float {
