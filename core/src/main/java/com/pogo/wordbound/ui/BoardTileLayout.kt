@@ -1,22 +1,22 @@
 package com.pogo.wordbound.ui
 
 /**
- * Square 4 × 5 presentation for the engine's 20 row-major letter slots.
- * The centered board leaves side slots free for future combat widgets.
+ * Centered square 4 × 5 puzzle board. Cell dimensions are sized against the
+ * board panel while preserving a clear word-tray lane above the top row.
  */
 internal object BoardTileLayout {
     const val COLUMNS = 4
     const val ROWS = 5
     const val TILE_COUNT = COLUMNS * ROWS
-    const val TILE_SIZE = 60f
+    const val TILE_SIZE = 68f
     const val TILE_WIDTH = TILE_SIZE
     const val TILE_HEIGHT = TILE_SIZE
-    const val GAP_X = 8f
-    const val GAP_Y = 8f
+    const val GAP_X = 4f
+    const val GAP_Y = 4f
     const val BOARD_WIDTH = COLUMNS * TILE_SIZE + (COLUMNS - 1) * GAP_X
     const val BOARD_HEIGHT = ROWS * TILE_SIZE + (ROWS - 1) * GAP_Y
-    const val BOARD_X = 108f
-    const val BOARD_Y = 203f
+    const val BOARD_X = 98f
+    const val BOARD_Y = 179f
 
     fun tileX(index: Int): Float {
         require(index in 0 until TILE_COUNT) { "Tile index out of range: $index" }
@@ -29,14 +29,14 @@ internal object BoardTileLayout {
         return BOARD_Y + (ROWS - 1 - row) * (TILE_SIZE + GAP_Y)
     }
 
-    /** Returns the row-major engine index; gaps and outside points are ignored. */
+    /** Returns the row-major engine index; gutters and outside points are ignored. */
     fun hitTest(x: Float, y: Float): Int? {
         if (!x.isFinite() || !y.isFinite()) return null
         for (index in 0 until TILE_COUNT) {
             val left = tileX(index)
             val bottom = tileY(index)
-            if (x >= left && x <= left + TILE_SIZE &&
-                y >= bottom && y <= bottom + TILE_SIZE
+            if (x >= left && x < left + TILE_SIZE &&
+                y >= bottom && y < bottom + TILE_SIZE
             ) return index
         }
         return null
