@@ -1,0 +1,16 @@
+Kenney — Background Elements Remastered (Retina)
+
+Creator: Kenney (https://kenney.nl)
+Asset pack: Background Elements Remastered
+Official pack page: https://kenney.nl/assets/background-elements-remastered
+Source mirror: https://github.com/shorepine/kenney
+Exact source files:
+- 2d/Background Elements Remastered/Retina/tree.png
+- 2d/Background Elements Remastered/Retina/treePine.png
+- 2d/Background Elements Remastered/Retina/bush1.png
+
+License: Creative Commons Zero 1.0 Universal (CC0 1.0).
+License deed: https://creativecommons.org/publicdomain/zero/1.0/
+Kenney identifies its game-asset library as CC0, permitting personal and
+commercial use without attribution. Credit is included here as a courtesy.
+The original PNG files are bundled in this repository.
