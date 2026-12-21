@@ -40,6 +40,7 @@ class PixorGameArt : Disposable {
     private val mossTint = Color(0.82f, 1f, 0.78f, 1f)
     private val foliageTint = Color(0.78f, 0.88f, 0.72f, 1f)
     private val farFoliageTint = Color(0.32f, 0.48f, 0.35f, 0.78f)
+    private val deepFoliageTint = Color(0.20f, 0.30f, 0.22f, 0.34f)
     private val midFoliageTint = Color(0.52f, 0.72f, 0.49f, 0.92f)
 
     private fun load(file: String, cell: Int, columns: Int, rows: Int): Sheet {
@@ -116,6 +117,13 @@ class PixorGameArt : Disposable {
         val treeFrame = floor(elapsed * 4f).toInt().mod(birch.columns)
         val bushFrame = floor(elapsed * 5f).toInt().mod(bush.columns)
         if (menu) {
+            // A distant canopy layer turns the forest backdrop into a
+            // textured 2.5D scene instead of relying on the clear colour.
+            batch.color = deepFoliageTint
+            batch.draw(birch.frame(0, treeFrame), -28f, 570f, 196f, 196f)
+            batch.draw(birch.frame(4, treeFrame), 312f, 570f, 196f, 196f)
+            batch.draw(birch.frame(1, treeFrame), 152f, 644f, 176f, 176f)
+
             batch.color = farFoliageTint
             batch.draw(birch.frame(0, treeFrame), 2f, 490f, 150f, 150f)
             batch.draw(birch.frame(4, treeFrame), 328f, 490f, 150f, 150f)
@@ -128,6 +136,13 @@ class PixorGameArt : Disposable {
             batch.draw(bush.frame(EAST, bushFrame), 28f, 456f, 90f, 90f)
             batch.draw(bush.frame(WEST, bushFrame), 362f, 456f, 90f, 90f)
         } else {
+            // Keep the duel in the same low-poly forest world with a
+            // subdued tree layer behind the opposing character sprites.
+            batch.color = deepFoliageTint
+            batch.draw(birch.frame(0, treeFrame), -26f, 672f, 136f, 136f)
+            batch.draw(birch.frame(4, treeFrame), 370f, 672f, 136f, 136f)
+            batch.draw(birch.frame(1, treeFrame), 174f, 690f, 132f, 132f)
+
             batch.color = farFoliageTint
             batch.draw(birch.frame(0, treeFrame), 8f, 654f, 88f, 88f)
             batch.draw(birch.frame(4, treeFrame), 384f, 654f, 88f, 88f)

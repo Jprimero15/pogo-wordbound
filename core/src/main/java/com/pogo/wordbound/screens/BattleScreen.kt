@@ -28,6 +28,7 @@ import com.pogo.wordbound.game.WordResultKind
 import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.ui.GameFonts
+import com.pogo.wordbound.ui.BoardTileLayout
 import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.ui.WordTrayLayout
 import kotlin.math.PI
@@ -69,12 +70,6 @@ class BattleScreen(
     private lateinit var retryButton: TextButton
     private lateinit var overlayMenuButton: TextButton
 
-    private val boardX = 41f
-    private val boardY = 179f
-    private val tileWidth = 74f
-    private val tileHeight = 45f
-    private val tileGapX = 7f
-    private val tileGapY = 6f
 
     private val forest = Color(0.025f, 0.075f, 0.065f, 1f)
     private val parchmentBright = Color(0.99f, 0.96f, 0.85f, 1f)
@@ -212,15 +207,13 @@ class BattleScreen(
 
     private fun buildControls() {
         repeat(BattleEngine.TILE_COUNT) { index ->
-            val column = index % BattleEngine.COLUMNS
-            val row = index / BattleEngine.COLUMNS
-            val x = boardX + column * (tileWidth + tileGapX)
-            val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGapY)
+            val x = BoardTileLayout.tileX(index)
+            val y = BoardTileLayout.tileY(index)
             val button = TextButton(engine.tiles[index].toString(), theme.tileStyle).apply {
                 pad(0f)
                 label.setAlignment(Align.center)
-                GameFonts.fitLabel(label, tileWidth - 16f, 1.16f)
-                setBounds(x, y, tileWidth, tileHeight)
+                GameFonts.fitLabel(label, BoardTileLayout.TILE_WIDTH - 16f, 1.16f)
+                setBounds(x, y, BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT)
             }
             tileButtons.add(button)
             uiRoot.addActor(button)
@@ -297,7 +290,7 @@ class BattleScreen(
             val letter = engine.tiles[index]
             if (lastTileLetters[index] != letter || lastTileSelected[index] != selected) {
                 actor.setText(if (selected) "" else letter.toString())
-                if (!selected) GameFonts.fitLabel(actor.label, tileWidth - 16f, 1.16f)
+                if (!selected) GameFonts.fitLabel(actor.label, BoardTileLayout.TILE_WIDTH - 16f, 1.16f)
                 actor.style = if (selected) theme.selectedTileStyle else theme.tileStyle
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
@@ -451,10 +444,8 @@ class BattleScreen(
         // texture as the board. No procedural rounded rectangles are mixed in.
         batch.begin()
         selected.forEachIndexed { order, index ->
-            val column = index % BattleEngine.COLUMNS
-            val row = index / BattleEngine.COLUMNS
-            val sourceX = boardX + column * (tileWidth + tileGapX) + tileWidth / 2f
-            val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGapY) + tileHeight / 2f
+            val sourceX = BoardTileLayout.tileX(index) + BoardTileLayout.TILE_WIDTH / 2f
+            val sourceY = BoardTileLayout.tileY(index) + BoardTileLayout.TILE_HEIGHT / 2f
             val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
             val start = tileFlights[index] ?: (elapsed - 0.5f)
             val t = ((elapsed - start) / 0.34f).coerceIn(0f, 1f)
@@ -468,8 +459,8 @@ class BattleScreen(
                 slotWidth, slotHeight, selected = false
             )
             if (t < 1f) {
-                val drawWidth = tileWidth * (1f - 0.64f * eased)
-                val drawHeight = tileHeight * (1f - 0.42f * eased)
+                val drawWidth = BoardTileLayout.TILE_WIDTH * (1f - 0.64f * eased)
+                val drawHeight = BoardTileLayout.TILE_HEIGHT * (1f - 0.42f * eased)
                 theme.drawWordTile(
                     batch, drawX - drawWidth / 2f, drawY - drawHeight / 2f,
                     drawWidth, drawHeight, selected = false
@@ -480,7 +471,7 @@ class BattleScreen(
             if (t < 1f) {
                 drawCenteredFit(
                     letter, drawX, drawY + 3f,
-                    tileWidth * (1f - 0.64f * eased) * 0.82f,
+                    BoardTileLayout.TILE_WIDTH * (1f - 0.64f * eased) * 0.82f,
                     1.0f - 0.28f * eased, 0.55f, letterInk
                 )
             } else {
@@ -579,21 +570,13 @@ class BattleScreen(
             return true
         }
 
-        // Board taps only add letters. A selected tile is intentionally not
-        // an undo target here; the assembled word above is the single clear
-        // undo surface, matching the visible letter tiles.
-        for (index in 0 until BattleEngine.TILE_COUNT) {
-            if (engine.isSelected(index)) continue
-            val column = index % BattleEngine.COLUMNS
-            val row = index / BattleEngine.COLUMNS
-            val x = boardX + column * (tileWidth + tileGapX)
-            val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGapY)
-            if (localX >= x && localX <= x + tileWidth &&
-                localY >= y && localY <= y + tileHeight
-            ) {
-                chooseTile(index)
-                return true
-            }
+        // Board cells and the assembled tray both expose undo targets.
+        // A selected cell maps back to its original engine index, allowing
+        // chooseTile() to undo that pick and every later pick.
+        val boardIndex = BoardTileLayout.hitTest(localX, localY)
+        if (boardIndex != null) {
+            chooseTile(boardIndex)
+            return true
         }
         return false
     }

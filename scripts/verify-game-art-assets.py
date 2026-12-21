@@ -87,8 +87,14 @@ for screen in (
     ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt",
 ):
     source = screen.read_text(encoding="utf-8")
-    if "ShapeRenderer" in source or "ShapeRenderer" in screen.read_text(encoding="utf-8"):
+    if "ShapeRenderer" in source:
         raise SystemExit(f"Static screen art must use textures, not ShapeRenderer: {screen.name}")
+
+battle_screen = (ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt").read_text(encoding="utf-8")
+if "BoardTileLayout.hitTest(localX, localY)" not in battle_screen:
+    raise SystemExit("BattleScreen must route board touches through BoardTileLayout")
+if "if (engine.isSelected(index)) continue" in battle_screen:
+    raise SystemExit("Selected board tiles must remain tappable undo targets")
 
 print(
     f"Verified {len(SPRITE_SHEETS)} Pixor sprite sheets and {len(loaded_textures)} Kenney UI textures. "

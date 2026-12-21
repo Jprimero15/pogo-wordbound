@@ -109,10 +109,25 @@ internal class GameUiTheme : Disposable {
         if (trackMiddle > 0f) batch.draw(backMid, x + cap, y, trackMiddle, height)
         batch.draw(backRight, x + width - cap, y, cap, height)
 
-        val fillMiddle = trackMiddle * ratio.coerceIn(0f, 1f)
-        if (ratio <= 0f) return
+        val fillWidth = width * ratio.coerceIn(0f, 1f)
+        if (fillWidth <= 0f) return
+
+        // Avoid a fixed two-cap minimum fill at very low health or mana.
+        // The visible fill now stays proportional to the actual ratio.
+        if (fillWidth <= cap) {
+            batch.draw(left, x, y, fillWidth, height)
+            return
+        }
+
         batch.draw(left, x, y, cap, height)
-        if (fillMiddle > 0f) batch.draw(middle, x + cap, y, fillMiddle, height)
+        val remaining = fillWidth - cap
+        if (remaining <= cap) {
+            batch.draw(right, x + cap, y, remaining, height)
+            return
+        }
+
+        val fillMiddle = remaining - cap
+        batch.draw(middle, x + cap, y, fillMiddle, height)
         batch.draw(right, x + cap + fillMiddle, y, cap, height)
     }
 

@@ -22,7 +22,9 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Continue restores the board, enemy health, used words, player resources, level, and encounter checkpoint.
 - Save schema version 2 migrates the earlier prototype checkpoint format.
 - Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the art stays proportional while the background fills the full device resolution.
-- Original layered vector-rendered forest-fantasy interface and character illustrations, beveled Scene2D controls, and animated letter tiles that leap into the word tray. No external art or generated mock assets are required by the runtime.
+- Layered 2.5D forest scenes and animated characters from locally vendored Pixor sprite sheets rendered from low-poly 3D models.
+- Texture-backed fantasy presentation: Kenney CC0 frames and parchment panels, wood/stone buttons, letter tiles, title banner, and segmented health/mana bars.
+- Offline-first art pipeline: every runtime PNG is bundled under `assets/images`; the game never downloads art at runtime.
 
 ## Technology
 
@@ -62,6 +64,13 @@ Pogo and Wordbound use an original red-panda adventurer, woodland creatures, and
 
 ## UI and typography
 
-The battle action row uses Scene2D `Table` layout so button widths and spacing are resolved together instead of being positioned independently. Tapping a selected letter rolls that letter and every later pick back to the board; there is no separate clear action.
+The battle action row uses Scene2D `Table` layout so button widths and spacing are resolved together instead of being positioned independently. Selected letters animate from their original board cells into textured word-tray slots. Tapping either a selected board cell or its word-tray slot removes that pick and every later pick while preserving the earlier selection prefix.
 
-Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-freetype`. The narrower family removes excessive letter width, while glyphs are rasterized at 2x the active display density and linearly filtered. Button and tile surfaces use 4x supersampled textures sliced with Scene2D NinePatch drawables so their bevels and corner radii do not stretch with the control size. The font is distributed under the SIL Open Font License 1.1; see `assets/fonts/RobotoCondensed-OFL.txt`.
+Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-freetype`. Glyphs are rasterized at 2x the active display density and linearly filtered; all text is fitted with a single uniform scale factor rather than stretched horizontally. NinePatch drawables preserve the Kenney control corners when panels, buttons, and tiles change size. The font is distributed under the SIL Open Font License 1.1; see `assets/fonts/RobotoCondensed-OFL.txt`.
+
+## Vendored art and licences
+
+- **Pixor 2.5D sprites:** CC0 sprite sheets for Pogo, woodland enemies, birch trees, and bushes. Sources and file URLs are recorded in `assets/images/2.5d/README.txt`.
+- **Kenney UI textures:** CC0 adventure and RPG UI packs for the frame, panels, controls, tiles, banner, and resource bars. Licence copies and source notes are stored in `assets/images/ui/`.
+
+All art is loaded through LibGDX internal files. The asset verifier checks PNG integrity, sprite-sheet dimensions, texture references, and local licence/provenance files without network access.
