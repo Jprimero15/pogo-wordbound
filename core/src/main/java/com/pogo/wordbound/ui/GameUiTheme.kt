@@ -25,6 +25,8 @@ internal class GameUiTheme : Disposable {
     private val panelBrown = texture("panel_brown.png")
     private val panelBorderBrown = texture("panel_border_brown.png")
     private val bannerHanging = texture("banner_hanging.png")
+    private val wordToken = texture("round_brown.png")
+    private val selectedWordToken = texture("round_brown_dark.png")
     private val backLeft = texture("barBack_horizontalLeft.png")
     private val backMid = texture("barBack_horizontalMid.png")
     private val backRight = texture("barBack_horizontalRight.png")
@@ -69,8 +71,10 @@ internal class GameUiTheme : Disposable {
         val redButton = patch(buttonRed, 18, 18, 8, 8)
         val raisedTile = patch(buttonBrown, 18, 18, 8, 8)
 
-        letterTileDrawable = patch(buttonBrown, 10, 10, 8, 8)
-        selectedLetterTileDrawable = patch(buttonGrey, 10, 10, 8, 8)
+        // The assembled-word tray uses square medallions, not a compressed
+        // 2:1 button texture. TextureRegionDrawable preserves their round shape.
+        letterTileDrawable = TextureRegionDrawable(TextureRegion(wordToken))
+        selectedLetterTileDrawable = TextureRegionDrawable(TextureRegion(selectedWordToken))
         tileStyle = style(normalTile, raisedTile, Color(0.24f, 0.16f, 0.08f, 1f))
         // Picked cells become neutral recessed placeholders; no cracked or
         // decorative glyph artwork appears in the original board position.
@@ -137,7 +141,7 @@ internal class GameUiTheme : Disposable {
     override fun dispose() {
         listOf(
             buttonBrown, buttonGrey, buttonRed, panelBrown, panelBorderBrown, bannerHanging,
-            backLeft, backMid, backRight, greenLeft, greenMid, greenRight,
+            wordToken, selectedWordToken, backLeft, backMid, backRight, greenLeft, greenMid, greenRight,
             redLeft, redMid, redRight, blueLeft, blueMid, blueRight
         ).forEach(Texture::dispose)
         font.dispose()
