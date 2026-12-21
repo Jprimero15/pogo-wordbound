@@ -12,7 +12,8 @@ UI = ART / "ui"
 EFFECTS = ART / "effects"
 AUDIO = ROOT / "assets" / "audio" / "sfx"
 FOREST = ART / "forest"
-FOREST_BACKGROUND = "kenney-background-elements-redux-forest.png"
+FOREST_BACKGROUND = "oga-trees-ruins-background.png"
+FOREST_BACKGROUND_DIMENSIONS = (768, 1024)
 FOREST_PROPS = {
     "kenney-tree-retina.png": (188, 408),
     "kenney-tree-pine-retina.png": (212, 508),
@@ -26,6 +27,12 @@ SPRITE_SHEETS = {
     "birch-tree-112.png": (1792, 896),
     "bush-56.png": (672, 448),
 }
+
+def validate_jpeg(path: Path) -> None:
+    data = path.read_bytes()
+    if len(data) < 1024 or data[:3] != b"\\xff\\xd8\\xff" or not data.endswith(b"\\xff\\xd9"):
+        raise SystemExit(f"Invalid or truncated JPEG: {path.relative_to(ROOT)}")
+
 
 def validate_png(path: Path) -> tuple[int, int]:
     data = path.read_bytes()
@@ -66,30 +73,31 @@ for filename, expected in SPRITE_SHEETS.items():
 
 forest_path = FOREST / FOREST_BACKGROUND
 if not forest_path.is_file():
-    raise SystemExit(f"Missing vendored Kenney forest background: {forest_path.relative_to(ROOT)}")
+    raise SystemExit(f"Missing vendored OGA forest/ruins background: {forest_path.relative_to(ROOT)}")
 forest_dimensions = validate_png(forest_path)
-if forest_dimensions != (1024, 1024):
+if forest_dimensions != FOREST_BACKGROUND_DIMENSIONS:
     raise SystemExit(
-        f"Wrong dimensions for Kenney forest background: {forest_dimensions[0]}x{forest_dimensions[1]}, "
-        "expected 1024x1024"
+        f"Wrong dimensions for OGA forest background: {forest_dimensions[0]}x{forest_dimensions[1]}, "
+        f"expected {FOREST_BACKGROUND_DIMENSIONS[0]}x{FOREST_BACKGROUND_DIMENSIONS[1]}"
     )
-forest_license = FOREST / "KENNEY-BACKGROUND-ELEMENTS-REDUX-LICENSE.txt"
-if not forest_license.is_file():
-    raise SystemExit("Missing Kenney Background Elements Redux licence")
-license_text = forest_license.read_text(encoding="utf-8")
-if "Creative Commons Zero, CC0" not in license_text or "Kenney" not in license_text:
-    raise SystemExit("Kenney forest background licence must identify the author and CC0 terms")
+visual_sources = UI / "POGO-VISUAL-REFRESH-SOURCES.txt"
+if not visual_sources.is_file():
+    raise SystemExit("Missing visual refresh source/license notes")
+visual_source_text = visual_sources.read_text(encoding="utf-8")
+for source_term in ("Fuzzy portrait backgrounds", "Dark wood textures", "Golden border", "Board Game Icons", "CC0"):
+    if source_term not in visual_source_text:
+        raise SystemExit(f"Missing visual asset source/license entry: {source_term}")
 forest_readme = FOREST / "README.txt"
-if not forest_readme.is_file() or "Background Elements Redux" not in forest_readme.read_text(encoding="utf-8"):
-    raise SystemExit("Missing Kenney forest background source/provenance note")
+if not forest_readme.is_file() or FOREST_BACKGROUND not in forest_readme.read_text(encoding="utf-8"):
+    raise SystemExit("Missing OGA forest background source/provenance note")
 rendering_path = ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGameArt.kt"
 rendering_source = rendering_path.read_text(encoding="utf-8")
 if FOREST_BACKGROUND not in rendering_source or "ForestBackdropLayout.centerCrop" not in rendering_source:
-    raise SystemExit("PixorGameArt must load and aspect-crop the vendored Kenney forest background")
+    raise SystemExit("PixorGameArt must load and aspect-crop the vendored OGA forest background")
 for filename in FOREST_PROPS:
     if filename not in rendering_source:
         raise SystemExit(f"PixorGameArt must load the bundled Kenney forest prop {filename}")
-print(f"Verified Kenney forest background {FOREST_BACKGROUND}: {forest_dimensions[0]}x{forest_dimensions[1]} ({forest_path.stat().st_size} bytes)")
+print(f"Verified OGA forest/ruins background {FOREST_BACKGROUND}: {forest_dimensions[0]}x{forest_dimensions[1]} ({forest_path.stat().st_size} bytes)")
 
 for filename, expected in FOREST_PROPS.items():
     path = FOREST / filename
@@ -115,8 +123,21 @@ for filename in loaded_textures:
     path = UI / filename
     if not path.is_file():
         raise SystemExit(f"GameUiTheme references missing texture: {path.relative_to(ROOT)}")
-    width, height = validate_png(path)
-    print(f"Verified UI texture {filename}: {width}x{height} ({path.stat().st_size} bytes)")
+    if path.suffix.lower() in (".jpg", ".jpeg"):
+        validate_jpeg(path)
+        print(f"Verified UI texture {filename}: JPEG ({path.stat().st_size} bytes)")
+    else:
+        width, height = validate_png(path)
+        print(f"Verified UI texture {filename}: {width}x{height} ({path.stat().st_size} bytes)")
+
+for filename in ("oga-dark-wood-board.jpg", "oga-golden-border.png",
+                 "kenney-sword.png", "kenney-shield.png", "kenney-refresh.png"):
+    if filename not in theme:
+        raise SystemExit(f"GameUiTheme must load the new fantasy UI asset {filename}")
+if "drawWoodPanel" not in theme or "drawWoodPanel" not in (
+    ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt"
+).read_text(encoding="utf-8"):
+    raise SystemExit("The battle UI must use its bundled dark-wood/gold frame treatment")
 
 # Verify the runtime particle sprites and their provenance.
 effect_source = (ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGameArt.kt").read_text(encoding="utf-8")
@@ -225,8 +246,9 @@ if "const val SLOT_HEIGHT = SLOT_WIDTH" not in tray_layout_path.read_text(encodi
 battle_screen_source = (ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt").read_text(encoding="utf-8")
 if "val drawSize = BoardTileLayout.TILE_SIZE +" not in battle_screen_source:
     raise SystemExit("Flying board tiles must preserve square aspect ratio")
-if "texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)" not in rendering_source:
-    raise SystemExit("64px Pixor pixel-art sprites must use crisp nearest-neighbour sampling")
+if ("Texture.TextureFilter.Nearest" not in rendering_source or
+        "Texture.TextureFilter.Linear" not in rendering_source or "smooth = true" not in rendering_source):
+    raise SystemExit("Pixor environment sprites must remain crisp while character sheets use smooth sampling")
 font_source = (ROOT / "core/src/main/java/com/pogo/wordbound/ui/GameFonts.kt").read_text(encoding="utf-8")
 if "SUPERSAMPLE = 4f" not in font_source:
     raise SystemExit("Runtime typography must rasterize at 4x display density")
