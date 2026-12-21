@@ -21,10 +21,10 @@ GameProgress uses local LibGDX Preferences with schema version 2. In addition to
 
 ## Presentation
 
-MainMenuScreen and BattleScreen use a portrait FitViewport, Scene2D controls, and a small shared generated texture theme. CharacterRenderer owns the original code-rendered character shapes. Tile actor labels and styles are only changed when their underlying state changes, avoiding redundant Scene2D invalidation in the render loop.
+MainMenuScreen and BattleScreen use a portrait ExtendViewport with a centered 480 × 854 composition, so the game fills different device resolutions without distorting the artwork. Scene2D controls live in an offset root group, and all HUD text is measured and scaled to its available width. The shared generated texture theme supplies beveled tile and button artwork. CharacterRenderer owns the original layered vector characters. Selected letters jump from their board positions into miniature parchment slots in the word tray. Tile actor labels and styles are only changed when their underlying state changes, avoiding redundant Scene2D invalidation in the render loop.
 
 Each screen owns and disposes its Stage, SpriteBatch, ShapeRenderer, fonts, and UI theme. The dictionary is never loaded from the render loop.
 
 ## CI
 
-Android CI runs core unit tests, Android lint, debug APK assembly, and native ABI verification. It deliberately does not start an emulator; device-level verification is separate from the required build pipeline.
+Android CI runs core unit tests, Android lint, debug APK assembly, native ABI verification, and the APK launch-contract checks. It is emulator-free.
