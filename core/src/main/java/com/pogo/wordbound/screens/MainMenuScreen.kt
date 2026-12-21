@@ -72,7 +72,7 @@ class MainMenuScreen(
         val start = TextButton("BEGIN ADVENTURE", theme.primaryButtonStyle).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, 330f, 1.08f)
+            GameFonts.fitLabel(label, 352f, 1.16f)
             setBounds(60f, 251f, 360f, 66f)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
@@ -87,7 +87,7 @@ class MainMenuScreen(
         ).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, 330f, 1.08f)
+            GameFonts.fitLabel(label, 352f, 1.10f)
             setBounds(60f, 172f, 360f, 58f)
             isDisabled = !progress.hasContinue
             addListener(object : ClickListener() {
@@ -101,8 +101,8 @@ class MainMenuScreen(
         }
         menuActions.apply {
             defaults().pad(4f)
-            add(start).growX().height(66f).padBottom(8f).row()
-            add(continueRun).growX().height(58f)
+            add(start).growX().height(70f).padBottom(8f).row()
+            add(continueRun).growX().height(60f)
             setBounds(MenuSceneLayout.ACTIONS_X, MenuSceneLayout.ACTIONS_Y,
                 MenuSceneLayout.ACTIONS_WIDTH, MenuSceneLayout.ACTIONS_HEIGHT)
         }
@@ -139,7 +139,7 @@ class MainMenuScreen(
 
         drawCenteredFit("POGO", 240f, 423f, 350f, 2.45f, 1.75f, darkInk, displayFont)
         drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.82f, 0.62f, darkInk, displayFont)
-        drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 366f, 350f, 0.62f, 0.42f, darkInk)
+        drawCenteredFit("WORD DUELS IN A WILD WORLD", 240f, 366f, 360f, 0.68f, 0.46f, darkInk)
         drawCenteredFit(
             "BEST WAVE  ${progress.bestWave}     •     BEST SCORE  ${progress.bestScore}",
             240f, 138f, 340f, 0.70f, 0.48f, darkInk
@@ -148,7 +148,7 @@ class MainMenuScreen(
             "OFFLINE DICTIONARY  •  ${dictionarySize} WORDS",
             240f, 116f, 340f, 0.62f, 0.42f, darkInk
         )
-        drawCenteredFit("SPELL WORDS  /  DEFEAT FOES  /  GROW STRONGER", 240f, 66f, 390f, 0.57f, 0.38f, parchment)
+        drawCenteredFit("TAP LETTERS  •  BUILD WORDS  •  DEFEAT FOES", 240f, 52f, 410f, 0.62f, 0.42f, parchment)
         batch.end()
 
         stage.act(frame)
