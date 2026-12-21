@@ -13,7 +13,6 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
@@ -48,7 +47,6 @@ class BattleScreen(
 
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
-    private val shapes = ShapeRenderer()
     private val batch = SpriteBatch()
     private val font = GameFonts.createRegular()
     private val displayFont = GameFonts.createBold()
@@ -157,22 +155,8 @@ class BattleScreen(
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         viewport.apply()
 
-        // Fill the complete physical portrait viewport, then draw the 480x854
-        // composition centered inside any extra world space supplied by ExtendViewport.
-        shapes.projectionMatrix = camera.combined
-        shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.color = forest
-        shapes.rect(0f, 0f, viewport.worldWidth, viewport.worldHeight)
-        for (i in 0 until 54) {
-            val x = ((i * 83) % viewport.worldWidth.toInt().coerceAtLeast(1)).toFloat()
-            val y = ((i * 137) % viewport.worldHeight.toInt().coerceAtLeast(1)).toFloat()
-            shapes.color = if (i % 7 == 0) firefly else forestDeep
-            shapes.circle(x, y, if (i % 7 == 0) 2.1f else 1.0f)
-        }
-        shapes.end()
-        val composition = compositionProjection()
-        shapes.projectionMatrix = composition
-        batch.projectionMatrix = composition
+        // Static artwork is drawn only from vendored textures and sprites.
+        batch.projectionMatrix = compositionProjection()
 
         drawWorld()
         drawArtPanels()
@@ -184,69 +168,28 @@ class BattleScreen(
     }
 
     private fun drawWorld() {
-        val shake = if (screenShake > 0f) sin(elapsed * 72f) * screenShake * 7f else 0f
-        shapes.begin(ShapeRenderer.ShapeType.Filled)
-        // Layered woodland frame, carved stone panels, and soft ambient accents.
-        shapes.color = archOuter
-        shapes.circle(240f, 700f, 205f)
-        shapes.color = archMiddle
-        shapes.circle(240f, 700f, 174f)
-        shapes.color = archGlow
-        shapes.circle(240f, 700f, 143f)
-        for (i in 0 until 12) {
-            val x = 34f + i * 37f
-            shapes.color = if (i % 2 == 0) leafLight else leafDark
-            shapes.ellipse(x, 572f + (i % 3) * 5f, 13f, 31f)
-        }
-
-        roundedRect(12f, 12f, 456f, 830f, 24f, panelEdge)
-        roundedRect(18f, 18f, 444f, 818f, 20f, forestDeep)
-
-        // Recessed action dock with layered wood trim and a dark inset face.
-        roundedRect(22f, 8f, 436f, 128f, 18f, panelEdge)
-        roundedRect(27f, 13f, 426f, 118f, 15f, forestDeep)
-        roundedRect(32f, 18f, 416f, 108f, 12f, panel)
-        roundedRect(29f, 794f, 422f, 45f, 12f, panelEdge)
-        roundedRect(34f, 799f, 412f, 35f, 9f, panel)
-
-        roundedRect(29f + shake, 588f, 422f, 195f, 20f, panelEdge)
-        roundedRect(35f + shake, 594f, 410f, 183f, 16f, stageGreen)
-        roundedRect(43f + shake, 602f, 394f, 166f, 13f, stageLight)
-        shapes.color = stageHalo
-        shapes.circle(137f + shake, 700f, 88f)
-        shapes.circle(344f + shake, 700f, 88f)
-        roundedRect(58f + shake, 620f, 365f, 10f, 5f, forestDeep)
-
-        // The board and its parchment face are drawn from the textured
-        // Kenney panels after this world pass; do not draw a second vector frame.
-        if (overlay != Overlay.NONE) {
-            roundedRect(31f, 315f, 418f, 224f, 22f, panelEdge)
-            roundedRect(38f, 322f, 404f, 210f, 18f, parchmentBright)
-            roundedRect(54f, 338f, 372f, 178f, 14f, parchment)
-            roundedRect(86f, 350f, 308f, 58f, 13f, if (overlay == Overlay.VICTORY) victoryPanel else defeatPanel)
-        }
-        shapes.end()
-
-        // True 2.5D-ready sprites are rendered after the woodland stage floor
-        // and before its transparent ornamental frame. This keeps the character
-        // pixels crisp and prevents the panel texture from covering them.
         batch.begin()
+        theme.frameDrawable.draw(batch, 12f, 12f, 456f, 830f)
         art.drawBattleCharacters(
-            batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f, engine.enemy.isBoss
+            batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f,
+            engine.enemy.isBoss, screenShake
         )
+        theme.frameDrawable.draw(batch, 29f, 588f, 422f, 195f)
         batch.end()
     }
 
     private fun drawArtPanels() {
         batch.begin()
-        // The transparent ornamental frame keeps the duel readable while the
-        // parchment panel supplies a real textured surface behind the board.
-        theme.frameDrawable.draw(batch, 29f, 588f, 422f, 195f)
-        theme.panelDrawable.draw(batch, 23f, 149f, 434f, 430f)
         theme.frameDrawable.draw(batch, 23f, 149f, 434f, 430f)
+        theme.panelDrawable.draw(batch, 31f, 157f, 418f, 414f)
 
-        // Kenney's three-piece bars keep their rounded end caps crisp while
-        // the center stretches to the live health/mana ratio.
+        theme.frameDrawable.draw(batch, 22f, 8f, 436f, 128f)
+        theme.panelDrawable.draw(batch, 30f, 16f, 420f, 112f)
+
+        if (overlay != Overlay.NONE) {
+            theme.panelDrawable.draw(batch, 31f, 315f, 418f, 224f)
+        }
+
         val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
         val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
         theme.drawHealthBar(batch, 48f, 611f, 172f, 10f, heroRatio, enemy = false)
@@ -578,16 +521,6 @@ class BattleScreen(
         else -> "THE MOONLIT SPIRE"
     }
 
-    private fun roundedRect(x: Float, y: Float, width: Float, height: Float, radius: Float, color: Color) {
-        shapes.color = color
-        shapes.rect(x + radius, y, width - radius * 2f, height)
-        shapes.rect(x, y + radius, width, height - radius * 2f)
-        shapes.circle(x + radius, y + radius, radius)
-        shapes.circle(x + width - radius, y + radius, radius)
-        shapes.circle(x + radius, y + height - radius, radius)
-        shapes.circle(x + width - radius, y + height - radius, radius)
-    }
-
     private fun drawAtFit(
         text: String, x: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float,
         color: Color, typeface: BitmapFont = font
@@ -597,7 +530,7 @@ class BattleScreen(
         GameFonts.applyScale(typeface, scale)
         layout.setText(typeface, text)
         if (layout.width > maxWidth && layout.width > 0f) {
-            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.30f)
+            scale = (scale * maxWidth / layout.width).coerceAtLeast(minScale)
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
@@ -691,7 +624,6 @@ class BattleScreen(
         stage.dispose()
         theme.dispose()
         batch.dispose()
-        shapes.dispose()
         font.dispose()
         displayFont.dispose()
         if (Gdx.input.inputProcessor === input) Gdx.input.inputProcessor = null
