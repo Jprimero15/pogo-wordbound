@@ -1,0 +1,31 @@
+# Pogo visual refresh — bundled art provenance
+
+All of these images are vendored into the Android asset tree and loaded locally.
+The game does not make runtime requests for any of them.
+
+## Background
+- `oga-trees-ruins-background.png`: OpenGameArt "Fuzzy portrait backgrounds",
+  original `trees_ruins_clouds_01.png`, portrait 768×1024.
+  Source pack: https://opengameart.org/content/fuzzy-portrait-backgrounds
+  Curated mirror: https://github.com/Tiddybub/2d-assets/tree/main/fantasy/oga-fuzzy-portrait-backgrounds
+  License: CC0.
+
+## Wood board surface
+- `oga-dark-wood-board.jpg`: OpenGameArt "Dark wood textures",
+  original `darkwood1.jpg`, high-resolution dark timber surface.
+  Source pack: https://opengameart.org/content/dark-wood-textures
+  Curated mirror: https://github.com/Tiddybub/2d-assets/tree/main/fantasy/oga-dark-wood-textures
+  License: CC0.
+
+## Gold frame
+- `oga-golden-border.png`: OpenGameArt "Golden border", original PNG.
+  Source pack: https://opengameart.org/content/golden-border
+  Curated mirror: https://github.com/Tiddybub/2d-assets/tree/main/fantasy/oga-golden-border
+  License: CC0.
+
+## HUD icons
+- `kenney-sword.png`, `kenney-shield.png`, `kenney-refresh.png`:
+  Kenney Board Game Icons (64px), original PNGs.
+  Source pack: https://kenney.nl/assets/board-game-icons
+  Curated mirror: https://github.com/Tiddybub/2d-assets/tree/main/ui/board-game-icons
+  License: CC0 1.0 Universal.
