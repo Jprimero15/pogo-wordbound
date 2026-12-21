@@ -12,5 +12,6 @@ android {
 }
 dependencies {
     api(libs.gdx.core)
+    api(libs.gdx.freetype)
     testImplementation(libs.junit)
 }

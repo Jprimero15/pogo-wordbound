@@ -53,8 +53,9 @@ jobs:
           test -f "$APK"
           for ABI in arm64-v8a armeabi-v7a x86_64; do
             unzip -l "$APK" | grep -q "lib/$ABI/libgdx.so"
+            unzip -l "$APK" | grep -q "lib/$ABI/libgdx-freetype.so"
           done
-          echo "libgDX native libraries are present for all configured ABIs."
+          echo "libGDX and FreeType native libraries are present for all configured ABIs."
       - name: Smoke-test APK launch contract
         shell: bash
         run: |
@@ -69,8 +70,10 @@ jobs:
           grep -q "sdkVersion:'24'" <<< "$BADGING"
           APK_CONTENTS="$(unzip -l "$APK")"
           grep -q 'assets/data/dictionary/scowl-us-60.txt' <<< "$APK_CONTENTS"
+          grep -q 'assets/fonts/AtkinsonHyperlegible-Regular.ttf' <<< "$APK_CONTENTS"
+          grep -q 'assets/fonts/AtkinsonHyperlegible-Bold.ttf' <<< "$APK_CONTENTS"
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: package, launcher activity, minimum SDK, game dex, and offline dictionary are packaged."
+          echo "APK smoke test passed: package, launcher, minimum SDK, game dex, offline dictionary, and font assets are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7

@@ -175,7 +175,9 @@ class BattleEngine(
         if (isGameOver || index !in tiles.indices) return false
         val existing = chosenTiles.indexOf(index)
         if (existing >= 0) {
-            chosenTiles.removeAt(existing)
+            // A picked tile is an undo point: return it and every later pick.
+            // This keeps the visible word as a contiguous prefix of the tap sequence.
+            chosenTiles.subList(existing, chosenTiles.size).clear()
             rebuildSelectedWord()
             return true
         }

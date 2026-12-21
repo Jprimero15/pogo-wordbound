@@ -10,5 +10,6 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 
 [libraries]
 gdx-core = { module = "com.badlogicgames.gdx:gdx", version.ref = "libgdx" }
+gdx-freetype = { module = "com.badlogicgames.gdx:gdx-freetype", version.ref = "libgdx" }
 gdx-android-backend = { module = "com.badlogicgames.gdx:gdx-backend-android", version.ref = "libgdx" }
 junit = { module = "junit:junit", version.ref = "junit" }

@@ -34,9 +34,31 @@ class BattleEngineTest {
         assertTrue(engine.selectTile(34))
         assertEquals("CAT", engine.selectedWord)
         assertTrue(engine.canSubmitWord)
+        // Tapping the second pick returns it and all picks after it.
         assertTrue(engine.selectTile(17))
-        assertEquals("CT", engine.selectedWord)
-        assertEquals(listOf(0, 34), engine.selectedIndices)
+        assertEquals("C", engine.selectedWord)
+        assertEquals(listOf(0), engine.selectedIndices)
+
+        // Tapping the first remaining pick returns the whole selection.
+        assertTrue(engine.selectTile(0))
+        assertEquals("", engine.selectedWord)
+        assertTrue(engine.selectedIndices.isEmpty())
+    }
+
+    @Test
+    fun tappingFirstPickedTileReturnsEveryLaterTileToTheBoard() {
+        val engine = BattleEngine(dictionary, Random(9))
+        putWord(engine, "WHO", intArrayOf(2, 12, 27))
+        listOf(2, 12, 27).forEach { assertTrue(engine.selectTile(it)) }
+        assertEquals("WHO", engine.selectedWord)
+
+        assertTrue(engine.selectTile(2))
+
+        assertEquals("", engine.selectedWord)
+        assertTrue(engine.selectedIndices.isEmpty())
+        assertFalse(engine.isSelected(2))
+        assertFalse(engine.isSelected(12))
+        assertFalse(engine.isSelected(27))
     }
 
     @Test

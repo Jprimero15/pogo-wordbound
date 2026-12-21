@@ -12,7 +12,7 @@ import com.badlogic.gdx.utils.Disposable
 
 /** A compact shared skin: one tiny generated texture and one font per screen. */
 internal class GameUiTheme : Disposable {
-    val font = BitmapFont()
+    val font = GameFonts.createBold()
     private val texture: Texture
     val tileStyle: TextButtonStyle
     val selectedTileStyle: TextButtonStyle
@@ -25,7 +25,6 @@ internal class GameUiTheme : Disposable {
     val spellButtonStyle: TextButtonStyle
 
     init {
-        font.data.setScale(1f)
         val fills = listOf(
             Color(0.96f, 0.89f, 0.71f, 1f),
             Color(1.00f, 0.75f, 0.29f, 1f),
@@ -44,35 +43,35 @@ internal class GameUiTheme : Disposable {
             Color(0.13f, 0.09f, 0.06f, 1f),
             Color(0.16f, 0.17f, 0.15f, 1f)
         )
-        val pixmap = Pixmap(fills.size * 64, 64, Pixmap.Format.RGBA8888)
+        val cellSize = 128
+        val pixmap = Pixmap(fills.size * cellSize, cellSize, Pixmap.Format.RGBA8888)
         pixmap.setBlending(Pixmap.Blending.None)
         pixmap.setColor(0f, 0f, 0f, 0f)
         pixmap.fill()
         fills.indices.forEach { index ->
-            val x = index * 64
-            // Dark outer rim, raised face and inset lower bevel create a small
-            // carved-wood / glazed-parchment button rather than a flat color tile.
-            drawRounded(pixmap, x + 1, 1, 62, 62, 12, edges[index])
-            drawRounded(pixmap, x + 3, 3, 58, 58, 11, edges[index])
-            drawRounded(pixmap, x + 5, 6, 54, 52, 9, fills[index])
+            val x = index * cellSize
+            // Larger generated bevels retain their shape at phone and tablet sizes.
+            drawRounded(pixmap, x + 2, 2, 124, 124, 24, edges[index])
+            drawRounded(pixmap, x + 6, 6, 116, 116, 21, edges[index])
+            drawRounded(pixmap, x + 10, 12, 108, 104, 18, fills[index])
             pixmap.setColor(0.035f, 0.025f, 0.018f, 0.20f)
-            pixmap.fillRectangle(x + 11, 8, 42, 4)
+            pixmap.fillRectangle(x + 22, 16, 84, 8)
             pixmap.setColor(1f, 1f, 1f, 0.25f)
-            pixmap.fillRectangle(x + 12, 49, 40, 3)
+            pixmap.fillRectangle(x + 24, 98, 80, 6)
             pixmap.setColor(1f, 1f, 1f, 0.10f)
-            pixmap.fillRectangle(x + 9, 44, 46, 2)
+            pixmap.fillRectangle(x + 18, 88, 92, 4)
             pixmap.setColor(1f, 0.94f, 0.76f, 0.12f)
-            pixmap.fillCircle(x + 12, 51, 3)
+            pixmap.fillCircle(x + 24, 100, 6)
             pixmap.setColor(0f, 0f, 0f, 0.10f)
-            pixmap.fillRectangle(x + 9, 9, 2, 38)
-            pixmap.fillRectangle(x + 53, 9, 2, 38)
+            pixmap.fillRectangle(x + 18, 18, 3, 76)
+            pixmap.fillRectangle(x + 107, 18, 3, 76)
         }
         texture = Texture(pixmap)
         texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         pixmap.dispose()
 
         fun drawable(index: Int): Drawable =
-            TextureRegionDrawable(TextureRegion(texture, index * 64, 0, 64, 64))
+            TextureRegionDrawable(TextureRegion(texture, index * cellSize, 0, cellSize, cellSize))
 
         tileStyle = style(drawable(0), drawable(0), Color(0.19f, 0.14f, 0.09f, 1f))
         selectedTileStyle = style(drawable(1), drawable(2), Color(0.20f, 0.13f, 0.06f, 1f))

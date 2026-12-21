@@ -58,3 +58,10 @@ The bundled SCOWL/ESDB size-60 wordlist is pinned to release rel-2026.02.25. The
 ## Original creative direction
 
 Pogo and Wordbound use an original red-panda adventurer, woodland creatures, and forest-fantasy setting. Classic word-combat games are a mechanical inspiration only, not an asset, character, story, or brand reference.
+
+
+## UI and typography
+
+The battle action row uses Scene2D `Table` layout so button widths and spacing are resolved together instead of being positioned independently. Tapping a selected letter rolls that letter and every later pick back to the board; there is no separate clear action.
+
+Text is generated from the bundled Atkinson Hyperlegible regular and bold TTFs through `gdx-freetype`. Glyph atlases are rasterized for the active screen density at a 3x supersampling target and use linear texture filtering. The font files are distributed under the SIL Open Font License 1.1; see `assets/fonts/OFL.txt`.

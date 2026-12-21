@@ -16,6 +16,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
@@ -24,6 +25,7 @@ import com.pogo.wordbound.PogoWordboundGame
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.CharacterRenderer
+import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.GameUiTheme
 
 /** New front end for the adventure: readable hierarchy, one-handed actions, and clear save state. */
@@ -36,11 +38,13 @@ class MainMenuScreen(
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
     private val shapes = ShapeRenderer()
     private val batch = SpriteBatch()
-    private val font = BitmapFont()
+    private val font = GameFonts.createRegular()
+    private val displayFont = GameFonts.createBold()
     private val layout = GlyphLayout()
     private val theme = GameUiTheme()
     private val stage = Stage(viewport)
     private val uiRoot = Group()
+    private val menuActions = Table()
     private val input = InputMultiplexer(stage, this)
     private var elapsed = 0f
     private var offsetX = 0f
@@ -71,7 +75,8 @@ class MainMenuScreen(
         viewport.update(Gdx.graphics.width.coerceAtLeast(1), Gdx.graphics.height.coerceAtLeast(1), true)
         stage.addActor(uiRoot)
         updateCompositionLayout()
-        font.data.setScale(1f)
+        GameFonts.applyScale(font, 1f)
+        GameFonts.applyScale(displayFont, 1f)
         buildMenu()
     }
 
@@ -102,8 +107,13 @@ class MainMenuScreen(
                 }
             })
         }
-        uiRoot.addActor(start)
-        uiRoot.addActor(continueRun)
+        menuActions.apply {
+            defaults().pad(4f)
+            add(start).growX().height(66f).padBottom(8f).row()
+            add(continueRun).growX().height(58f)
+            setBounds(36f, 166f, 408f, 154f)
+        }
+        uiRoot.addActor(menuActions)
     }
 
     override fun show() {
@@ -171,8 +181,8 @@ class MainMenuScreen(
         shapes.end()
 
         batch.begin()
-        drawCenteredFit("POGO", 240f, 423f, 350f, 2.55f, 1.75f, parchment)
-        drawCenteredFit("W O R D B O U N D", 240f, 392f, 350f, 0.88f, 0.62f, gold)
+        drawCenteredFit("POGO", 240f, 423f, 350f, 2.55f, 1.75f, parchment, displayFont)
+        drawCenteredFit("W O R D B O U N D", 240f, 392f, 350f, 0.88f, 0.62f, gold, displayFont)
         drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 365f, 350f, 0.62f, 0.42f, muted)
         drawCenteredFit(
             "BEST WAVE  ${progress.bestWave}     •     BEST SCORE  ${progress.bestScore}",
@@ -196,17 +206,20 @@ class MainMenuScreen(
         shapes.circle(x + width - radius, y + height - radius, radius)
     }
 
-    private fun drawCenteredFit(text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float, color: Color) {
+    private fun drawCenteredFit(
+        text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float,
+        color: Color, typeface: BitmapFont = font
+    ) {
         var scale = preferredScale
-        font.color = color
-        font.data.setScale(scale)
-        layout.setText(font, text)
+        typeface.color = color
+        GameFonts.applyScale(typeface, scale)
+        layout.setText(typeface, text)
         while (layout.width > maxWidth && scale > minScale) {
             scale = (scale - 0.035f).coerceAtLeast(minScale)
-            font.data.setScale(scale)
-            layout.setText(font, text)
+            GameFonts.applyScale(typeface, scale)
+            layout.setText(typeface, text)
         }
-        font.draw(batch, layout, cx - layout.width / 2f, y)
+        typeface.draw(batch, layout, cx - layout.width / 2f, y)
     }
 
     private fun updateCompositionLayout() {
@@ -242,6 +255,7 @@ class MainMenuScreen(
         batch.dispose()
         shapes.dispose()
         font.dispose()
+        displayFont.dispose()
         if (Gdx.input.inputProcessor === input) Gdx.input.inputProcessor = null
     }
 }

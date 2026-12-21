@@ -10,13 +10,14 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.FitViewport
 import com.pogo.wordbound.config.GameConfig
+import com.pogo.wordbound.ui.GameFonts
 
 /** Minimal fallback displayed when startup or a screen transition fails. */
 class StartupErrorScreen(error: Exception) : ScreenAdapter() {
     private val camera = OrthographicCamera()
     private val viewport = FitViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
     private val batch = SpriteBatch()
-    private val font = BitmapFont()
+    private val font = GameFonts.createRegular()
     private val detail = buildString {
         append(error.javaClass.simpleName)
         error.message?.takeIf { it.isNotBlank() }?.let { append(": "); append(it.take(240)) }
@@ -29,10 +30,10 @@ class StartupErrorScreen(error: Exception) : ScreenAdapter() {
         batch.projectionMatrix = camera.combined
         batch.begin()
         font.color = Color(0.99f, 0.95f, 0.82f, 1f)
-        font.data.setScale(1.15f)
+        GameFonts.applyScale(font, 1.15f)
         font.draw(batch, "POGO COULD NOT START", 28f, 690f, 424f, Align.center, true)
         font.color = Color(0.82f, 0.78f, 0.67f, 1f)
-        font.data.setScale(0.88f)
+        GameFonts.applyScale(font, 0.88f)
         font.draw(batch, detail, 34f, 625f, 412f, Align.left, true)
         font.draw(batch, "The diagnostic was also written to Android Logcat as PogoWordbound.",
             34f, 520f, 412f, Align.left, true)
