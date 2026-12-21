@@ -87,6 +87,20 @@ class BattleScreen(
     private val manaBar = Color(0.34f, 0.62f, 0.95f, 1f)
     private val stageHalo = Color(0.78f, 0.84f, 0.48f, 0.08f)
     private val letterInk = Color(0.19f, 0.14f, 0.09f, 1f)
+    // Cached render colors: avoid allocating Color instances in the frame loop.
+    private val firefly = Color(0.13f, 0.20f, 0.12f, 1f)
+    private val archOuter = Color(0.10f, 0.17f, 0.11f, 1f)
+    private val archMiddle = Color(0.16f, 0.25f, 0.15f, 1f)
+    private val archGlow = Color(0.23f, 0.31f, 0.17f, 0.34f)
+    private val leafDark = Color(0.10f, 0.22f, 0.15f, 0.9f)
+    private val leafLight = Color(0.25f, 0.34f, 0.18f, 0.8f)
+    private val victoryPanel = Color(0.23f, 0.69f, 0.39f, 1f)
+    private val defeatPanel = Color(0.96f, 0.72f, 0.31f, 1f)
+    private val trayRim = Color(0.38f, 0.25f, 0.11f, 1f)
+    private val trayFace = Color(0.99f, 0.96f, 0.85f, 1f)
+    private val flightShadow = Color(0f, 0f, 0f, 0.32f)
+    private val flightRim = Color(0.96f, 0.72f, 0.31f, 1f)
+    private val flightFace = Color(0.99f, 0.96f, 0.85f, 1f)
 
     private var overlay = Overlay.NONE
     private var elapsed = 0f
@@ -140,7 +154,7 @@ class BattleScreen(
         for (i in 0 until 54) {
             val x = ((i * 83) % viewport.worldWidth.toInt().coerceAtLeast(1)).toFloat()
             val y = ((i * 137) % viewport.worldHeight.toInt().coerceAtLeast(1)).toFloat()
-            shapes.color = if (i % 7 == 0) Color(0.13f, 0.20f, 0.12f, 1f) else forestDeep
+            shapes.color = if (i % 7 == 0) firefly else forestDeep
             shapes.circle(x, y, if (i % 7 == 0) 2.1f else 1.0f)
         }
         shapes.end()
@@ -160,15 +174,15 @@ class BattleScreen(
         val shake = if (screenShake > 0f) sin(elapsed * 72f) * screenShake * 7f else 0f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         // Layered woodland frame, carved stone panels, and soft ambient accents.
-        shapes.color = Color(0.10f, 0.17f, 0.11f, 1f)
+        shapes.color = archOuter
         shapes.circle(240f, 700f, 205f)
-        shapes.color = Color(0.16f, 0.25f, 0.15f, 1f)
+        shapes.color = archMiddle
         shapes.circle(240f, 700f, 174f)
-        shapes.color = Color(0.23f, 0.31f, 0.17f, 0.34f)
+        shapes.color = archGlow
         shapes.circle(240f, 700f, 143f)
         for (i in 0 until 12) {
             val x = 34f + i * 37f
-            shapes.color = if (i % 2 == 0) Color(0.25f, 0.34f, 0.18f, 0.8f) else Color(0.10f, 0.22f, 0.15f, 0.9f)
+            shapes.color = if (i % 2 == 0) leafLight else leafDark
             shapes.ellipse(x, 572f + (i % 3) * 5f, 13f, 31f)
         }
 
@@ -199,7 +213,7 @@ class BattleScreen(
             roundedRect(31f, 315f, 418f, 224f, 22f, panelEdge)
             roundedRect(38f, 322f, 404f, 210f, 18f, parchmentBright)
             roundedRect(54f, 338f, 372f, 178f, 14f, parchment)
-            roundedRect(86f, 350f, 308f, 58f, 13f, if (overlay == Overlay.VICTORY) green else gold)
+            roundedRect(86f, 350f, 308f, 58f, 13f, if (overlay == Overlay.VICTORY) victoryPanel else defeatPanel)
         }
         shapes.end()
     }
@@ -488,15 +502,15 @@ class BattleScreen(
 
             // Destination slots remain visible after the jump so the word builds
             // into a tactile row of miniature parchment tiles.
-            roundedRect(targetX - slotWidth / 2f, trayY - slotHeight / 2f, slotWidth, slotHeight, 5f, Color(0.38f, 0.25f, 0.11f, 1f))
-            roundedRect(targetX - slotWidth / 2f + 2f, trayY - slotHeight / 2f + 2f, slotWidth - 4f, slotHeight - 4f, 4f, parchmentBright)
+            roundedRect(targetX - slotWidth / 2f, trayY - slotHeight / 2f, slotWidth, slotHeight, 5f, trayRim)
+            roundedRect(targetX - slotWidth / 2f + 2f, trayY - slotHeight / 2f + 2f, slotWidth - 4f, slotHeight - 4f, 4f, trayFace)
 
             if (t < 1f) {
                 val drawWidth = tileWidth * (1f - 0.64f * eased)
                 val drawHeight = tileHeight * (1f - 0.42f * eased)
-                roundedRect(drawX - drawWidth / 2f + 2f, drawY - drawHeight / 2f - 3f, drawWidth, drawHeight, 9f, Color(0f, 0f, 0f, 0.32f))
-                roundedRect(drawX - drawWidth / 2f, drawY - drawHeight / 2f, drawWidth, drawHeight, 9f, gold)
-                roundedRect(drawX - drawWidth / 2f + 3f, drawY - drawHeight / 2f + 3f, drawWidth - 6f, drawHeight - 6f, 7f, parchmentBright)
+                roundedRect(drawX - drawWidth / 2f + 2f, drawY - drawHeight / 2f - 3f, drawWidth, drawHeight, 9f, flightShadow)
+                roundedRect(drawX - drawWidth / 2f, drawY - drawHeight / 2f, drawWidth, drawHeight, 9f, flightRim)
+                roundedRect(drawX - drawWidth / 2f + 3f, drawY - drawHeight / 2f + 3f, drawWidth - 6f, drawHeight - 6f, 7f, flightFace)
             }
         }
         shapes.end()
