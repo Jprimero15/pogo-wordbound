@@ -1,27 +1,22 @@
 package com.pogo.wordbound.ui
 
 /**
- * Square 7 × 5 presentation for the engine's 35 row-major letter slots.
- *
- * Combat uses free-order selection rather than spatial adjacency, so this
- * visual arrangement does not alter combat rules or saved board order.
- * Selected cells remain hit-testable so they can be used for undo.
+ * Square 4 × 5 presentation for the engine's 20 row-major letter slots.
+ * The centered board leaves side slots free for future combat widgets.
  */
 internal object BoardTileLayout {
-    const val COLUMNS = 7
+    const val COLUMNS = 4
     const val ROWS = 5
     const val TILE_COUNT = COLUMNS * ROWS
-
-    const val BOARD_X = 40f
-    const val BOARD_Y = 227f
-    const val TILE_SIZE = 52f
+    const val TILE_SIZE = 60f
     const val TILE_WIDTH = TILE_SIZE
     const val TILE_HEIGHT = TILE_SIZE
-    const val GAP_X = 6f
-    const val GAP_Y = 6f
-
+    const val GAP_X = 8f
+    const val GAP_Y = 8f
     const val BOARD_WIDTH = COLUMNS * TILE_SIZE + (COLUMNS - 1) * GAP_X
     const val BOARD_HEIGHT = ROWS * TILE_SIZE + (ROWS - 1) * GAP_Y
+    const val BOARD_X = 108f
+    const val BOARD_Y = 203f
 
     fun tileX(index: Int): Float {
         require(index in 0 until TILE_COUNT) { "Tile index out of range: $index" }

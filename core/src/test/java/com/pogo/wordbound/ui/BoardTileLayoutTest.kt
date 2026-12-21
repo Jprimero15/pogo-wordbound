@@ -6,16 +6,16 @@ import org.junit.Test
 
 class BoardTileLayoutTest {
     @Test
-    fun boardUsesSevenColumnsAndFiveRowsOfSquareTiles() {
-        assertEquals(7, BoardTileLayout.COLUMNS)
+    fun boardUsesFourColumnsAndFiveRowsOfSquareTiles() {
+        assertEquals(4, BoardTileLayout.COLUMNS)
         assertEquals(5, BoardTileLayout.ROWS)
         assertEquals(BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT, 0f)
-        assertEquals(400f, BoardTileLayout.BOARD_WIDTH, 0f)
-        assertEquals(284f, BoardTileLayout.BOARD_HEIGHT, 0f)
+        assertEquals(264f, BoardTileLayout.BOARD_WIDTH, 0f)
+        assertEquals(332f, BoardTileLayout.BOARD_HEIGHT, 0f)
     }
 
     @Test
-    fun boardCellsUseExactSixUnitGuttersOnBothAxes() {
+    fun boardCellsUseExactEightUnitGuttersOnBothAxes() {
         for (index in 0 until BoardTileLayout.TILE_COUNT) {
             if (index % BoardTileLayout.COLUMNS != BoardTileLayout.COLUMNS - 1) {
                 val horizontalGap = BoardTileLayout.tileX(index + 1) -
@@ -35,6 +35,8 @@ class BoardTileLayoutTest {
             BoardTileLayout.tileX(BoardTileLayout.COLUMNS - 1) + BoardTileLayout.TILE_WIDTH,
             0f
         )
+        assertEquals(108f, BoardTileLayout.BOARD_X, 0f)
+        assertEquals(203f, BoardTileLayout.BOARD_Y, 0f)
     }
 
     @Test

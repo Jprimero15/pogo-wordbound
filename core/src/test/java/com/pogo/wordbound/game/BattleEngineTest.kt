@@ -17,22 +17,32 @@ class BattleEngineTest {
     @Test
     fun boardShapeAndSelectionLimitAreStable() {
         val engine = BattleEngine(dictionary, Random(7))
-        assertEquals(7, BattleEngine.COLUMNS)
+        assertEquals(4, BattleEngine.COLUMNS)
         assertEquals(5, BattleEngine.ROWS)
-        assertEquals(35, engine.tiles.size)
-        assertEquals(35, engine.boardForSave().length)
+        assertEquals(20, engine.tiles.size)
+        assertEquals(20, engine.boardForSave().length)
         repeat(BattleEngine.MAX_WORD_LENGTH) { assertTrue(engine.selectTile(it)) }
         assertFalse(engine.selectTile(BattleEngine.MAX_WORD_LENGTH))
         assertEquals(BattleEngine.MAX_WORD_LENGTH, engine.selectedWord.length)
     }
 
     @Test
+    fun legacyThirtyFiveLetterCheckpointIsSafelyRegeneratedForTwentyTiles() {
+        val legacyBoard = "ABCDEFGHIJKLMNOPQRSTUVWXYABCDEFGHIJ"
+        assertEquals(35, legacyBoard.length)
+        val restored = BattleEngine(dictionary, Random(70), initialBoard = legacyBoard)
+        assertEquals(20, restored.tiles.size)
+        assertEquals(20, restored.boardForSave().length)
+        assertTrue(restored.boardForSave().all { it in 'A'..'Z' })
+    }
+
+    @Test
     fun selectionUsesTapOrderAndAllowsRemovingEarlierLetters() {
         val engine = BattleEngine(dictionary, Random(8))
-        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        putWord(engine, "CAT", intArrayOf(0, 9, 19))
         assertTrue(engine.selectTile(0))
-        assertTrue(engine.selectTile(17))
-        assertTrue(engine.selectTile(34))
+        assertTrue(engine.selectTile(9))
+        assertTrue(engine.selectTile(19))
         assertEquals("CAT", engine.selectedWord)
         assertTrue(engine.canSubmitWord)
         // Tapping the second pick returns it and all picks after it.
@@ -49,7 +59,7 @@ class BattleEngineTest {
     @Test
     fun tappingFirstPickedTileReturnsEveryLaterTileToTheBoard() {
         val engine = BattleEngine(dictionary, Random(9))
-        putWord(engine, "WHO", intArrayOf(2, 12, 27))
+        putWord(engine, "WHO", intArrayOf(2, 12, 18))
         listOf(2, 12, 27).forEach { assertTrue(engine.selectTile(it)) }
         assertEquals("WHO", engine.selectedWord)
 
@@ -106,9 +116,9 @@ class BattleEngineTest {
     fun aDuplicateWordCannotBeReusedAgainstTheSameEnemy() {
         val engine = BattleEngine(dictionary, Random(23))
         putWord(engine, "CAT", intArrayOf(0, 17, 34))
-        listOf(0, 17, 34).forEach(engine::selectTile)
+        listOf(0, 9, 19).forEach(engine::selectTile)
         assertEquals(WordResultKind.ATTACK, engine.submitWord().kind)
-        putWord(engine, "CAT", intArrayOf(1, 18, 33))
+        putWord(engine, "CAT", intArrayOf(1, 10, 18))
         listOf(1, 18, 33).forEach(engine::selectTile)
         assertFalse(engine.canSubmitWord)
         assertEquals(WordResultKind.ALREADY_USED, engine.submitWord().kind)

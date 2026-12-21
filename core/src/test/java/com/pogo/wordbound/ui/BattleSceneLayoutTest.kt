@@ -16,6 +16,19 @@ class BattleSceneLayoutTest {
     }
 
     @Test
+    fun centeredFourByFiveBoardLeavesUsableSideSlotsOnBothSides() {
+        val boardLeft = BoardTileLayout.BOARD_X
+        val boardRight = boardLeft + BoardTileLayout.BOARD_WIDTH
+        val panelRight = BattleSceneLayout.BOARD_PANEL_X + BattleSceneLayout.BOARD_PANEL_WIDTH
+        assertTrue(BattleSceneLayout.LEFT_SIDE_SLOT_X >= BattleSceneLayout.BOARD_PANEL_X)
+        assertTrue(BattleSceneLayout.LEFT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH < boardLeft)
+        assertTrue(boardRight < BattleSceneLayout.RIGHT_SIDE_SLOT_X)
+        assertTrue(BattleSceneLayout.RIGHT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH <= panelRight)
+        assertEquals(BoardTileLayout.BOARD_Y, BattleSceneLayout.SIDE_SLOT_Y, 0f)
+        assertEquals(BoardTileLayout.BOARD_HEIGHT, BattleSceneLayout.SIDE_SLOT_HEIGHT, 0f)
+    }
+
+    @Test
     fun footerButtonsFitInsideFooterPanelAndDoNotOverlap() {
         val panelRight = BattleSceneLayout.FOOTER_PANEL_X + BattleSceneLayout.FOOTER_PANEL_WIDTH
         val panelTop = BattleSceneLayout.FOOTER_PANEL_Y + BattleSceneLayout.FOOTER_PANEL_HEIGHT

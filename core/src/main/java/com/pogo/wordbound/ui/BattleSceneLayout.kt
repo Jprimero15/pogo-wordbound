@@ -14,6 +14,13 @@ internal object BattleSceneLayout {
     const val STATUS_PANEL_Y = 137f
     const val STATUS_PANEL_WIDTH = 344f
     const val STATUS_PANEL_HEIGHT = 26f
+
+    // Unoccupied side rails reserved for future power-ups or encounter widgets.
+    const val SIDE_SLOT_Y = 203f
+    const val SIDE_SLOT_HEIGHT = 332f
+    const val SIDE_SLOT_WIDTH = 52f
+    const val LEFT_SIDE_SLOT_X = 38f
+    const val RIGHT_SIDE_SLOT_X = 390f
     const val FOOTER_PANEL_X = 18f
     const val FOOTER_PANEL_Y = 8f
     const val FOOTER_PANEL_WIDTH = 444f

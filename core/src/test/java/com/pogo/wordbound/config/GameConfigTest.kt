@@ -16,6 +16,12 @@ class GameConfigTest {
     }
 
     @Test
+    fun `board dimensions stay four columns by five rows`() {
+        assertEquals(4, GameConfig.BOARD_COLUMNS)
+        assertEquals(5, GameConfig.BOARD_ROWS)
+    }
+
+    @Test
     fun `game title is set`() {
         assertEquals("Pogo: Wordbound", GameConfig.TITLE)
     }

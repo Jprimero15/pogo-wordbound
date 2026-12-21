@@ -1,5 +1,6 @@
 package com.pogo.wordbound.game
 
+import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.dictionary.WordDictionary
 import kotlin.random.Random
 import java.util.Collections
@@ -57,8 +58,8 @@ class BattleEngine(
     initialBoard: String? = null
 ) {
     companion object {
-        const val COLUMNS = 7
-        const val ROWS = 5
+        const val COLUMNS = GameConfig.BOARD_COLUMNS
+        const val ROWS = GameConfig.BOARD_ROWS
         const val TILE_COUNT = COLUMNS * ROWS
         const val MAX_WORD_LENGTH = 15
         const val SPELL_COST = 40
