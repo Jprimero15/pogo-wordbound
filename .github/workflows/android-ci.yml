@@ -70,7 +70,7 @@ jobs:
           grep -q "sdkVersion:'24'" <<< "$BADGING"
           APK_CONTENTS="$(unzip -l "$APK")"
           grep -q 'assets/data/dictionary/scowl-us-60.txt' <<< "$APK_CONTENTS"
-          grep -q 'assets/fonts/RobotoCondensed[wght].ttf' <<< "$APK_CONTENTS"
+          grep -Fq 'assets/fonts/RobotoCondensed[wght].ttf' <<< "$APK_CONTENTS"
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
           echo "APK smoke test passed: package, launcher, minimum SDK, game dex, offline dictionary, and font assets are packaged."
       - name: Upload debug APK
