@@ -69,8 +69,8 @@ internal class GameUiTheme : Disposable {
         val darkTile = patch(buttonGrey, 20, 20, 14, 14)
         val raisedTile = patch(buttonBrown, 20, 20, 14, 14)
 
-        letterTileDrawable = normalTile
-        selectedLetterTileDrawable = selectedTile
+        letterTileDrawable = patch(buttonBrown, 10, 10, 8, 8)
+        selectedLetterTileDrawable = patch(buttonGrey, 10, 10, 8, 8)
         tileStyle = style(normalTile, raisedTile, Color(0.24f, 0.16f, 0.08f, 1f))
         // Selected board cells are empty placeholders, not broken/cracked
         // treasure tokens. A pressed blue-grey tile gives a subtle state cue.
