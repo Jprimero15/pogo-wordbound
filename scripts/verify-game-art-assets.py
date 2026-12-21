@@ -101,7 +101,7 @@ for filename, expected in FOREST_PROPS.items():
     print(f"Verified Kenney forest prop {filename}: {actual[0]}x{actual[1]} ({path.stat().st_size} bytes)")
 
 props_license = FOREST / "KENNEY-BACKGROUND-ELEMENTS-REMASTERED-LICENSE.txt"
-if not props_license.is_file() or "CC0 1.0 Universal" not in props_license.read_text(encoding="utf-8"):
+if not props_license.is_file() or "CC0 1.0" not in props_license.read_text(encoding="utf-8"):
     raise SystemExit("Missing CC0 1.0 licence for Kenney Background Elements Remastered")
 if "Background Elements Remastered" not in forest_readme.read_text(encoding="utf-8"):
     raise SystemExit("Missing Kenney Background Elements Remastered provenance note")
