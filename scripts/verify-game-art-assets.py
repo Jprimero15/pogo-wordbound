@@ -163,7 +163,25 @@ if "BoardTileLayout.hitTest(localX, localY)" not in battle_screen:
 if "if (engine.isSelected(index)) continue" in battle_screen:
     raise SystemExit("Selected board tiles must remain tappable undo targets")
 
+# Guard the mobile board's square-cell geometry and dedicated square tile art.
+board_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/BoardTileLayout.kt"
+board_layout = board_layout_path.read_text(encoding="utf-8")
+if not re.search(r"const val COLUMNS = 7\\s+const val ROWS = 5", board_layout):
+    raise SystemExit("The letter board must use a 7x5 layout")
+if not re.search(r"const val TILE_WIDTH = TILE_SIZE\\s+const val TILE_HEIGHT = TILE_SIZE", board_layout):
+    raise SystemExit("Board tile width and height must use one shared square size")
+if "TextureRegionDrawable(TextureRegion(goldTile))" not in theme or "TextureRegionDrawable(TextureRegion(blueTile))" not in theme:
+    raise SystemExit("Board tiles must use dedicated square gold/blue textures")
+tray_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/WordTrayLayout.kt"
+if "const val SLOT_HEIGHT = SLOT_WIDTH" not in tray_layout_path.read_text(encoding="utf-8"):
+    raise SystemExit("Assembled word tray cells must remain square")
+battle_screen_source = (ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt").read_text(encoding="utf-8")
+if "val drawSize = BoardTileLayout.TILE_SIZE +" not in battle_screen_source:
+    raise SystemExit("Flying board tiles must preserve square aspect ratio")
+if "texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)" not in rendering_source:
+    raise SystemExit("Low-poly character sprites must use smooth mobile texture sampling")
+
 print(
     f"Verified {len(SPRITE_SHEETS)} Pixor sprite sheets and {len(loaded_textures)} Kenney UI textures. "
-    "All art and audio are vendored locally; no network download is required by runtime or CI."
+    "Square board and tray geometry is enforced; all assets remain locally bundled."
 )

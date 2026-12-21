@@ -81,7 +81,9 @@ class PixorGameArt : Disposable {
 
     private fun load(file: String, cell: Int, columns: Int, rows: Int): Sheet {
         val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
-        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
+        // Shaded low-poly renders are not pixel art; bilinear sampling avoids
+        // jagged stair-steps when sprite cells scale fractionally on phones.
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         check(texture.width == cell * columns && texture.height == cell * rows) {
             "Invalid Pixor sprite sheet $file: ${texture.width}x${texture.height}; " +
                 "expected ${cell * columns}x${cell * rows}"

@@ -71,8 +71,8 @@ class MainMenuScreen(
         val start = TextButton("BEGIN ADVENTURE", theme.primaryButtonStyle).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, 370f, 1.08f)
-            setBounds(38f, 251f, 404f, 66f)
+            GameFonts.fitLabel(label, 330f, 1.08f)
+            setBounds(60f, 251f, 360f, 66f)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     audio.uiClick()
@@ -86,8 +86,8 @@ class MainMenuScreen(
         ).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, 370f, 1.08f)
-            setBounds(38f, 172f, 404f, 58f)
+            GameFonts.fitLabel(label, 330f, 1.08f)
+            setBounds(60f, 172f, 360f, 58f)
             isDisabled = !progress.hasContinue
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
@@ -102,7 +102,7 @@ class MainMenuScreen(
             defaults().pad(4f)
             add(start).growX().height(66f).padBottom(8f).row()
             add(continueRun).growX().height(58f)
-            setBounds(36f, 166f, 408f, 154f)
+            setBounds(56f, 166f, 368f, 154f)
         }
         uiRoot.addActor(menuActions)
     }
