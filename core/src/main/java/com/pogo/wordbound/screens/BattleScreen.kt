@@ -8,16 +8,18 @@ import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
-import com.badlogic.gdx.utils.viewport.FitViewport
+import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.game.WordResult
@@ -25,8 +27,10 @@ import com.pogo.wordbound.game.WordResultKind
 import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.CharacterRenderer
 import com.pogo.wordbound.ui.GameUiTheme
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import java.util.Locale
 
 /** Entire battle presentation. All decisions remain in BattleEngine; this class only renders and routes input. */
 class BattleScreen(
@@ -38,14 +42,17 @@ class BattleScreen(
     private enum class Overlay { NONE, VICTORY, DEFEAT }
 
     private val camera = OrthographicCamera()
-    private val viewport = FitViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
+    private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
     private val shapes = ShapeRenderer()
     private val batch = SpriteBatch()
     private val font = BitmapFont()
     private val layout = GlyphLayout()
     private val theme = GameUiTheme()
     private val stage = Stage(viewport)
+    private val uiRoot = Group()
     private val input = InputMultiplexer(stage, this)
+    private var offsetX = 0f
+    private var offsetY = 0f
     private val tileButtons = ArrayList<TextButton>(BattleEngine.TILE_COUNT)
     private lateinit var clearButton: TextButton
     private lateinit var attackButton: TextButton
@@ -100,6 +107,9 @@ class BattleScreen(
     private var defeatedEnemy = ""
 
     init {
+        viewport.update(Gdx.graphics.width.coerceAtLeast(1), Gdx.graphics.height.coerceAtLeast(1), true)
+        stage.addActor(uiRoot)
+        updateCompositionLayout()
         font.data.setScale(1f)
         buildControls()
     }
@@ -120,8 +130,23 @@ class BattleScreen(
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         viewport.apply()
+
+        // Fill the complete physical portrait viewport, then draw the 480x854
+        // composition centered inside any extra world space supplied by ExtendViewport.
         shapes.projectionMatrix = camera.combined
-        batch.projectionMatrix = camera.combined
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        shapes.color = forest
+        shapes.rect(0f, 0f, viewport.worldWidth, viewport.worldHeight)
+        for (i in 0 until 54) {
+            val x = ((i * 83) % viewport.worldWidth.toInt().coerceAtLeast(1)).toFloat()
+            val y = ((i * 137) % viewport.worldHeight.toInt().coerceAtLeast(1)).toFloat()
+            shapes.color = if (i % 7 == 0) Color(0.13f, 0.20f, 0.12f, 1f) else forestDeep
+            shapes.circle(x, y, if (i % 7 == 0) 2.1f else 1.0f)
+        }
+        shapes.end()
+        val composition = compositionProjection()
+        shapes.projectionMatrix = composition
+        batch.projectionMatrix = composition
 
         drawWorld()
         drawHud()
@@ -134,14 +159,17 @@ class BattleScreen(
     private fun drawWorld() {
         val shake = if (screenShake > 0f) sin(elapsed * 72f) * screenShake * 7f else 0f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.color = forest
-        shapes.rect(0f, 0f, 480f, 854f)
-
-        for (i in 0 until 32) {
-            val x = ((i * 83) % 470 + 5).toFloat()
-            val y = ((i * 137) % 840 + 7).toFloat()
-            shapes.color = if (i % 5 == 0) gold else forestDeep
-            shapes.circle(x, y, if (i % 5 == 0) 1.8f else 1.0f)
+        // Layered woodland frame, carved stone panels, and soft ambient accents.
+        shapes.color = Color(0.10f, 0.17f, 0.11f, 1f)
+        shapes.circle(240f, 700f, 205f)
+        shapes.color = Color(0.16f, 0.25f, 0.15f, 1f)
+        shapes.circle(240f, 700f, 174f)
+        shapes.color = Color(0.23f, 0.31f, 0.17f, 0.34f)
+        shapes.circle(240f, 700f, 143f)
+        for (i in 0 until 12) {
+            val x = 34f + i * 37f
+            shapes.color = if (i % 2 == 0) Color(0.25f, 0.34f, 0.18f, 0.8f) else Color(0.10f, 0.22f, 0.15f, 0.9f)
+            shapes.ellipse(x, 572f + (i % 3) * 5f, 13f, 31f)
         }
 
         roundedRect(12f, 12f, 456f, 830f, 24f, panelEdge)
@@ -193,28 +221,28 @@ class BattleScreen(
         drawAt(chapterName(engine.wave), 43f, 808f, 0.53f, muted)
         drawAt("WAVE ${engine.wave}", 282f, 824f, 0.70f, gold)
         drawAt("LV ${engine.level}", 378f, 824f, 0.70f, parchmentBright)
-        centered("POGO", 139f, 765f, 0.88f, parchmentBright)
-        centered(engine.enemy.name.uppercase(), 342f, 765f, 0.72f, parchmentBright)
-        centered("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 595f, 0.57f, parchmentBright)
-        centered("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 595f, 0.57f, parchmentBright)
-        centered("GOLD ${engine.gold}", 240f, 610f, 0.58f, gold)
-        centered("MANA ${engine.mana}/100", 134f, 581f, 0.48f, muted)
-        centered(if (engine.enemy.isBoss) "BOSS ENCOUNTER" else engine.enemy.epithet.uppercase(), 342f, 581f, 0.46f, muted)
+        drawCenteredFit("POGO", 139f, 765f, 150f, 0.88f, 0.72f, parchmentBright)
+        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 765f, 188f, 0.72f, 0.42f, parchmentBright)
+        drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 595f, 150f, 0.57f, 0.40f, parchmentBright)
+        drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 595f, 166f, 0.57f, 0.38f, parchmentBright)
+        drawCenteredFit("GOLD ${engine.gold}", 240f, 610f, 104f, 0.58f, 0.42f, gold)
+        drawCenteredFit("MANA ${engine.mana}/100", 134f, 581f, 160f, 0.48f, 0.36f, muted)
+        drawCenteredFit(if (engine.enemy.isBoss) "BOSS ENCOUNTER" else engine.enemy.epithet.uppercase(Locale.ROOT), 342f, 581f, 180f, 0.46f, 0.32f, muted)
         if (engine.selectedWord.isEmpty()) {
-            centered("BUILD YOUR WORD", 240f, 558f, 0.75f, ink)
+            drawCenteredFit("BUILD YOUR WORD", 240f, 558f, 280f, 0.75f, 0.58f, ink)
         } else {
-            centered(engine.selectedWord, 240f, 558f, 0.88f, ink)
+            drawCenteredFit(engine.selectedWord, 240f, 558f, 360f, 0.88f, 0.58f, ink)
         }
-        centered(statusLine(), 240f, 145f, 0.54f, statusColor)
+        drawCenteredFit(statusLine(), 240f, 145f, 392f, 0.58f, 0.36f, statusColor)
         if (overlay == Overlay.VICTORY) {
-            centered("VICTORY!", 240f, 478f, 1.65f, ink)
-            centered("$defeatedEnemy defeated", 240f, 445f, 0.83f, ink)
-            centered("REWARDS: +${lastRewardGold} GOLD  •  +${lastRewardXp} XP", 240f, 425f, 0.66f, ink)
-            if (lastLevelUps > 0) centered("LEVEL UP!  NOW LEVEL ${engine.level}", 240f, 402f, 0.72f, ink)
+            drawCenteredFit("VICTORY!", 240f, 478f, 360f, 1.65f, 1.20f, ink)
+            drawCenteredFit("$defeatedEnemy defeated", 240f, 445f, 350f, 0.83f, 0.55f, ink)
+            drawCenteredFit("REWARDS: +${lastRewardGold} GOLD  •  +${lastRewardXp} XP", 240f, 425f, 350f, 0.66f, 0.48f, ink)
+            if (lastLevelUps > 0) drawCenteredFit("LEVEL UP!  NOW LEVEL ${engine.level}", 240f, 402f, 350f, 0.72f, 0.50f, ink)
         } else if (overlay == Overlay.DEFEAT) {
-            centered("THE JOURNEY ENDS", 240f, 478f, 1.36f, ink)
-            centered("Pogo has fallen. Your discoveries remain.", 240f, 445f, 0.70f, ink)
-            centered("BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}", 240f, 423f, 0.64f, ink)
+            drawCenteredFit("THE JOURNEY ENDS", 240f, 478f, 360f, 1.36f, 0.94f, ink)
+            drawCenteredFit("Pogo has fallen. Your discoveries remain.", 240f, 445f, 350f, 0.70f, 0.48f, ink)
+            drawCenteredFit("BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}", 240f, 423f, 350f, 0.64f, 0.46f, ink)
         }
         batch.end()
     }
@@ -241,7 +269,7 @@ class BattleScreen(
                 })
             }
             tileButtons.add(button)
-            stage.addActor(button)
+            uiRoot.addActor(button)
         }
 
         clearButton = button("CLEAR", theme.utilityButtonStyle, 35f, 82f, 119f, 49f) {
@@ -288,7 +316,7 @@ class BattleScreen(
         val actor = TextButton(text, style).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            label.setFontScale(0.94f)
+            label.setFontScale(when (text) { "MENU" -> 0.76f; "SPELL 40" -> 0.80f; "TONIC" -> 0.78f; else -> 0.88f })
             setBounds(x, y, width, height)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) = action()
@@ -297,7 +325,7 @@ class BattleScreen(
         }
         // Keep the receiver explicit: inside Actor.apply, "stage" resolves to
         // Actor.stage (null until attached), not this BattleScreen's Stage.
-        this@BattleScreen.stage.addActor(actor)
+        this@BattleScreen.uiRoot.addActor(actor)
         return actor
     }
 
@@ -312,10 +340,8 @@ class BattleScreen(
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
             }
-            if (lastOverlayActive != active) {
-                actor.isVisible = active
-                actor.isDisabled = !active
-            }
+            actor.isVisible = active && !selected
+            actor.isDisabled = !active || selected
             val pulse = if (selected) sin(elapsed * 7f + index) * 0.012f else 0f
             val newScale = 1f + pulse
             if (abs(actor.scaleX - newScale) > 0.0005f) actor.setScale(newScale)
@@ -353,10 +379,12 @@ class BattleScreen(
         }
         if (lastManaLabel != engine.mana) {
             spellButton.setText("SPELL  ${engine.mana}/40")
+            spellButton.label.setFontScale(0.72f)
             lastManaLabel = engine.mana
         }
         if (lastPotionLabel != engine.potions) {
             potionButton.setText("TONIC x${engine.potions}")
+            potionButton.label.setFontScale(0.72f)
             lastPotionLabel = engine.potions
         }
     }
@@ -415,7 +443,7 @@ class BattleScreen(
                 lastRewardGold = result.rewardGold
                 lastRewardXp = result.rewardXp
                 lastLevelUps = result.levelUps
-                status = "${result.enemyName.uppercase()} DEFEATED!"
+                status = "${result.enemyName.uppercase(Locale.ROOT)} DEFEATED!"
                 statusColor = green
                 hitFlash = 0.6f
                 screenShake = 0.28f
@@ -436,23 +464,60 @@ class BattleScreen(
     private fun drawSelectionFlights() {
         if (overlay != Overlay.NONE || engine.selectedIndices.isEmpty()) return
         val selected = engine.selectedIndices
-        val slotWidth = 25f
+        val slotWidth = 24f
+        val slotHeight = 24f
         val slotGap = 2f
         val trayWidth = selected.size * slotWidth + (selected.size - 1) * slotGap
         val trayStart = 240f - trayWidth / 2f
-        batch.begin()
+        val trayY = 553.5f
+
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
         selected.forEachIndexed { order, index ->
             val column = index % BattleEngine.COLUMNS
             val row = index / BattleEngine.COLUMNS
             val sourceX = boardX + column * (tileWidth + tileGapX) + tileWidth / 2f
             val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGapY) + tileHeight / 2f
             val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
-            val start = tileFlights[index] ?: elapsed
-            val progress = ((elapsed - start) / 0.23f).coerceIn(0f, 1f)
-            val eased = 1f - (1f - progress) * (1f - progress) * (1f - progress)
+            val start = tileFlights[index] ?: (elapsed - 0.5f)
+            val t = ((elapsed - start) / 0.34f).coerceIn(0f, 1f)
+            val eased = 1f - (1f - t) * (1f - t) * (1f - t)
+            val arc = sin(t * PI).toFloat() * 38f
             val drawX = sourceX + (targetX - sourceX) * eased
-            val drawY = sourceY + (554f - sourceY) * eased
-            centered(engine.tiles[index].toString(), drawX, drawY, 1f - 0.10f * eased, letterInk)
+            val drawY = sourceY + (trayY - sourceY) * eased + arc
+
+            // Destination slots remain visible after the jump so the word builds
+            // into a tactile row of miniature parchment tiles.
+            roundedRect(targetX - slotWidth / 2f, trayY - slotHeight / 2f, slotWidth, slotHeight, 5f, Color(0.38f, 0.25f, 0.11f, 1f))
+            roundedRect(targetX - slotWidth / 2f + 2f, trayY - slotHeight / 2f + 2f, slotWidth - 4f, slotHeight - 4f, 4f, parchmentBright)
+
+            if (t < 1f) {
+                val drawWidth = tileWidth * (1f - 0.64f * eased)
+                val drawHeight = tileHeight * (1f - 0.42f * eased)
+                roundedRect(drawX - drawWidth / 2f + 2f, drawY - drawHeight / 2f - 3f, drawWidth, drawHeight, 9f, Color(0f, 0f, 0f, 0.32f))
+                roundedRect(drawX - drawWidth / 2f, drawY - drawHeight / 2f, drawWidth, drawHeight, 9f, gold)
+                roundedRect(drawX - drawWidth / 2f + 3f, drawY - drawHeight / 2f + 3f, drawWidth - 6f, drawHeight - 6f, 7f, parchmentBright)
+            }
+        }
+        shapes.end()
+
+        batch.begin()
+        selected.forEachIndexed { order, index ->
+            val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
+            val start = tileFlights[index] ?: (elapsed - 0.5f)
+            val t = ((elapsed - start) / 0.34f).coerceIn(0f, 1f)
+            val column = index % BattleEngine.COLUMNS
+            val row = index / BattleEngine.COLUMNS
+            val sourceX = boardX + column * (tileWidth + tileGapX) + tileWidth / 2f
+            val sourceY = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGapY) + tileHeight / 2f
+            val eased = 1f - (1f - t) * (1f - t) * (1f - t)
+            val arc = sin(t * PI).toFloat() * 38f
+            val drawX = sourceX + (targetX - sourceX) * eased
+            val drawY = sourceY + (trayY - sourceY) * eased + arc
+            if (t < 1f) {
+                drawCenteredFit(engine.tiles[index].toString(), drawX, drawY + 3f, tileWidth * (1f - 0.64f * eased) * 0.82f, 1.0f - 0.28f * eased, 0.55f, letterInk)
+            } else {
+                drawCenteredFit(engine.tiles[index].toString(), targetX, trayY + 3f, slotWidth - 5f, 0.72f, 0.56f, letterInk)
+            }
         }
         batch.end()
     }
@@ -487,18 +552,36 @@ class BattleScreen(
         font.draw(batch, text, x, y)
     }
 
-    private fun centered(text: String, cx: Float, y: Float, scale: Float, color: Color) {
-        font.data.setScale(scale)
+    private fun drawCenteredFit(text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float, color: Color) {
+        var scale = preferredScale
         font.color = color
+        font.data.setScale(scale)
         layout.setText(font, text)
+        while (layout.width > maxWidth && scale > minScale) {
+            scale = (scale - 0.035f).coerceAtLeast(minScale)
+            font.data.setScale(scale)
+            layout.setText(font, text)
+        }
         font.draw(batch, layout, cx - layout.width / 2f, y)
     }
+
+    private fun updateCompositionLayout() {
+        offsetX = ((viewport.worldWidth - GameConfig.WORLD_WIDTH) / 2f).coerceAtLeast(0f)
+        offsetY = ((viewport.worldHeight - GameConfig.WORLD_HEIGHT) / 2f).coerceAtLeast(0f)
+        uiRoot.setPosition(offsetX, offsetY)
+    }
+
+    private fun compositionProjection(): Matrix4 =
+        camera.combined.cpy().translate(offsetX, offsetY, 0f)
 
     override fun pause() {
         if (!engine.isGameOver) progress.saveCheckpoint(engine)
     }
 
-    override fun resize(width: Int, height: Int) = viewport.update(width, height, true)
+    override fun resize(width: Int, height: Int) {
+        viewport.update(width, height, true)
+        updateCompositionLayout()
+    }
 
     override fun keyDown(keycode: Int): Boolean {
         if (keycode != Input.Keys.BACK) return false
