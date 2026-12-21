@@ -170,7 +170,7 @@ if not battle_layout_path.is_file() or not menu_layout_path.is_file():
     raise SystemExit("Missing tested menu/battle layout contracts")
 battle_layout = battle_layout_path.read_text(encoding="utf-8")
 menu_layout = menu_layout_path.read_text(encoding="utf-8")
-if "private val actionBar = Group()" not in battle_screen_source:
+if "private val actionBar = Group()" not in battle_screen:
     raise SystemExit("Battle footer must use explicit Group bounds, not a spanning Table cell")
 for token in ("ATTACK_HEIGHT", "SPELL_WIDTH", "POTION_WIDTH", "MENU_WIDTH", "STATUS_PANEL_Y"):
     if token not in battle_layout:
