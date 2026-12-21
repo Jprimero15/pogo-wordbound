@@ -81,7 +81,12 @@ class PixorGameArt : Disposable {
         val heroFrame = floor(elapsed * 6f).toInt().mod(8)
         val heroBob = kotlin.math.sin(elapsed * 2.2f).toFloat() * 1.8f
         val stageShake = if (screenShake > 0f) kotlin.math.sin(elapsed * 72f) * screenShake * 4f else 0f
-        val heroX = 69f + stageShake + if (heroHit) 3f else 0f
+        // A short forward lunge sells the word attack; a counter-hit pushes
+        // Pogo back. Both motions are driven by the existing combat pulse, so
+        // they add no timers, allocations, or gameplay-state coupling.
+        val attackLunge = if (enemyHit) 12f else 0f
+        val heroRecoil = if (heroHit) 5f else 0f
+        val heroX = 69f + stageShake + attackLunge - heroRecoil
         val heroY = 616f + heroBob + if (heroHit) 1.5f else 0f
         batch.color = if (heroHit) bossTint else white
         batch.draw(hero.frame(heroRow, heroFrame), heroX, heroY, 140f, 140f)
@@ -97,12 +102,12 @@ class PixorGameArt : Disposable {
             else -> white
         }
         val enemySize = if (isBoss) 148f else if (enemyUsesFrog) 122f else 132f
-        val recoil = if (enemyHit) 3.5f else 0f
+        // Knock the defender away from Pogo instead of merely tinting it.
         val enemyBob = kotlin.math.sin(elapsed * 2.1f + 0.8f).toFloat() * 1.6f
         batch.color = enemyTint
         batch.draw(
             enemySprite,
-            342f - enemySize / 2f - stageShake + recoil,
+            342f - enemySize / 2f - stageShake + if (enemyHit) 9f else 0f,
             616f + enemyBob,
             enemySize,
             enemySize
@@ -150,6 +155,12 @@ class PixorGameArt : Disposable {
             batch.color = midFoliageTint
             batch.draw(birch.frame(EAST, treeFrame), 24f, 642f, 78f, 78f)
             batch.draw(birch.frame(WEST, treeFrame), 378f, 642f, 78f, 78f)
+
+            // Mid-ground shrubs break up the flat clearing and create
+            // overlapping depth behind the two combatants.
+            batch.color = farFoliageTint
+            batch.draw(bush.frame(1, bushFrame), 92f, 604f, 58f, 58f)
+            batch.draw(bush.frame(5, bushFrame), 330f, 604f, 58f, 58f)
 
             batch.color = foliageTint
             batch.draw(bush.frame(EAST, bushFrame), 28f, 608f, 72f, 72f)
