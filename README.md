@@ -18,9 +18,9 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Continue restores the exact board, enemy health, used words, health, level, and encounter checkpoint.
 - Save schema version 3 migrates older checkpoints and discards the removed tactical-resource values.
 - Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the art stays proportional while the background fills the full device resolution.
-- A locally vendored Kenney CC0 forest backdrop (clouds, pine canopy, rolling hills, and ground), center-cropped for portrait screens without stretching and recolored into four wave-biome palettes.
-- Layered 2.5D forest scenes with distant Kenney scenery, Pixor mid-ground birch trees, animated shrubs, and opposing animated character sprites from locally vendored Pixor low-poly 3D renders.
-- Modern 2.5D interface: larger 68-unit square Kenney depth-gradient tiles, blue selected cells, high-contrast raised word-submit/menu controls, single-surface panels, and an assembled word tray sized to support all 15-letter words.
+- A locally vendored CC0 watercolor forest-and-ruins backdrop, center-cropped for portrait screens without stretching, with Kenney high-resolution foreground trees and foliage.
+- Layered forest/ruins scenes with Kenney Retina foreground trees and animated Pixor foliage, plus larger smoothly sampled Pogo and creature sprite renders facing one another.
+- Modern fantasy interface: 68-unit square beveled gold tiles, blue selected states, dark timber board and tray surfaces, gilded board trim, sword/shield HUD glyphs, raised word-submit/menu controls, and a 15-letter word tray. All source assets are CC0 and locally bundled.
 - Responsive combat presentation: character lunge/recoil, uniform-scale idle breathing, ground-contact shadows, sprite-based slash/impact effects with expanding spark bursts, higher-contrast HUD text, and result cards that replace the hidden board.
 - Square 4 × 5 letter board with 128px rounded Kenney tile sources, four-unit gutters, a protected word-tray lane, soft offset shadows, center-origin selection pulses, and animated return flights when undoing a word.
 - Local CC0 audio cues for tile selection/undo, UI taps, invalid words, word attacks, and encounter results.
@@ -80,4 +80,4 @@ Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-fre
 - **Kenney Particle Pack:** CC0 slash and star sprites under `assets/images/effects/`.
 - **Kenney audio:** CC0 Interface Sounds and Impact Sounds OGG clips under `assets/audio/sfx/`.
 
-All art and sound are loaded through LibGDX internal files. The asset verifier checks PNG integrity, sprite-sheet dimensions, UI/VFX wiring, OGG headers, portrait crop wiring, and local licence/provenance files without network access.
+All art and sound are loaded through LibGDX internal files. The OGA background, dark wood, golden border, and Kenney HUD icons are documented in assets/images/ui/POGO-VISUAL-REFRESH-SOURCES.txt. The asset verifier checks PNG integrity, sprite-sheet dimensions, UI/VFX wiring, OGG headers, portrait crop wiring, and local licence/provenance files without network access.
