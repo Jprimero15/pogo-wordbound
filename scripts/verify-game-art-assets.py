@@ -13,6 +13,11 @@ EFFECTS = ART / "effects"
 AUDIO = ROOT / "assets" / "audio" / "sfx"
 FOREST = ART / "forest"
 FOREST_BACKGROUND = "kenney-background-elements-redux-forest.png"
+FOREST_PROPS = {
+    "kenney-tree-retina.png": (188, 408),
+    "kenney-tree-pine-retina.png": (212, 508),
+    "kenney-bush-retina.png": (240, 120),
+}
 
 SPRITE_SHEETS = {
     "red-panda-villager-64.png": (512, 1024),
@@ -81,7 +86,25 @@ rendering_path = ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGa
 rendering_source = rendering_path.read_text(encoding="utf-8")
 if FOREST_BACKGROUND not in rendering_source or "ForestBackdropLayout.centerCrop" not in rendering_source:
     raise SystemExit("PixorGameArt must load and aspect-crop the vendored Kenney forest background")
+for filename in FOREST_PROPS:
+    if filename not in rendering_source:
+        raise SystemExit(f"PixorGameArt must load the bundled Kenney forest prop {filename}")
 print(f"Verified Kenney forest background {FOREST_BACKGROUND}: {forest_dimensions[0]}x{forest_dimensions[1]} ({forest_path.stat().st_size} bytes)")
+
+for filename, expected in FOREST_PROPS.items():
+    path = FOREST / filename
+    if not path.is_file():
+        raise SystemExit(f"Missing bundled Kenney forest prop: {path.relative_to(ROOT)}")
+    actual = validate_png(path)
+    if actual != expected:
+        raise SystemExit(f"Wrong dimensions for {filename}: {actual}; expected {expected}")
+    print(f"Verified Kenney forest prop {filename}: {actual[0]}x{actual[1]} ({path.stat().st_size} bytes)")
+
+props_license = FOREST / "KENNEY-BACKGROUND-ELEMENTS-REMASTERED-LICENSE.txt"
+if not props_license.is_file() or "CC0 1.0 Universal" not in props_license.read_text(encoding="utf-8"):
+    raise SystemExit("Missing CC0 1.0 licence for Kenney Background Elements Remastered")
+if "Background Elements Remastered" not in forest_readme.read_text(encoding="utf-8"):
+    raise SystemExit("Missing Kenney Background Elements Remastered provenance note")
 
 theme_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/GameUiTheme.kt"
 theme = theme_path.read_text(encoding="utf-8")
@@ -188,8 +211,10 @@ if "characterShadow" not in effect_source or "heroBreath" not in effect_source:
 # Guard the mobile board's square-cell geometry and dedicated square tile art.
 board_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/BoardTileLayout.kt"
 board_layout = board_layout_path.read_text(encoding="utf-8")
-if not re.search(r"const val COLUMNS = 7\s+const val ROWS = 5", board_layout):
-    raise SystemExit("The letter board must use a 7x5 layout")
+if not re.search(r"const val COLUMNS = 4\s+const val ROWS = 5", board_layout):
+    raise SystemExit("The letter board must use a 4x5 layout")
+if "SIDE_SLOT_WIDTH" not in battle_layout or "centeredFourByFiveBoardLeavesUsableSideSlotsOnBothSides" not in (ROOT / "core/src/test/java/com/pogo/wordbound/ui/BattleSceneLayoutTest.kt").read_text(encoding="utf-8"):
+    raise SystemExit("The 4x5 board must preserve tested side-widget space")
 if not re.search(r"const val TILE_WIDTH = TILE_SIZE\s+const val TILE_HEIGHT = TILE_SIZE", board_layout):
     raise SystemExit("Board tile width and height must use one shared square size")
 if "TextureRegionDrawable(TextureRegion(goldTile))" not in theme or "TextureRegionDrawable(TextureRegion(blueTile))" not in theme:
