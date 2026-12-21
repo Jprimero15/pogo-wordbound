@@ -9,7 +9,7 @@ import com.pogo.wordbound.game.BattleEngine
  */
 class GameProgress(private val preferences: Preferences) {
     companion object {
-        private const val SAVE_VERSION = 2
+        private const val SAVE_VERSION = 3
         private const val KEY_VERSION = "saveVersion"
         private const val SAVE_PREFIX = "continue"
     }
@@ -36,8 +36,6 @@ class GameProgress(private val preferences: Preferences) {
         }
     val continueLevel: Int get() = preferences.getInteger("continueLevel", 1).coerceIn(1, 100)
     val continueExperience: Int get() = preferences.getInteger("continueExperience", 0).coerceAtLeast(0)
-    val continueMana: Int get() = preferences.getInteger("continueMana", 0).coerceIn(0, 100)
-    val continuePotions: Int get() = preferences.getInteger("continuePotions", 2).coerceIn(0, 5)
     val continueCombo: Int get() = preferences.getInteger("continueCombo", 0).coerceIn(0, 8)
 
     fun startNewRun() {
@@ -53,8 +51,6 @@ class GameProgress(private val preferences: Preferences) {
         preferences.putString("continueBoard", "")
         preferences.putInteger("continueLevel", 1)
         preferences.putInteger("continueExperience", 0)
-        preferences.putInteger("continueMana", 0)
-        preferences.putInteger("continuePotions", 2)
         preferences.putInteger("continueCombo", 0)
         preferences.flush()
     }
@@ -73,8 +69,6 @@ class GameProgress(private val preferences: Preferences) {
         preferences.putString("continueBoard", engine.boardForSave())
         preferences.putInteger("continueLevel", engine.level)
         preferences.putInteger("continueExperience", engine.experience)
-        preferences.putInteger("continueMana", engine.mana)
-        preferences.putInteger("continuePotions", engine.potions)
         preferences.putInteger("continueCombo", engine.combo)
         preferences.putInteger("bestWave", maxOf(bestWave, engine.wave))
         preferences.putInteger("bestScore", maxOf(bestScore, engine.score))
@@ -95,14 +89,17 @@ class GameProgress(private val preferences: Preferences) {
         val storedVersion = preferences.getInteger(KEY_VERSION, 0)
         if (storedVersion >= SAVE_VERSION) return
 
-        // Version 1 already stored the main battle fields. Version 2 adds board,
-        // level, mana, potion, and combo data; defaults keep old checkpoints usable.
-        preferences.putString("continueBoard", "")
-        preferences.putInteger("continueLevel", 1)
-        preferences.putInteger("continueExperience", 0)
-        preferences.putInteger("continueMana", 0)
-        preferences.putInteger("continuePotions", 2)
-        preferences.putInteger("continueCombo", 0)
+        if (storedVersion < 2) {
+            // Version 2 introduced the exact board and progression checkpoint.
+            preferences.putString("continueBoard", "")
+            preferences.putInteger("continueLevel", 1)
+            preferences.putInteger("continueExperience", 0)
+            preferences.putInteger("continueCombo", 0)
+        }
+        // Version 3 removes tactical spell/tonic resources. Preserve all
+        // version-2 board/progression state while deleting obsolete values.
+        preferences.remove("continueMana")
+        preferences.remove("continuePotions")
         preferences.putInteger(KEY_VERSION, SAVE_VERSION)
         preferences.flush()
     }
