@@ -110,6 +110,10 @@ jobs:
           grep -Fq 'assets/images/forest/kenney-background-elements-redux-forest.png' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background"; exit 1; }
           grep -Fq 'assets/images/forest/KENNEY-BACKGROUND-ELEMENTS-REDUX-LICENSE.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background licence"; exit 1; }
           grep -Fq 'assets/images/forest/README.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest source note"; exit 1; }
+          grep -Fq 'assets/images/forest/KENNEY-BACKGROUND-ELEMENTS-REMASTERED-LICENSE.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney Retina forest prop licence"; exit 1; }
+          for ASSET in kenney-tree-retina.png kenney-tree-pine-retina.png kenney-bush-retina.png; do
+            grep -Fq "assets/images/forest/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing Kenney Retina forest prop: $ASSET"; exit 1; }
+          done
           for ASSET in red-panda-villager-64.png mushroom-man-48.png frog-32.png birch-tree-112.png bush-56.png README.txt; do
             grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
           done
