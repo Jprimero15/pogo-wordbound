@@ -77,38 +77,14 @@ class BattleScreen(
     private val tileGapY = 6f
 
     private val forest = Color(0.025f, 0.075f, 0.065f, 1f)
-    private val forestDeep = Color(0.012f, 0.043f, 0.040f, 1f)
-    private val panel = Color(0.11f, 0.17f, 0.13f, 1f)
-    private val panelEdge = Color(0.34f, 0.43f, 0.29f, 1f)
-    private val stageGreen = Color(0.12f, 0.23f, 0.17f, 1f)
-    private val stageLight = Color(0.20f, 0.34f, 0.23f, 1f)
-    private val parchment = Color(0.94f, 0.88f, 0.73f, 1f)
     private val parchmentBright = Color(0.99f, 0.96f, 0.85f, 1f)
     private val ink = Color(0.17f, 0.18f, 0.13f, 1f)
     private val muted = Color(0.70f, 0.77f, 0.65f, 1f)
     private val gold = Color(0.96f, 0.72f, 0.31f, 1f)
     private val green = Color(0.23f, 0.69f, 0.39f, 1f)
     private val red = Color(0.78f, 0.25f, 0.20f, 1f)
-    private val barBack = Color(0.04f, 0.06f, 0.05f, 1f)
-    private val manaBar = Color(0.34f, 0.62f, 0.95f, 1f)
-    private val stageHalo = Color(0.78f, 0.84f, 0.48f, 0.08f)
     private val letterInk = Color(0.19f, 0.14f, 0.09f, 1f)
     // Cached render colors: avoid allocating Color instances in the frame loop.
-    private val firefly = Color(0.13f, 0.20f, 0.12f, 1f)
-    private val archOuter = Color(0.10f, 0.17f, 0.11f, 1f)
-    private val archMiddle = Color(0.16f, 0.25f, 0.15f, 1f)
-    private val archGlow = Color(0.23f, 0.31f, 0.17f, 0.34f)
-    private val leafDark = Color(0.10f, 0.22f, 0.15f, 0.9f)
-    private val leafLight = Color(0.25f, 0.34f, 0.18f, 0.8f)
-    private val victoryPanel = Color(0.23f, 0.69f, 0.39f, 1f)
-    private val defeatPanel = Color(0.96f, 0.72f, 0.31f, 1f)
-    private val trayRim = Color(0.38f, 0.25f, 0.11f, 1f)
-    private val trayFace = Color(0.99f, 0.96f, 0.85f, 1f)
-    private val flightShadow = Color(0f, 0f, 0f, 0.32f)
-    private val flightRim = Color(0.96f, 0.72f, 0.31f, 1f)
-    private val flightFace = Color(0.99f, 0.96f, 0.85f, 1f)
-    private val boardSurface = Color(0.88f, 0.81f, 0.64f, 1f)
-    private val boardEtch = Color(0.58f, 0.48f, 0.31f, 0.20f)
     private val spellStatus = Color(0.50f, 0.76f, 1f, 1f)
 
     private var overlay = Overlay.NONE
@@ -415,21 +391,26 @@ class BattleScreen(
             WordResultKind.ATTACK -> {
                 status = "${result.word} DEALS ${result.damage} DAMAGE."
                 statusColor = green
-                hitFlash = 0.35f
+                // A word hit damages both sides: the enemy reacts to the
+                // player's word, then Pogo reacts to the counterattack.
                 attackPulse = 0.32f
+                hitFlash = if (result.enemyDamage > 0) 0.28f else 0f
                 screenShake = 0.18f
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.SPELL -> {
                 status = "ARCANE BURST DEALS ${result.damage} DAMAGE."
                 statusColor = spellStatus
-                hitFlash = 0.45f
+                attackPulse = 0.45f
+                hitFlash = if (result.enemyDamage > 0) 0.28f else 0f
                 screenShake = 0.24f
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.POTION -> {
                 status = "TONIC RESTORES ${result.healing} HEALTH."
                 statusColor = green
+                hitFlash = if (result.enemyDamage > 0) 0.32f else 0f
+                screenShake = if (result.enemyDamage > 0) 0.12f else 0f
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.VICTORY -> {
@@ -439,7 +420,7 @@ class BattleScreen(
                 lastLevelUps = result.levelUps
                 status = "${result.enemyName.uppercase(Locale.ROOT)} DEFEATED!"
                 statusColor = green
-                hitFlash = 0.6f
+                attackPulse = 0.6f
                 screenShake = 0.28f
                 progress.saveCheckpoint(engine)
                 overlay = Overlay.VICTORY
@@ -448,6 +429,8 @@ class BattleScreen(
             WordResultKind.DEFEAT -> {
                 status = "POGO HAS FALLEN."
                 statusColor = red
+                hitFlash = 0.6f
+                screenShake = 0.28f
                 progress.finishRun(engine)
                 overlay = Overlay.DEFEAT
                 lastOverlayActive = null
@@ -546,7 +529,7 @@ class BattleScreen(
         GameFonts.applyScale(typeface, scale)
         layout.setText(typeface, text)
         if (layout.width > maxWidth && layout.width > 0f) {
-            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.30f)
+            scale = (scale * maxWidth / layout.width).coerceAtLeast(minScale)
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
