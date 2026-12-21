@@ -25,7 +25,6 @@ import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.CharacterRenderer
 import com.pogo.wordbound.ui.GameUiTheme
-import kotlin.math.sin
 
 /** New front end for the adventure: readable hierarchy, one-handed actions, and clear save state. */
 class MainMenuScreen(
