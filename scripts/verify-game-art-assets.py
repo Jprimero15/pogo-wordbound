@@ -120,7 +120,7 @@ for filename in loaded_textures:
 
 # Verify the runtime particle sprites and their provenance.
 effect_source = (ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGameArt.kt").read_text(encoding="utf-8")
-for filename in ("slash-01.png", "star-01.png", "magic-01.png"):
+for filename in ("slash-01.png", "star-01.png"):
     path = EFFECTS / filename
     if not path.is_file():
         raise SystemExit(f"Missing runtime particle sprite: {path.relative_to(ROOT)}")
@@ -140,8 +140,8 @@ if not audio_source.is_file():
     raise SystemExit("Missing GameAudioSfx implementation")
 audio_text = audio_source.read_text(encoding="utf-8")
 audio_files = sorted(set(re.findall(r'load\("([^"]+\.ogg)"\)', audio_text)))
-if len(audio_files) < 7:
-    raise SystemExit(f"Expected at least seven sound cues; found {len(audio_files)}")
+if len(audio_files) < 6:
+    raise SystemExit(f"Expected at least six sound cues; found {len(audio_files)}")
 for filename in audio_files:
     path = AUDIO / filename
     if not path.is_file():
@@ -195,7 +195,7 @@ battle_layout = battle_layout_path.read_text(encoding="utf-8")
 menu_layout = menu_layout_path.read_text(encoding="utf-8")
 if "private val actionBar = Group()" not in battle_screen:
     raise SystemExit("Battle footer must use explicit Group bounds, not a spanning Table cell")
-for token in ("ATTACK_HEIGHT", "SPELL_WIDTH", "POTION_WIDTH", "MENU_WIDTH", "STATUS_PANEL_Y"):
+for token in ("ATTACK_HEIGHT", "MENU_WIDTH", "STATUS_PANEL_Y"):
     if token not in battle_layout:
         raise SystemExit(f"Battle layout contract is missing {token}")
 for token in ("CONTENT_PANEL_WIDTH", "TITLE_PANEL_WIDTH", "STATS_PANEL_HEIGHT", "CHARACTER_SIZE"):
@@ -232,6 +232,22 @@ if "SUPERSAMPLE = 4f" not in font_source:
     raise SystemExit("Runtime typography must rasterize at 4x display density")
 if 'texture("round_brown_dark.png")' not in theme or "drawBoardTileShadows" not in battle_screen_source:
     raise SystemExit("Square board cells must render a bundled soft shadow")
+core_sources = (
+    ROOT / "core/src/main/java/com/pogo/wordbound/game/BattleEngine.kt",
+    ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt",
+    ROOT / "core/src/main/java/com/pogo/wordbound/progression/GameProgress.kt",
+    ROOT / "core/src/main/java/com/pogo/wordbound/PogoWordboundGame.kt",
+    ROOT / "core/src/main/java/com/pogo/wordbound/ui/GameUiTheme.kt",
+    ROOT / "core/src/main/java/com/pogo/wordbound/audio/GameAudioSfx.kt",
+)
+combined_core = "\\n".join(path.read_text(encoding="utf-8") for path in core_sources)
+for forbidden in (
+    "castSpell(", "usePotion(", "spellButton", "potionButton", "SPELL", "TONIC",
+    "continueMana", "continuePotions", "drawManaBar", "canCastSpell", "canUsePotion",
+):
+    if forbidden.lower() in combined_core.lower():
+        raise SystemExit(f"Obsolete spell/tonic code remains: {forbidden}")
+
 tile_texture_dimensions = validate_png(UI / "depth-gold-square.png")
 if tile_texture_dimensions != (128, 128):
     raise SystemExit(f"Expected 128x128 square tile source, got {tile_texture_dimensions}")
