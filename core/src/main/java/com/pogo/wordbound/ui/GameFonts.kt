@@ -16,8 +16,8 @@ import kotlin.math.ceil
  * 480x854 logical coordinate system to avoid scaling a tiny default bitmap.
  */
 internal object GameFonts {
-    private const val SUPERSAMPLE = 2f
-    private const val BASE_WORLD_SIZE = 15f
+    private const val SUPERSAMPLE = 3f
+    private const val BASE_WORLD_SIZE = 16f
 
     private val pixelScale: Float by lazy {
         minOf(
@@ -76,8 +76,11 @@ internal object GameFonts {
                 kerning = true
                 genMipMaps = false
                 color = Color.WHITE
-                // Remove the white halo that bloomed around compact UI text.
-                borderWidth = 0f
+                // The previous bold font was generated identically to regular.
+                // A restrained same-colour edge provides clearer display weight.
+                borderWidth = if (bold) 1.1f else 0f
+                borderColor = Color.WHITE
+                borderStraight = true
                 minFilter = Texture.TextureFilter.Linear
                 magFilter = Texture.TextureFilter.Linear
             }

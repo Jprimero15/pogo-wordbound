@@ -6,7 +6,7 @@ package com.pogo.wordbound.ui
  */
 internal object WordTrayLayout {
     const val SLOT_WIDTH = 26f
-    const val SLOT_HEIGHT = 28f
+    const val SLOT_HEIGHT = SLOT_WIDTH
     const val SLOT_GAP = 2f
     const val CENTER_X = 240f
     const val CENTER_Y = 553.5f

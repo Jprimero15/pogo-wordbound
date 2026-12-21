@@ -64,13 +64,15 @@ internal class GameUiTheme : Disposable {
     val spellButtonStyle: TextButtonStyle
 
     init {
-        val tileUp = patch(goldButton, 28, 28, 18, 18)
-        val tileDown = patch(goldButtonFlat, 28, 28, 18, 18)
-        val selectedUp = patch(blueButton, 28, 28, 18, 18)
-        val selectedDown = patch(blueButtonFlat, 28, 28, 18, 18)
+        // Board cells use dedicated square artwork, never a wide action-button
+        // nine-patch that stretches the corners into a rectangular tile.
+        val tileUp = TextureRegionDrawable(TextureRegion(goldTile))
+        val tileDown = TextureRegionDrawable(TextureRegion(goldTile))
+        val selectedUp = TextureRegionDrawable(TextureRegion(blueTile))
+        val selectedDown = TextureRegionDrawable(TextureRegion(blueTile))
 
-        letterTileDrawable = TextureRegionDrawable(TextureRegion(goldTile))
-        selectedLetterTileDrawable = TextureRegionDrawable(TextureRegion(blueTile))
+        letterTileDrawable = tileUp
+        selectedLetterTileDrawable = selectedUp
         tileStyle = style(tileUp, tileDown, Color(0.16f, 0.12f, 0.07f, 1f))
         selectedTileStyle = style(selectedUp, selectedDown, Color.WHITE)
         primaryButtonStyle = style(

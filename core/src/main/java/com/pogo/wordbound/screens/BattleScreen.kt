@@ -479,11 +479,13 @@ class BattleScreen(
                 slotWidth, slotHeight, selected = false
             )
             if (t < 1f) {
-                val drawWidth = BoardTileLayout.TILE_WIDTH * (1f - 0.64f * eased)
-                val drawHeight = BoardTileLayout.TILE_HEIGHT * (1f - 0.42f * eased)
+                // Interpolate a single side length so a flying tile never
+                // squashes or stretches as it settles into the word tray.
+                val drawSize = BoardTileLayout.TILE_SIZE +
+                    (slotWidth - BoardTileLayout.TILE_SIZE) * eased
                 theme.drawWordTile(
-                    batch, drawX - drawWidth / 2f, drawY - drawHeight / 2f,
-                    drawWidth, drawHeight, selected = false
+                    batch, drawX - drawSize / 2f, drawY - drawSize / 2f,
+                    drawSize, drawSize, selected = false
                 )
             }
 
