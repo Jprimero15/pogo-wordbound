@@ -22,8 +22,23 @@ class AndroidLauncherSmokeTest {
     @Test
     fun launcherRendersMenuAndBeginAdventureTouchOpensBattle() {
         ActivityScenario.launch(AndroidLauncher::class.java).use { scenario ->
-            // Let Android create the Activity and LibGDX load its bundled dictionary.
-            Thread.sleep(3_000)
+            // Wait for the asynchronous LibGDX startup instead of assuming a fixed
+            // device speed. Surface a startup error immediately when one is detected.
+            var startupScreen = "Starting"
+            val startupDeadline = SystemClock.uptimeMillis() + 20_000
+            while (SystemClock.uptimeMillis() < startupDeadline) {
+                scenario.onActivity { activity ->
+                    assertFalse("Launcher unexpectedly finished", activity.isFinishing)
+                    startupScreen = activity.game.activeScreenName
+                }
+                if (startupScreen != "Starting") break
+                Thread.sleep(100)
+            }
+            assertEquals(
+                "LibGDX failed to reach the main menu (last screen: $startupScreen)",
+                "MainMenuScreen",
+                startupScreen
+            )
 
             val frameResult = AtomicInteger(Int.MIN_VALUE)
             val frameLatch = CountDownLatch(1)

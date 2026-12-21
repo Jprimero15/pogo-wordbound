@@ -2,6 +2,7 @@ package com.pogo.wordbound.game
 
 import com.pogo.wordbound.dictionary.SetWordDictionary
 import kotlin.random.Random
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -203,6 +204,27 @@ class BattleEngineTest {
         assertEquals(32, WordScoring.score("WORD"))
         assertEquals(40, WordScoring.score("STORY"))
         assertTrue(WordScoring.score("STORY") > WordScoring.score("WORD"))
+    }
+
+    @Test
+    fun savedWordsRemainDuplicateProtectedAcrossDeviceLocaleChanges() {
+        val previousLocale = Locale.getDefault()
+        try {
+            // This word was saved while the device used an English locale.
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            val engine = BattleEngine(
+                SetWordDictionary(listOf("sit")),
+                Random(53),
+                initialUsedWords = listOf("sit")
+            )
+            putWord(engine, "SIT", intArrayOf(0, 17, 34))
+            listOf(0, 17, 34).forEach(engine::selectTile)
+
+            assertFalse(engine.canSubmitWord)
+            assertEquals(WordResultKind.ALREADY_USED, engine.submitWord().kind)
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
     }
 
     private fun putWord(engine: BattleEngine, word: String, indices: IntArray) {

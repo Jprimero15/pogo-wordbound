@@ -44,7 +44,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.5.0
       - name: Run tests, lint, and assemble
-        run: ./gradlew --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug :android:assembleDebugAndroidTest
       - name: Verify packaged libGDX native libraries
         shell: bash
         run: |

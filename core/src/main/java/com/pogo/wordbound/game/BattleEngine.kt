@@ -3,6 +3,7 @@ package com.pogo.wordbound.game
 import com.pogo.wordbound.dictionary.WordDictionary
 import kotlin.random.Random
 import java.util.Collections
+import java.util.Locale
 
 enum class WordResultKind {
     TOO_SHORT, NOT_A_WORD, ALREADY_USED, ATTACK, SPELL, POTION, NO_RESOURCE, VICTORY, DEFEAT
@@ -146,7 +147,7 @@ class BattleEngine(
     val canSubmitWord: Boolean
         get() = !isGameOver &&
             selectedWord.length in 3..MAX_WORD_LENGTH &&
-            selectedWord.lowercase() !in usedWords &&
+            selectedWord.lowercase(Locale.ROOT) !in usedWords &&
             dictionary.contains(selectedWord)
 
     val canCastSpell: Boolean
@@ -156,7 +157,7 @@ class BattleEngine(
         get() = !isGameOver && potions > 0 && heroHealth < heroMaxHealth
 
     init {
-        usedWords.addAll(initialUsedWords.map { it.lowercase() }.filter { it.length in 3..MAX_WORD_LENGTH })
+        usedWords.addAll(initialUsedWords.map { it.lowercase(Locale.ROOT) }.filter { it.length in 3..MAX_WORD_LENGTH })
         spawnEnemy(wave)
         if (initialEnemyHealth != null) {
             enemyHealth = initialEnemyHealth.coerceIn(1, enemyMaxHealth)
@@ -199,7 +200,7 @@ class BattleEngine(
             clearSelection()
             return WordResult(WordResultKind.TOO_SHORT, word)
         }
-        val normalized = word.lowercase()
+        val normalized = word.lowercase(Locale.ROOT)
         if (normalized in usedWords) {
             clearSelection()
             return WordResult(WordResultKind.ALREADY_USED, word)

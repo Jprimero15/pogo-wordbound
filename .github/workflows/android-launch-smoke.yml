@@ -1,6 +1,17 @@
 name: Android Launch Smoke Test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "android/src/**"
+      - "android/build.gradle.kts"
+      - "core/src/**"
+      - "core/build.gradle.kts"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/android-launch-smoke.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,8 +39,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.5.0
 
-      # This is intentionally a separate, manually triggered workflow. The normal
-      # build/test CI stays emulator-free and cannot get blocked by emulator boot.
+      # This remains isolated from required build/test CI. It runs on relevant
+      # main updates to verify the actual Android window, rendering, and touch path.
       - name: Run real Android launch and rendering test
         uses: reactivecircus/android-emulator-runner@v2
         with:

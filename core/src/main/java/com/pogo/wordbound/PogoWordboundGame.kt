@@ -117,10 +117,16 @@ class PogoWordboundGame : Game() {
     private fun replaceScreen(next: ScreenAdapter) {
         val previous = screen
         if (previous === next) return
-        next.resize(Gdx.graphics.width, Gdx.graphics.height)
+
+        // Match LibGDX Game.setScreen(): a newly selected screen must receive
+        // show() before resize(). Our screens install their Scene2D input in show(),
+        // so skipping this lifecycle callback makes every visible button inert.
+        previous?.hide()
         screen = next
         activeScreenName = next.javaClass.simpleName
         Gdx.app.log("PogoWordbound", "Active screen: ${next.javaClass.simpleName}")
+        next.show()
+        next.resize(Gdx.graphics.width, Gdx.graphics.height)
         previous?.dispose()
     }
 
