@@ -41,6 +41,7 @@ class MainMenuScreen(
     private val font = GameFonts.createRegular()
     private val displayFont = GameFonts.createBold()
     private val layout = GlyphLayout()
+    private val compositionMatrix = Matrix4()
     private val theme = GameUiTheme()
     private val stage = Stage(viewport)
     private val uiRoot = Group()
@@ -84,7 +85,7 @@ class MainMenuScreen(
         val start = TextButton("BEGIN ADVENTURE", theme.primaryButtonStyle).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            label.setFontScale(1.12f)
+            label.setFontScale(0.98f)
             setBounds(38f, 251f, 404f, 66f)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
@@ -98,7 +99,7 @@ class MainMenuScreen(
         ).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            label.setFontScale(1.02f)
+            label.setFontScale(0.90f)
             setBounds(38f, 172f, 404f, 58f)
             isDisabled = !progress.hasContinue
             addListener(object : ClickListener() {
@@ -153,6 +154,12 @@ class MainMenuScreen(
         roundedRect(31f, 31f, 418f, 792f, 18f, frameInner)
         roundedRect(40f, 40f, 400f, 774f, 15f, deep)
 
+        // Raised menu plinth with layered wood, brass trim and inset face.
+        roundedRect(28f, 153f, 424f, 177f, 22f, frameRim)
+        roundedRect(34f, 159f, 412f, 165f, 18f, titleRim)
+        roundedRect(40f, 165f, 400f, 153f, 14f, titleFace)
+        roundedRect(50f, 312f, 380f, 3f, 1f, gold)
+
         // A layered forest clearing and a softly illuminated character stage.
         shapes.color = groveOuter
         shapes.circle(240f, 634f, 196f)
@@ -182,7 +189,7 @@ class MainMenuScreen(
 
         batch.begin()
         drawCenteredFit("POGO", 240f, 423f, 350f, 2.55f, 1.75f, parchment, displayFont)
-        drawCenteredFit("W O R D B O U N D", 240f, 392f, 350f, 0.88f, 0.62f, gold, displayFont)
+        drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.82f, 0.62f, gold, displayFont)
         drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 365f, 350f, 0.62f, 0.42f, muted)
         drawCenteredFit(
             "BEST WAVE  ${progress.bestWave}     •     BEST SCORE  ${progress.bestScore}",
@@ -229,7 +236,7 @@ class MainMenuScreen(
     }
 
     private fun compositionProjection(): Matrix4 =
-        camera.combined.cpy().translate(offsetX, offsetY, 0f)
+        compositionMatrix.set(camera.combined).translate(offsetX, offsetY, 0f)
 
     override fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)

@@ -50,6 +50,7 @@ class BattleScreen(
     private val font = GameFonts.createRegular()
     private val displayFont = GameFonts.createBold()
     private val layout = GlyphLayout()
+    private val compositionMatrix = Matrix4()
     private val theme = GameUiTheme()
     private val stage = Stage(viewport)
     private val uiRoot = Group()
@@ -105,6 +106,7 @@ class BattleScreen(
     private val flightRim = Color(0.96f, 0.72f, 0.31f, 1f)
     private val flightFace = Color(0.99f, 0.96f, 0.85f, 1f)
     private val boardSurface = Color(0.88f, 0.81f, 0.64f, 1f)
+    private val boardEtch = Color(0.58f, 0.48f, 0.31f, 0.20f)
     private val spellStatus = Color(0.50f, 0.76f, 1f, 1f)
 
     private var overlay = Overlay.NONE
@@ -195,6 +197,10 @@ class BattleScreen(
         roundedRect(12f, 12f, 456f, 830f, 24f, panelEdge)
         roundedRect(18f, 18f, 444f, 818f, 20f, forestDeep)
 
+        // Recessed action dock with layered wood trim and a dark inset face.
+        roundedRect(22f, 8f, 436f, 128f, 18f, panelEdge)
+        roundedRect(27f, 13f, 426f, 118f, 15f, forestDeep)
+        roundedRect(32f, 18f, 416f, 108f, 12f, panel)
         roundedRect(29f, 794f, 422f, 45f, 12f, panelEdge)
         roundedRect(34f, 799f, 412f, 35f, 9f, panel)
 
@@ -210,10 +216,19 @@ class BattleScreen(
         CharacterRenderer.drawEnemy(shapes, 342f + shake, 690f, 1.0f, engine.wave - 1, attackPulse > 0f)
         drawHealthBars()
 
-        roundedRect(25f, 151f, 430f, 426f, 17f, panelEdge)
-        roundedRect(31f, 157f, 418f, 414f, 14f, parchment)
-        roundedRect(41f, 539f, 398f, 29f, 8f, parchmentBright)
-        roundedRect(41f, 173f, 398f, 355f, 8f, boardSurface)
+        // Layered carved board: outer wood, inset brass lip and warm felt.
+        roundedRect(23f, 149f, 434f, 430f, 19f, panelEdge)
+        roundedRect(28f, 154f, 424f, 420f, 16f, forestDeep)
+        roundedRect(33f, 159f, 414f, 410f, 13f, parchment)
+        roundedRect(38f, 164f, 404f, 400f, 10f, trayRim)
+        roundedRect(42f, 168f, 396f, 392f, 8f, boardSurface)
+        roundedRect(42f, 539f, 396f, 21f, 6f, parchmentBright)
+        // Etched separators add board structure without competing with letters.
+        shapes.color = boardEtch
+        for (row in 1 until BattleEngine.ROWS) {
+            val y = boardY + row * (tileHeight + tileGapY) - 3f
+            shapes.rect(50f, y, 380f, 1f)
+        }
 
         if (overlay != Overlay.NONE) {
             roundedRect(31f, 315f, 418f, 224f, 22f, panelEdge)
@@ -280,7 +295,7 @@ class BattleScreen(
             val button = TextButton(engine.tiles[index].toString(), theme.tileStyle).apply {
                 pad(0f)
                 label.setAlignment(Align.center)
-                label.setFontScale(1.15f)
+                label.setFontScale(0.94f)
                 setBounds(x, y, tileWidth, tileHeight)
                 addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
@@ -343,7 +358,7 @@ class BattleScreen(
         val actor = TextButton(text, style).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            label.setFontScale(when (text) { "MENU" -> 0.76f; "SPELL 40" -> 0.80f; "TONIC" -> 0.78f; else -> 0.88f })
+            label.setFontScale(when (text) { "MENU" -> 0.82f; "SPELL 40" -> 0.84f; "TONIC" -> 0.84f; else -> 0.92f })
             setBounds(x, y, width, height)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) = action()
@@ -407,12 +422,12 @@ class BattleScreen(
         }
         if (lastManaLabel != engine.mana) {
             spellButton.setText("SPELL  ${engine.mana}/40")
-            spellButton.label.setFontScale(0.72f)
+            spellButton.label.setFontScale(0.80f)
             lastManaLabel = engine.mana
         }
         if (lastPotionLabel != engine.potions) {
             potionButton.setText("TONIC x${engine.potions}")
-            potionButton.label.setFontScale(0.72f)
+            potionButton.label.setFontScale(0.80f)
             lastPotionLabel = engine.potions
         }
     }
@@ -620,7 +635,7 @@ class BattleScreen(
     }
 
     private fun compositionProjection(): Matrix4 =
-        camera.combined.cpy().translate(offsetX, offsetY, 0f)
+        compositionMatrix.set(camera.combined).translate(offsetX, offsetY, 0f)
 
     override fun pause() {
         if (!engine.isGameOver) progress.saveCheckpoint(engine)

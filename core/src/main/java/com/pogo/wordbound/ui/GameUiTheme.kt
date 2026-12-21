@@ -4,15 +4,19 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
+import com.badlogic.gdx.graphics.g2d.NinePatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
+import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.badlogic.gdx.utils.Disposable
 
-/** A compact shared skin: one tiny generated texture and one font per screen. */
+/**
+ * Shared wood-and-enamel skin. Button art is supersampled and sliced as
+ * NinePatches so corner radii and bevels stay consistent at every size.
+ */
 internal class GameUiTheme : Disposable {
-    val font = GameFonts.createBold()
+    val font: BitmapFont = GameFonts.createBold()
     private val texture: Texture
     val tileStyle: TextButtonStyle
     val selectedTileStyle: TextButtonStyle
@@ -43,35 +47,42 @@ internal class GameUiTheme : Disposable {
             Color(0.13f, 0.09f, 0.06f, 1f),
             Color(0.16f, 0.17f, 0.15f, 1f)
         )
-        val cellSize = 128
-        val pixmap = Pixmap(fills.size * cellSize, cellSize, Pixmap.Format.RGBA8888)
-        pixmap.setBlending(Pixmap.Blending.None)
-        pixmap.setColor(0f, 0f, 0f, 0f)
-        pixmap.fill()
-        fills.indices.forEach { index ->
-            val x = index * cellSize
-            // Larger generated bevels retain their shape at phone and tablet sizes.
-            drawRounded(pixmap, x + 2, 2, 124, 124, 24, edges[index])
-            drawRounded(pixmap, x + 6, 6, 116, 116, 21, edges[index])
-            drawRounded(pixmap, x + 10, 12, 108, 104, 18, fills[index])
-            pixmap.setColor(0.035f, 0.025f, 0.018f, 0.20f)
-            pixmap.fillRectangle(x + 22, 16, 84, 8)
-            pixmap.setColor(1f, 1f, 1f, 0.25f)
-            pixmap.fillRectangle(x + 24, 98, 80, 6)
-            pixmap.setColor(1f, 1f, 1f, 0.10f)
-            pixmap.fillRectangle(x + 18, 88, 92, 4)
-            pixmap.setColor(1f, 0.94f, 0.76f, 0.12f)
-            pixmap.fillCircle(x + 24, 100, 6)
-            pixmap.setColor(0f, 0f, 0f, 0.10f)
-            pixmap.fillRectangle(x + 18, 18, 3, 76)
-            pixmap.fillRectangle(x + 107, 18, 3, 76)
-        }
-        texture = Texture(pixmap)
-        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
-        pixmap.dispose()
 
-        fun drawable(index: Int): Drawable =
-            TextureRegionDrawable(TextureRegion(texture, index * cellSize, 0, cellSize, cellSize))
+        val cellSize = 64
+        val gutter = 2
+        val stride = cellSize + gutter * 2
+        val supersample = 4
+        val high = Pixmap(cellSize * supersample, cellSize * supersample, Pixmap.Format.RGBA8888)
+        val atlas = Pixmap(stride * fills.size, stride, Pixmap.Format.RGBA8888)
+        high.setBlending(Pixmap.Blending.SourceOver)
+        atlas.setBlending(Pixmap.Blending.SourceOver)
+
+        fills.indices.forEach { index ->
+            high.setColor(0f, 0f, 0f, 0f)
+            high.fill()
+            val k = supersample
+            drawRounded(high, 4 * k, 5 * k, 56 * k, 56 * k, 14 * k, Color(0f, 0f, 0f, 0.34f))
+            drawRounded(high, 3 * k, 2 * k, 58 * k, 58 * k, 14 * k, edges[index])
+            drawRounded(high, 6 * k, 5 * k, 52 * k, 52 * k, 12 * k, fills[index])
+            drawRounded(high, 8 * k, 7 * k, 48 * k, 48 * k, 10 * k, fills[index])
+            high.setColor(1f, 1f, 1f, 0.20f)
+            high.fillRectangle(14 * k, 9 * k, 36 * k, 2 * k)
+            high.setColor(0f, 0f, 0f, 0.14f)
+            high.fillRectangle(13 * k, 52 * k, 38 * k, 2 * k)
+            atlas.drawPixmap(
+                high, 0, 0, high.width, high.height,
+                index * stride + gutter, gutter, cellSize, cellSize
+            )
+        }
+        high.dispose()
+        texture = Texture(atlas)
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        atlas.dispose()
+
+        fun drawable(index: Int): Drawable {
+            val region = TextureRegion(texture, index * stride + gutter, gutter, cellSize, cellSize)
+            return NinePatchDrawable(NinePatch(region, 17, 17, 17, 17))
+        }
 
         tileStyle = style(drawable(0), drawable(0), Color(0.19f, 0.14f, 0.09f, 1f))
         selectedTileStyle = style(drawable(1), drawable(2), Color(0.20f, 0.13f, 0.06f, 1f))
@@ -92,6 +103,7 @@ internal class GameUiTheme : Disposable {
         fontColor = color
         downFontColor = color
         overFontColor = color
+        disabledFontColor = Color(0.68f, 0.68f, 0.62f, 1f)
     }
 
     private fun drawRounded(

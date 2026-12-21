@@ -64,4 +64,4 @@ Pogo and Wordbound use an original red-panda adventurer, woodland creatures, and
 
 The battle action row uses Scene2D `Table` layout so button widths and spacing are resolved together instead of being positioned independently. Tapping a selected letter rolls that letter and every later pick back to the board; there is no separate clear action.
 
-Text is generated from the bundled Atkinson Hyperlegible regular and bold TTFs through `gdx-freetype`. Glyph atlases are rasterized for the active screen density at a 3x supersampling target and use linear texture filtering. The font files are distributed under the SIL Open Font License 1.1; see `assets/fonts/OFL.txt`.
+Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-freetype`. The narrower family removes excessive letter width, while glyphs are rasterized at 2x the active display density and linearly filtered. Button and tile surfaces use 4x supersampled textures sliced with Scene2D NinePatch drawables so their bevels and corner radii do not stretch with the control size. The font is distributed under the SIL Open Font License 1.1; see `assets/fonts/RobotoCondensed-OFL.txt`.

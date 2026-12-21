@@ -1,6 +1,7 @@
 package com.pogo.wordbound.ui
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
@@ -8,15 +9,13 @@ import com.pogo.wordbound.config.GameConfig
 import kotlin.math.ceil
 
 /**
- * Generates text atlases for the device's actual pixel density.
- *
- * The UI is authored in a 480x854 virtual stage. Glyphs are rasterized at
- * three times their final device-pixel size, then drawn back at the matching
- * world scale. This avoids enlarging LibGDX's tiny 15px default bitmap font.
+ * Roboto Condensed keeps interface copy compact and consistent.
+ * Glyphs are rasterized above display resolution, then drawn in the game's
+ * 480x854 logical coordinate system to avoid scaling a tiny default bitmap.
  */
 internal object GameFonts {
-    private const val SUPERSAMPLE = 3f
-    private const val BASE_FONT_PIXELS = 15f
+    private const val SUPERSAMPLE = 2f
+    private const val BASE_WORLD_SIZE = 15f
 
     private val pixelScale: Float by lazy {
         minOf(
@@ -29,24 +28,27 @@ internal object GameFonts {
         get() = 1f / (pixelScale * SUPERSAMPLE)
 
     private val rasterSize: Int
-        get() = ceil(BASE_FONT_PIXELS * pixelScale * SUPERSAMPLE).toInt().coerceIn(28, 192)
+        get() = ceil(BASE_WORLD_SIZE * pixelScale * SUPERSAMPLE).toInt().coerceIn(24, 192)
 
-    fun createRegular(): BitmapFont = create("fonts/AtkinsonHyperlegible-Regular.ttf")
+    fun createRegular(): BitmapFont = create(bold = false)
 
-    fun createBold(): BitmapFont = create("fonts/AtkinsonHyperlegible-Bold.ttf")
+    fun createBold(): BitmapFont = create(bold = true)
 
     fun applyScale(font: BitmapFont, uiScale: Float) {
         font.data.setScale(uiScale * rasterScale)
     }
 
-    private fun create(path: String): BitmapFont {
-        val generator = FreeTypeFontGenerator(Gdx.files.internal(path))
+    private fun create(bold: Boolean): BitmapFont {
+        val generator = FreeTypeFontGenerator(Gdx.files.internal("fonts/RobotoCondensed[wght].ttf"))
         return try {
             val parameter = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
                 size = rasterSize
                 characters = FreeTypeFontGenerator.DEFAULT_CHARS + "—•’"
                 kerning = true
                 genMipMaps = false
+                color = Color.WHITE
+                borderWidth = if (bold) (rasterSize * 0.018f).coerceAtLeast(0.65f) else 0f
+                borderColor = Color.WHITE
                 minFilter = Texture.TextureFilter.Linear
                 magFilter = Texture.TextureFilter.Linear
             }
