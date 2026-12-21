@@ -217,15 +217,15 @@ class BattleScreen(
 
     private fun drawHud() {
         batch.begin()
-        drawAt("POGO: WORDBOUND", 43f, 824f, 0.98f, parchmentBright)
-        drawAt(chapterName(engine.wave), 43f, 808f, 0.53f, muted)
-        drawAt("WAVE ${engine.wave}", 282f, 824f, 0.70f, gold)
-        drawAt("LV ${engine.level}", 378f, 824f, 0.70f, parchmentBright)
+        drawAtFit("POGO: WORDBOUND", 43f, 824f, 196f, 0.98f, 0.72f, parchmentBright)
+        drawAtFit(chapterName(engine.wave), 43f, 808f, 210f, 0.53f, 0.38f, muted)
+        drawAtFit("WAVE ${engine.wave}", 282f, 824f, 88f, 0.70f, 0.48f, gold)
+        drawAtFit("LV ${engine.level}", 378f, 824f, 62f, 0.70f, 0.44f, parchmentBright)
         drawCenteredFit("POGO", 139f, 765f, 150f, 0.88f, 0.72f, parchmentBright)
         drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 765f, 188f, 0.72f, 0.42f, parchmentBright)
-        drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 595f, 150f, 0.57f, 0.40f, parchmentBright)
-        drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 595f, 166f, 0.57f, 0.38f, parchmentBright)
-        drawCenteredFit("GOLD ${engine.gold}", 240f, 610f, 104f, 0.58f, 0.42f, gold)
+        drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 629f, 138f, 0.54f, 0.40f, parchmentBright)
+        drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 629f, 150f, 0.54f, 0.38f, parchmentBright)
+        drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 100f, 0.56f, 0.40f, gold)
         drawCenteredFit("MANA ${engine.mana}/100", 134f, 581f, 160f, 0.48f, 0.36f, muted)
         drawCenteredFit(if (engine.enemy.isBoss) "BOSS ENCOUNTER" else engine.enemy.epithet.uppercase(Locale.ROOT), 342f, 581f, 180f, 0.46f, 0.32f, muted)
         if (engine.selectedWord.isEmpty()) {
@@ -340,8 +340,9 @@ class BattleScreen(
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
             }
-            actor.isVisible = active && !selected
-            actor.isDisabled = !active || selected
+            // Keep the empty selected tile visible and tappable so it can be removed.
+            actor.isVisible = active
+            actor.isDisabled = !active
             val pulse = if (selected) sin(elapsed * 7f + index) * 0.012f else 0f
             val newScale = 1f + pulse
             if (abs(actor.scaleX - newScale) > 0.0005f) actor.setScale(newScale)
@@ -546,9 +547,16 @@ class BattleScreen(
         shapes.circle(x + width - radius, y + height - radius, radius)
     }
 
-    private fun drawAt(text: String, x: Float, y: Float, scale: Float, color: Color) {
-        font.data.setScale(scale)
+    private fun drawAtFit(text: String, x: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float, color: Color) {
+        var scale = preferredScale
         font.color = color
+        font.data.setScale(scale)
+        layout.setText(font, text)
+        while (layout.width > maxWidth && scale > minScale) {
+            scale = (scale - 0.035f).coerceAtLeast(minScale)
+            font.data.setScale(scale)
+            layout.setText(font, text)
+        }
         font.draw(batch, text, x, y)
     }
 
