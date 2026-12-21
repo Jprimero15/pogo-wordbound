@@ -50,7 +50,7 @@ class PogoWordboundGame : Game() {
         queueTransition {
             progress.startNewRun()
             openBattle(1, 0, 0, BattleEngine.BASE_HEALTH, null, 0, emptyList(),
-                1, 0, 0, 2, 0, null)
+                1, 0, 0, null)
         }
     }
 
@@ -59,14 +59,14 @@ class PogoWordboundGame : Game() {
             if (!progress.hasContinue) {
                 progress.startNewRun()
                 openBattle(1, 0, 0, BattleEngine.BASE_HEALTH, null, 0, emptyList(),
-                    1, 0, 0, 2, 0, null)
+                    1, 0, 0, null)
             } else {
                 openBattle(
                     progress.continueWave, progress.continueScore, progress.continueGold,
                     progress.continueHeroHealth, progress.continueEnemyHealth.takeIf { it > 0 },
                     progress.continueWordsPlayed, progress.continueUsedWords,
-                    progress.continueLevel, progress.continueExperience, progress.continueMana,
-                    progress.continuePotions, progress.continueCombo, progress.continueBoard
+                    progress.continueLevel, progress.continueExperience,
+                    progress.continueCombo, progress.continueBoard
                 )
             }
         }
@@ -95,7 +95,7 @@ class PogoWordboundGame : Game() {
     private fun openBattle(
         wave: Int, score: Int, gold: Int, health: Int, enemyHealth: Int?,
         wordsPlayed: Int, usedWords: List<String>, level: Int, experience: Int,
-        mana: Int, potions: Int, combo: Int, board: String?
+        combo: Int, board: String?
     ) {
         val engine = BattleEngine(
             dictionary = dictionary,
@@ -108,8 +108,6 @@ class PogoWordboundGame : Game() {
             initialUsedWords = usedWords,
             initialLevel = level,
             initialExperience = experience,
-            initialMana = mana,
-            initialPotions = potions,
             initialCombo = combo,
             initialBoard = board
         )
