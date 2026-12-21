@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "assets" / "images"
 SPRITES = ART / "2.5d"
 UI = ART / "ui"
+EFFECTS = ART / "effects"
+AUDIO = ROOT / "assets" / "audio" / "sfx"
 FOREST = ART / "forest"
 FOREST_BACKGROUND = "kenney-background-elements-redux-forest.png"
 
@@ -93,6 +95,45 @@ for filename in loaded_textures:
     width, height = validate_png(path)
     print(f"Verified UI texture {filename}: {width}x{height} ({path.stat().st_size} bytes)")
 
+# Verify the runtime particle sprites and their provenance.
+effect_source = (ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGameArt.kt").read_text(encoding="utf-8")
+for filename in ("slash-01.png", "star-01.png", "magic-01.png"):
+    path = EFFECTS / filename
+    if not path.is_file():
+        raise SystemExit(f"Missing runtime particle sprite: {path.relative_to(ROOT)}")
+    dimensions = validate_png(path)
+    if dimensions != (512, 512):
+        raise SystemExit(f"Unexpected particle sprite dimensions for {filename}: {dimensions}")
+    if filename not in effect_source:
+        raise SystemExit(f"PixorGameArt does not reference particle sprite {filename}")
+    print(f"Verified Kenney particle {filename}: 512x512 ({path.stat().st_size} bytes)")
+effect_readme = EFFECTS / "README.txt"
+if not effect_readme.is_file() or "CC0" not in effect_readme.read_text(encoding="utf-8"):
+    raise SystemExit("Missing CC0 Kenney Particle Pack provenance")
+
+# Audio uses the original OGG files from Kenney's CC0 Interface/Impact packs.
+audio_source = ROOT / "core/src/main/java/com/pogo/wordbound/audio/GameAudioSfx.kt"
+if not audio_source.is_file():
+    raise SystemExit("Missing GameAudioSfx implementation")
+audio_text = audio_source.read_text(encoding="utf-8")
+audio_files = sorted(set(re.findall(r'load\("([^"]+\.ogg)"\)', audio_text)))
+if len(audio_files) < 7:
+    raise SystemExit(f"Expected at least seven sound cues; found {len(audio_files)}")
+for filename in audio_files:
+    path = AUDIO / filename
+    if not path.is_file():
+        raise SystemExit(f"Missing bundled sound: {path.relative_to(ROOT)}")
+    if path.stat().st_size < 256 or path.read_bytes()[:4] != b"OggS":
+        raise SystemExit(f"Invalid/truncated OGG sound: {path.relative_to(ROOT)}")
+    print(f"Verified sound {filename}: {path.stat().st_size} bytes")
+audio_readme = ROOT / "assets/audio/README.txt"
+if not audio_readme.is_file() or "CC0" not in audio_readme.read_text(encoding="utf-8"):
+    raise SystemExit("Missing CC0 Kenney sound provenance")
+if "drawBattleEffects" not in effect_source:
+    raise SystemExit("PixorGameArt must render the vendored particle effects")
+if "audio.attack()" not in (ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt").read_text(encoding="utf-8"):
+    raise SystemExit("BattleScreen must trigger shared audio cues")
+
 for license_name in (
     "KENNEY-UI-PACK-ADVENTURE-LICENSE.txt",
     "KENNEY-UI-PACK-RPG-EXPANSION-LICENSE.txt",
@@ -101,7 +142,7 @@ for license_name in (
     if not path.is_file() or "CC0" not in path.read_text(encoding="utf-8"):
         raise SystemExit(f"Missing/invalid CC0 UI licence: {path.relative_to(ROOT)}")
 
-for readme_path in (SPRITES / "README.txt", UI / "README.txt"):
+for readme_path in (SPRITES / "README.txt", UI / "README.txt", EFFECTS / "README.txt", ROOT / "assets/audio/README.txt"):
     if not readme_path.is_file():
         raise SystemExit(f"Missing asset provenance file: {readme_path.relative_to(ROOT)}")
     content = readme_path.read_text(encoding="utf-8")
@@ -124,5 +165,5 @@ if "if (engine.isSelected(index)) continue" in battle_screen:
 
 print(
     f"Verified {len(SPRITE_SHEETS)} Pixor sprite sheets and {len(loaded_textures)} Kenney UI textures. "
-    "All are vendored locally; no art download is required by CI or runtime."
+    "All art and audio are vendored locally; no network download is required by runtime or CI."
 )

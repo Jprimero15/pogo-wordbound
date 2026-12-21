@@ -21,6 +21,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.pogo.wordbound.PogoWordboundGame
+import com.pogo.wordbound.audio.GameAudioSfx
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.PixorGameArt
@@ -32,7 +33,8 @@ class MainMenuScreen(
     private val game: PogoWordboundGame,
     private val progress: GameProgress,
     private val dictionarySize: Int,
-    private val art: PixorGameArt
+    private val art: PixorGameArt,
+    private val audio: GameAudioSfx
 ) : ScreenAdapter(), InputProcessor {
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
@@ -69,10 +71,11 @@ class MainMenuScreen(
         val start = TextButton("BEGIN ADVENTURE", theme.primaryButtonStyle).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, 370f, 1.0f)
+            GameFonts.fitLabel(label, 370f, 1.08f)
             setBounds(38f, 251f, 404f, 66f)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    audio.uiClick()
                     game.startNewAdventure()
                 }
             })
@@ -83,12 +86,15 @@ class MainMenuScreen(
         ).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, 370f, 1.0f)
+            GameFonts.fitLabel(label, 370f, 1.08f)
             setBounds(38f, 172f, 404f, 58f)
             isDisabled = !progress.hasContinue
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                    if (progress.hasContinue) game.continueAdventure()
+                    if (progress.hasContinue) {
+                        audio.uiClick()
+                        game.continueAdventure()
+                    }
                 }
             })
         }
@@ -119,13 +125,11 @@ class MainMenuScreen(
         // and hanging title sign. No static screen art is vector-drawn.
         batch.projectionMatrix = compositionProjection()
         batch.begin()
-        theme.frameDrawable.draw(batch, 13f, 13f, 454f, 828f)
         art.drawMenuCharacter(batch, elapsed)
 
-        // A textured wood plinth frames the Scene2D adventure buttons.
-        theme.frameDrawable.draw(batch, 22f, 153f, 436f, 177f)
-        theme.panelDrawable.draw(batch, 31f, 162f, 418f, 159f)
-        theme.bannerDrawable.draw(batch, 50f, 345f, 380f, 100f)
+        // Single-surface panels replace the previous nested wood/metal frames.
+        theme.panelDrawable.draw(batch, 27f, 153f, 426f, 178f)
+        theme.titleBannerDrawable.draw(batch, 50f, 345f, 380f, 100f)
         theme.panelDrawable.draw(batch, 58f, 91f, 364f, 67f)
 
         drawCenteredFit("POGO", 240f, 423f, 350f, 2.55f, 1.75f, parchment, displayFont)

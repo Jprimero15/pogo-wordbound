@@ -12,21 +12,24 @@ import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Disposable
 
-/**
- * Kenney CC0 fantasy UI skin. All textures are loaded once per screen and
- * nine-sliced so panels and controls retain their corner art on phone screens.
- */
+/** Kenney CC0 depth-gradient skin with nine-sliced raised controls. */
 internal class GameUiTheme : Disposable {
     val font = GameFonts.createBold()
 
-    private val buttonBrown = texture("button_brown.png")
-    private val buttonGrey = texture("button_grey.png")
-    private val buttonRed = texture("button_red.png")
-    private val panelBrown = texture("panel_brown.png")
-    private val panelBorderBrown = texture("panel_border_brown.png")
-    private val bannerHanging = texture("banner_hanging.png")
-    private val wordToken = texture("round_brown.png")
-    private val selectedWordToken = texture("round_brown_dark.png")
+    private val goldButton = texture("depth-gold-rectangle.png")
+    private val goldButtonFlat = texture("depth-gold-rectangle-flat.png")
+    private val greenButton = texture("depth-green-rectangle.png")
+    private val greenButtonFlat = texture("depth-green-rectangle-flat.png")
+    private val blueButton = texture("depth-blue-rectangle.png")
+    private val blueButtonFlat = texture("depth-blue-rectangle-flat.png")
+    private val redButton = texture("depth-red-rectangle.png")
+    private val redButtonFlat = texture("depth-red-rectangle-flat.png")
+    private val greyButton = texture("depth-grey-rectangle.png")
+    private val greyButtonFlat = texture("depth-grey-rectangle-flat.png")
+    private val goldTile = texture("depth-gold-square.png")
+    private val blueTile = texture("depth-blue-square.png")
+    private val panelBlue = texture("panel-grey-blue.png")
+
     private val backLeft = texture("barBack_horizontalLeft.png")
     private val backMid = texture("barBack_horizontalMid.png")
     private val backRight = texture("barBack_horizontalRight.png")
@@ -40,9 +43,10 @@ internal class GameUiTheme : Disposable {
     private val blueMid = texture("barBlue_horizontalBlue.png")
     private val blueRight = texture("barBlue_horizontalRight.png")
 
-    val panelDrawable: Drawable = patch(panelBrown, 18, 18, 18, 18)
-    val frameDrawable: Drawable = patch(panelBorderBrown, 22, 22, 22, 22)
-    val bannerDrawable: Drawable = TextureRegionDrawable(TextureRegion(bannerHanging))
+    val panelDrawable: Drawable = patch(panelBlue, 24, 24, 24, 24)
+    val frameDrawable: Drawable = panelDrawable
+    val titleBannerDrawable: Drawable = patch(goldButton, 28, 28, 18, 18)
+    val bannerDrawable: Drawable = titleBannerDrawable
     lateinit var letterTileDrawable: Drawable
         private set
     lateinit var selectedLetterTileDrawable: Drawable
@@ -52,6 +56,7 @@ internal class GameUiTheme : Disposable {
     val selectedTileStyle: TextButtonStyle
     val primaryButtonStyle: TextButtonStyle
     val secondaryButtonStyle: TextButtonStyle
+    val dangerButtonStyle: TextButtonStyle
     val disabledButtonStyle: TextButtonStyle
     val attackIdleStyle: TextButtonStyle
     val attackReadyStyle: TextButtonStyle
@@ -59,33 +64,39 @@ internal class GameUiTheme : Disposable {
     val spellButtonStyle: TextButtonStyle
 
     init {
-        // The horizontal button art is the correct aspect ratio for the 5x7
-        // letter cells. Using a square panel here squeezed the center and made
-        // a second pale inset appear inside every tile.
-        // The source controls are 2x art. Smaller vertical insets retain a
-        // generous parchment face on the shallow 5x7 game-board cells.
-        val normalTile = patch(buttonBrown, 18, 18, 8, 8)
-        val selectedTile = patch(buttonGrey, 18, 18, 8, 8)
-        val brownButton = patch(buttonBrown, 18, 18, 8, 8)
-        val greyButton = patch(buttonGrey, 18, 18, 8, 8)
-        val redButton = patch(buttonRed, 18, 18, 8, 8)
-        val raisedTile = patch(buttonBrown, 18, 18, 8, 8)
+        val tileUp = patch(goldButton, 28, 28, 18, 18)
+        val tileDown = patch(goldButtonFlat, 28, 28, 18, 18)
+        val selectedUp = patch(blueButton, 28, 28, 18, 18)
+        val selectedDown = patch(blueButtonFlat, 28, 28, 18, 18)
 
-        // The assembled-word tray uses square medallions, not a compressed
-        // 2:1 button texture. TextureRegionDrawable preserves their round shape.
-        letterTileDrawable = TextureRegionDrawable(TextureRegion(wordToken))
-        selectedLetterTileDrawable = TextureRegionDrawable(TextureRegion(selectedWordToken))
-        tileStyle = style(normalTile, raisedTile, Color(0.24f, 0.16f, 0.08f, 1f))
-        // Picked cells become neutral recessed placeholders; no cracked or
-        // decorative glyph artwork appears in the original board position.
-        selectedTileStyle = style(selectedTile, selectedTile, Color(0.20f, 0.13f, 0.06f, 1f))
-        primaryButtonStyle = style(brownButton, greyButton, Color(0.20f, 0.13f, 0.06f, 1f))
-        secondaryButtonStyle = style(greyButton, brownButton, Color(0.98f, 0.94f, 0.82f, 1f))
-        disabledButtonStyle = style(greyButton, greyButton, Color(0.72f, 0.72f, 0.65f, 1f))
-        attackIdleStyle = style(greyButton, redButton, Color(0.98f, 0.94f, 0.82f, 1f))
-        attackReadyStyle = style(brownButton, redButton, Color(0.20f, 0.13f, 0.06f, 1f))
-        utilityButtonStyle = style(greyButton, brownButton, Color(0.98f, 0.94f, 0.82f, 1f))
-        spellButtonStyle = style(redButton, brownButton, Color(0.98f, 0.94f, 0.82f, 1f))
+        letterTileDrawable = TextureRegionDrawable(TextureRegion(goldTile))
+        selectedLetterTileDrawable = TextureRegionDrawable(TextureRegion(blueTile))
+        tileStyle = style(tileUp, tileDown, Color(0.16f, 0.12f, 0.07f, 1f))
+        selectedTileStyle = style(selectedUp, selectedDown, Color.WHITE)
+        primaryButtonStyle = style(
+            patch(greenButton, 28, 28, 18, 18),
+            patch(greenButtonFlat, 28, 28, 18, 18),
+            Color.WHITE
+        )
+        secondaryButtonStyle = style(
+            patch(blueButton, 28, 28, 18, 18),
+            patch(blueButtonFlat, 28, 28, 18, 18),
+            Color.WHITE
+        )
+        dangerButtonStyle = style(
+            patch(redButton, 28, 28, 18, 18),
+            patch(redButtonFlat, 28, 28, 18, 18),
+            Color.WHITE
+        )
+        disabledButtonStyle = style(
+            patch(greyButton, 28, 28, 18, 18),
+            patch(greyButtonFlat, 28, 28, 18, 18),
+            Color(0.92f, 0.94f, 0.96f, 1f)
+        )
+        attackIdleStyle = disabledButtonStyle
+        attackReadyStyle = primaryButtonStyle
+        utilityButtonStyle = style(tileUp, tileDown, Color(0.16f, 0.12f, 0.07f, 1f))
+        spellButtonStyle = secondaryButtonStyle
     }
 
     fun drawHealthBar(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, ratio: Float, enemy: Boolean) {
@@ -111,21 +122,16 @@ internal class GameUiTheme : Disposable {
 
         val fillWidth = width * ratio.coerceIn(0f, 1f)
         if (fillWidth <= 0f) return
-
-        // Avoid a fixed two-cap minimum fill at very low health or mana.
-        // The visible fill now stays proportional to the actual ratio.
         if (fillWidth <= cap) {
             batch.draw(left, x, y, fillWidth, height)
             return
         }
-
         batch.draw(left, x, y, cap, height)
         val remaining = fillWidth - cap
         if (remaining <= cap) {
             batch.draw(right, x + cap, y, remaining, height)
             return
         }
-
         val fillMiddle = remaining - cap
         batch.draw(middle, x + cap, y, fillMiddle, height)
         batch.draw(right, x + cap + fillMiddle, y, cap, height)
@@ -150,14 +156,15 @@ internal class GameUiTheme : Disposable {
         fontColor = color
         downFontColor = color
         overFontColor = color
-        disabledFontColor = Color(0.68f, 0.68f, 0.62f, 1f)
+        disabledFontColor = Color(0.72f, 0.76f, 0.80f, 1f)
     }
 
     override fun dispose() {
         listOf(
-            buttonBrown, buttonGrey, buttonRed, panelBrown, panelBorderBrown, bannerHanging,
-            wordToken, selectedWordToken, backLeft, backMid, backRight, greenLeft, greenMid, greenRight,
-            redLeft, redMid, redRight, blueLeft, blueMid, blueRight
+            goldButton, goldButtonFlat, greenButton, greenButtonFlat, blueButton, blueButtonFlat,
+            redButton, redButtonFlat, greyButton, greyButtonFlat, goldTile, blueTile, panelBlue,
+            backLeft, backMid, backRight, greenLeft, greenMid, greenRight, redLeft, redMid, redRight,
+            blueLeft, blueMid, blueRight
         ).forEach(Texture::dispose)
         font.dispose()
     }

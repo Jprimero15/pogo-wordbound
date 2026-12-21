@@ -24,7 +24,9 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the art stays proportional while the background fills the full device resolution.
 - A locally vendored Kenney CC0 forest backdrop (clouds, pine canopy, rolling hills, and ground), center-cropped for portrait screens without stretching and recolored into four wave-biome palettes.
 - Layered 2.5D forest scenes with distant Kenney scenery, Pixor mid-ground birch trees, animated shrubs, and opposing animated character sprites from locally vendored Pixor low-poly 3D renders.
-- Responsive combat presentation: character lunge/recoil feedback, framed wave/level header, dedicated combat-message strip, and Kenney CC0 parchment panels, wood/stone buttons, letter tiles, title banner, and segmented health/mana bars.
+- Modern 2.5D interface: Kenney depth-gradient gold tiles, blue selected cells, color-coded raised action buttons, single-surface panels, and a larger word tray sized to support all 15-letter words.
+- Responsive combat presentation: character lunge/recoil, squash/stretch, sprite-based slash/magic/impact effects, improved battle HUD spacing, and result cards that replace the hidden board.
+- Local CC0 audio cues for tile selection/undo, UI taps, invalid words, attacks, magic, healing, and encounter results.
 - Offline-first art pipeline: every runtime PNG is bundled under `assets/images`; the game never downloads art at runtime.
 
 ## Technology
@@ -73,6 +75,8 @@ Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-fre
 
 - **Kenney forest background:** CC0 Background Elements Redux forest scene used as the distant sky/canopy/hills/ground plate. The original licence and source note are stored in `assets/images/forest/`.
 - **Pixor 2.5D sprites:** CC0 sprite sheets for Pogo, woodland enemies, birch trees, and bushes. Sources and file URLs are recorded in `assets/images/2.5d/README.txt`.
-- **Kenney UI textures:** CC0 adventure and RPG UI packs for the frame, panels, controls, tiles, banner, and resource bars. Licence copies and source notes are stored in `assets/images/ui/`.
+- **Kenney UI textures:** CC0 UI Pack depth-gradient controls and Adventure panels, with licence/provenance under `assets/images/ui/`.
+- **Kenney Particle Pack:** CC0 slash, star and magic sprites under `assets/images/effects/`.
+- **Kenney audio:** CC0 Interface Sounds and Impact Sounds OGG clips under `assets/audio/sfx/`.
 
-All art is loaded through LibGDX internal files. The asset verifier checks PNG integrity, sprite-sheet dimensions, portrait crop wiring, texture references, and local licence/provenance files without network access.
+All art and sound are loaded through LibGDX internal files. The asset verifier checks PNG integrity, sprite-sheet dimensions, UI/VFX wiring, OGG headers, portrait crop wiring, and local licence/provenance files without network access.

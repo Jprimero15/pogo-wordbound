@@ -21,6 +21,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
+import com.pogo.wordbound.audio.GameAudioSfx
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.game.WordResult
@@ -42,7 +43,8 @@ class BattleScreen(
     private val progress: GameProgress,
     private val onMenu: () -> Unit,
     private val onNewAdventure: () -> Unit,
-    private val art: PixorGameArt
+    private val art: PixorGameArt,
+    private val audio: GameAudioSfx
 ) : ScreenAdapter(), InputProcessor {
     private enum class Overlay { NONE, VICTORY, DEFEAT }
 
@@ -97,6 +99,7 @@ class BattleScreen(
     private val tileFlights = HashMap<Int, Float>()
     private var hitFlash = 0f
     private var attackPulse = 0f
+    private var spellPulse = 0f
     private var screenShake = 0f
     private var defeatedEnemy = ""
 
@@ -118,6 +121,7 @@ class BattleScreen(
         elapsed += frame
         hitFlash = (hitFlash - frame).coerceAtLeast(0f)
         attackPulse = (attackPulse - frame).coerceAtLeast(0f)
+        spellPulse = (spellPulse - frame).coerceAtLeast(0f)
         screenShake = (screenShake - frame).coerceAtLeast(0f)
 
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
@@ -140,42 +144,65 @@ class BattleScreen(
 
     private fun drawWorld() {
         batch.begin()
-        theme.frameDrawable.draw(batch, 12f, 12f, 456f, 830f)
         art.drawBattleCharacters(
-            batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f,
+            batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f || spellPulse > 0f,
             engine.enemy.isBoss, screenShake
         )
-        theme.frameDrawable.draw(batch, 29f, 588f, 422f, 195f)
+        art.drawBattleEffects(batch, elapsed, attackPulse, spellPulse, hitFlash)
         batch.end()
     }
 
     private fun drawArtPanels() {
         batch.begin()
-        theme.frameDrawable.draw(batch, 23f, 149f, 434f, 430f)
-        theme.panelDrawable.draw(batch, 31f, 157f, 418f, 414f)
-
-        theme.frameDrawable.draw(batch, 22f, 8f, 436f, 128f)
-        theme.panelDrawable.draw(batch, 30f, 16f, 420f, 112f)
-
-        // Give the wave/level readout its own inset parchment header so it
-        // remains legible over the forest canopy on narrow phone displays.
-        theme.frameDrawable.draw(batch, 26f, 790f, 428f, 48f)
-        theme.panelDrawable.draw(batch, 32f, 796f, 416f, 36f)
-
-        // The live combat message is a distinct strip between the board and
-        // the action controls rather than floating directly on the backdrop.
-        theme.frameDrawable.draw(batch, 68f, 135f, 344f, 26f)
-        theme.panelDrawable.draw(batch, 73f, 139f, 334f, 18f)
-
-        if (overlay != Overlay.NONE) {
-            theme.panelDrawable.draw(batch, 31f, 315f, 418f, 224f)
+        // Give each region a clear gutter. The previous nested panel stacks
+        // overlapped the board, status strip and action footer.
+        if (overlay == Overlay.NONE) {
+            theme.panelDrawable.draw(batch, 23f, 168f, 434f, 402f)
+            theme.panelDrawable.draw(batch, 22f, 8f, 436f, 128f)
+        } else {
+            // Replace the board and footer with a single result card.
+            theme.panelDrawable.draw(batch, 39f, 309f, 402f, 246f)
         }
+        theme.panelDrawable.draw(batch, 26f, 790f, 428f, 48f)
+        theme.panelDrawable.draw(batch, 68f, 137f, 344f, 26f)
 
-        val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
-        val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
-        theme.drawHealthBar(batch, 48f, 611f, 172f, 10f, heroRatio, enemy = false)
-        theme.drawHealthBar(batch, 260f, 611f, 172f, 10f, enemyRatio, enemy = true)
-        theme.drawManaBar(batch, 48f, 594f, 172f, 5f, engine.mana / 100f)
+        if (overlay == Overlay.NONE) {
+            val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
+            val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
+            theme.drawHealthBar(batch, 48f, 612f, 172f, 13f, heroRatio, enemy = false)
+            theme.drawHealthBar(batch, 260f, 612f, 172f, 13f, enemyRatio, enemy = true)
+        }
+        batch.end()
+    }
+
+    private fun drawHud() {
+        batch.begin()
+        drawAtFit("POGO: WORDBOUND", 43f, 824f, 196f, 0.98f, 0.72f, parchmentBright, displayFont)
+        drawAtFit(chapterName(engine.wave), 43f, 808f, 210f, 0.64f, 0.44f, parchmentBright)
+        drawAtFit("WAVE ${engine.wave}", 282f, 824f, 88f, 0.72f, 0.50f, gold)
+        drawAtFit("LV ${engine.level}", 378f, 824f, 62f, 0.72f, 0.48f, parchmentBright)
+
+        drawCenteredFit("POGO", 139f, 766f, 150f, 0.98f, 0.78f, parchmentBright, displayFont)
+        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 188f, 0.82f, 0.52f, parchmentBright, displayFont)
+        drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 632f, 138f, 0.68f, 0.48f, parchmentBright)
+        drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 632f, 150f, 0.68f, 0.48f, parchmentBright)
+        drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 120f, 0.70f, 0.48f, gold)
+
+        // Mana is carried by the spell button to avoid a tiny, repeated HUD label.
+        if (engine.selectedWord.isEmpty() && overlay == Overlay.NONE) {
+            drawCenteredFit("BUILD YOUR WORD", 240f, 555f, 280f, 0.78f, 0.60f, ink)
+        }
+        drawCenteredFit(statusLine(), 240f, 145f, 326f, 0.72f, 0.42f, statusColor)
+        if (overlay == Overlay.VICTORY) {
+            drawCenteredFit("VICTORY!", 240f, 478f, 360f, 1.65f, 1.20f, ink, displayFont)
+            drawCenteredFit("$defeatedEnemy defeated", 240f, 445f, 350f, 0.88f, 0.58f, ink)
+            drawCenteredFit("REWARDS: +${lastRewardGold} GOLD  •  +${lastRewardXp} XP", 240f, 425f, 350f, 0.70f, 0.50f, ink)
+            if (lastLevelUps > 0) drawCenteredFit("LEVEL UP!  NOW LEVEL ${engine.level}", 240f, 402f, 350f, 0.76f, 0.52f, ink)
+        } else if (overlay == Overlay.DEFEAT) {
+            drawCenteredFit("THE JOURNEY ENDS", 240f, 478f, 360f, 1.36f, 0.94f, ink, displayFont)
+            drawCenteredFit("Pogo has fallen. Your discoveries remain.", 240f, 445f, 350f, 0.74f, 0.50f, ink)
+            drawCenteredFit("BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}", 240f, 423f, 350f, 0.68f, 0.48f, ink)
+        }
         batch.end()
     }
 
@@ -222,7 +249,7 @@ class BattleScreen(
             val button = TextButton(engine.tiles[index].toString(), theme.tileStyle).apply {
                 pad(0f)
                 label.setAlignment(Align.center)
-                GameFonts.fitLabel(label, BoardTileLayout.TILE_WIDTH - 16f, 1.16f)
+                GameFonts.fitLabel(label, BoardTileLayout.TILE_WIDTH - 14f, 1.24f)
                 setBounds(x, y, BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT)
             }
             tileButtons.add(button)
@@ -235,7 +262,7 @@ class BattleScreen(
         spellButton = button("SPELL 40", theme.spellButtonStyle, 0f, 0f, 190f, 48f, parent = actionBar) {
             showResult(engine.castSpell())
         }
-        potionButton = button("TONIC", theme.secondaryButtonStyle, 0f, 0f, 116f, 48f, parent = actionBar) {
+        potionButton = button("TONIC", theme.dangerButtonStyle, 0f, 0f, 116f, 48f, parent = actionBar) {
             showResult(engine.usePotion())
         }
         menuButton = button("MENU", theme.utilityButtonStyle, 0f, 0f, 78f, 48f, parent = actionBar) {
@@ -280,10 +307,13 @@ class BattleScreen(
         val actor = TextButton(text, style).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, width - 20f, 1.0f)
+            GameFonts.fitLabel(label, width - 18f, 1.10f)
             setBounds(x, y, width, height)
             addListener(object : ClickListener() {
-                override fun clicked(event: InputEvent?, x: Float, y: Float) = action()
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    audio.uiClick()
+                    action()
+                }
             })
             if (text == "CONTINUE" || text == "NEW RUN" || text == "MAIN MENU") isVisible = false
         }
@@ -361,10 +391,12 @@ class BattleScreen(
         val pickedOrder = previousPicks.indexOf(index)
         if (engine.selectTile(index)) {
             if (pickedOrder >= 0) {
+                audio.undoTile()
                 // The tapped tile and every later pick are returned to the board.
                 previousPicks.drop(pickedOrder).forEach(tileFlights::remove)
                 status = "THAT TILE AND ALL LATER PICKS RETURNED."
             } else {
+                audio.selectTile()
                 tileFlights[index] = elapsed
                 status = "TAP A PICKED TILE TO UNDO IT AND ALL LATER PICKS."
             }
@@ -376,22 +408,27 @@ class BattleScreen(
         tileFlights.clear()
         when (result.kind) {
             WordResultKind.TOO_SHORT -> {
+                audio.error()
                 status = "A WORD NEEDS AT LEAST THREE LETTERS."
                 statusColor = red
             }
             WordResultKind.NOT_A_WORD -> {
+                audio.error()
                 status = "${result.word} IS NOT IN THE WORD LIBRARY."
                 statusColor = red
             }
             WordResultKind.ALREADY_USED -> {
+                audio.error()
                 status = "THAT WORD HAS ALREADY BEEN USED IN THIS FIGHT."
                 statusColor = red
             }
             WordResultKind.NO_RESOURCE -> {
+                audio.error()
                 status = "YOU NEED MORE MANA OR A TONIC."
                 statusColor = red
             }
             WordResultKind.ATTACK -> {
+                audio.attack()
                 status = "${result.word} DEALS ${result.damage} DAMAGE."
                 statusColor = green
                 // A word hit damages both sides: the enemy reacts to the
@@ -402,14 +439,17 @@ class BattleScreen(
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.SPELL -> {
+                audio.spell()
+                spellPulse = 0.58f
                 status = "ARCANE BURST DEALS ${result.damage} DAMAGE."
                 statusColor = spellStatus
-                attackPulse = 0.45f
+                attackPulse = 0f
                 hitFlash = if (result.enemyDamage > 0) 0.28f else 0f
                 screenShake = 0.24f
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.POTION -> {
+                audio.heal()
                 status = "TONIC RESTORES ${result.healing} HEALTH."
                 statusColor = green
                 hitFlash = if (result.enemyDamage > 0) 0.32f else 0f
@@ -417,6 +457,7 @@ class BattleScreen(
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.VICTORY -> {
+                audio.victory()
                 defeatedEnemy = result.enemyName
                 lastRewardGold = result.rewardGold
                 lastRewardXp = result.rewardXp
@@ -430,6 +471,7 @@ class BattleScreen(
                 lastOverlayActive = null
             }
             WordResultKind.DEFEAT -> {
+                audio.defeat()
                 status = "POGO HAS FALLEN."
                 statusColor = red
                 hitFlash = 0.6f
@@ -485,7 +527,7 @@ class BattleScreen(
                     1.0f - 0.28f * eased, 0.55f, letterInk
                 )
             } else {
-                drawCenteredFit(letter, targetX, trayY + 3f, slotWidth - 5f, 0.72f, 0.56f, letterInk)
+                drawCenteredFit(letter, targetX, trayY + 3f, slotWidth - 7f, 0.88f, 0.62f, letterInk)
             }
         }
         batch.end()
@@ -557,6 +599,7 @@ class BattleScreen(
 
     override fun keyDown(keycode: Int): Boolean {
         if (keycode != Input.Keys.BACK) return false
+        audio.back()
         if (!engine.isGameOver) progress.saveCheckpoint(engine)
         onMenu()
         return true

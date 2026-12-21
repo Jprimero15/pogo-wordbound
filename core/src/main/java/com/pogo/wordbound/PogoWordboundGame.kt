@@ -3,6 +3,7 @@ package com.pogo.wordbound
 import com.badlogic.gdx.Game
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.ScreenAdapter
+import com.pogo.wordbound.audio.GameAudioSfx
 import com.pogo.wordbound.dictionary.WordDictionary
 import com.pogo.wordbound.dictionary.WordDictionaryLoader
 import com.pogo.wordbound.game.BattleEngine
@@ -17,6 +18,7 @@ class PogoWordboundGame : Game() {
     private lateinit var dictionary: WordDictionary
     private lateinit var progress: GameProgress
     private lateinit var art: PixorGameArt
+    private lateinit var audio: GameAudioSfx
     private var transitionQueued = false
 
     override fun create() {
@@ -26,6 +28,7 @@ class PogoWordboundGame : Game() {
             dictionary = WordDictionaryLoader.load(dictionaryFile)
             check(dictionary.size >= 1_000) { "The bundled word library appears incomplete (${dictionary.size} words)." }
             progress = GameProgress(Gdx.app.getPreferences("pogo-wordbound-save-v1"))
+            audio = GameAudioSfx()
             art = PixorGameArt()
             Gdx.app.log("PogoWordbound", "Ready. Loaded ${dictionary.size} offline words.")
             replaceScreen(createMainMenu())
@@ -74,7 +77,7 @@ class PogoWordboundGame : Game() {
     }
 
     private fun createMainMenu(): ScreenAdapter =
-        MainMenuScreen(this, progress, dictionary.size, art)
+        MainMenuScreen(this, progress, dictionary.size, art, audio)
 
     private fun queueTransition(transition: () -> Unit) {
         if (transitionQueued) return
@@ -110,7 +113,7 @@ class PogoWordboundGame : Game() {
             initialCombo = combo,
             initialBoard = board
         )
-        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art))
+        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio))
     }
 
     private fun replaceScreen(next: ScreenAdapter) {
@@ -131,6 +134,7 @@ class PogoWordboundGame : Game() {
     override fun dispose() {
         super.dispose()
         if (::art.isInitialized) art.dispose()
+        if (::audio.isInitialized) audio.dispose()
     }
 
     private fun showStartupError(error: Exception) {

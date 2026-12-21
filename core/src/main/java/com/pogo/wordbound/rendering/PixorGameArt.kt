@@ -41,6 +41,20 @@ class PixorGameArt : Disposable {
     ).apply {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
+    private val slashEffect = effect("slash-01.png")
+    private val starEffect = effect("star-01.png")
+    private val magicEffect = effect("magic-01.png")
+    private val slashTint = Color(1f, 0.84f, 0.36f, 1f)
+    private val starTint = Color(1f, 0.94f, 0.68f, 1f)
+    private val magicTint = Color(0.45f, 0.82f, 1f, 1f)
+    private val hurtTint = Color(1f, 0.42f, 0.30f, 1f)
+
+    private fun effect(file: String): Texture = Texture(
+        Gdx.files.internal("images/effects/$file")
+    ).apply {
+        setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+    }
+
     private val forestBackgroundRegion = forestBackground.let { texture ->
         val crop = ForestBackdropLayout.centerCrop(
             texture.width, texture.height, GameConfig.aspectRatio
@@ -110,7 +124,9 @@ class PixorGameArt : Disposable {
         val heroX = 69f + stageShake + attackLunge - heroRecoil
         val heroY = 616f + heroBob + if (heroHit) 1.5f else 0f
         batch.color = if (heroHit) bossTint else white
-        batch.draw(hero.frame(heroRow, heroFrame), heroX, heroY, 140f, 140f)
+        val heroWidth = if (enemyHit) 150f else if (heroHit) 132f else 140f
+        val heroHeight = if (enemyHit) 132f else if (heroHit) 150f else 140f
+        batch.draw(hero.frame(heroRow, heroFrame), heroX, heroY, heroWidth, heroHeight)
 
         val enemyUsesFrog = (wave - 1).mod(4) == 0 || (wave - 1).mod(4) == 2
         val enemyFrameCount = if (enemyUsesFrog) frog.columns else mushroom.columns
@@ -126,13 +142,51 @@ class PixorGameArt : Disposable {
         // Knock the defender away from Pogo instead of merely tinting it.
         val enemyBob = kotlin.math.sin(elapsed * 2.1f + 0.8f).toFloat() * 1.6f
         batch.color = enemyTint
+        val enemyWidth = if (enemyHit) enemySize * 1.10f else enemySize
+        val enemyHeight = if (enemyHit) enemySize * 0.88f else enemySize
         batch.draw(
             enemySprite,
-            342f - enemySize / 2f - stageShake + if (enemyHit) 9f else 0f,
+            342f - enemyWidth / 2f - stageShake + if (enemyHit) 9f else 0f,
             616f + enemyBob,
-            enemySize,
-            enemySize
+            enemyWidth,
+            enemyHeight
         )
+        batch.color = white
+    }
+
+    /** Draw Kenney CC0 sprite effects from the active combat pulses. */
+    fun drawBattleEffects(batch: SpriteBatch, elapsed: Float, attackPulse: Float, spellPulse: Float, heroHit: Float) {
+        if (attackPulse > 0f) {
+            val progress = (1f - attackPulse / 0.32f).coerceIn(0f, 1f)
+            val alpha = (1f - progress) * 0.88f
+            val size = 92f + progress * 54f
+            slashTint.a = alpha
+            starTint.a = alpha
+            batch.color = slashTint
+            batch.draw(slashEffect, 286f, 626f, size / 2f, size / 2f, size, size, 1.08f, 0.86f, -34f)
+            batch.color = starTint
+            val sparkSize = 38f + progress * 34f
+            batch.draw(starEffect, 342f - sparkSize / 2f, 676f - sparkSize / 2f, sparkSize, sparkSize)
+        }
+        if (spellPulse > 0f) {
+            val progress = (1f - spellPulse / 0.58f).coerceIn(0f, 1f)
+            val alpha = (1f - progress) * 0.90f
+            val size = 100f + progress * 72f
+            magicTint.a = alpha
+            starTint.a = alpha
+            batch.color = magicTint
+            batch.draw(magicEffect, 342f - size / 2f, 676f - size / 2f, size, size)
+            batch.color = starTint
+            val starSize = 44f + progress * 42f
+            batch.draw(starEffect, 342f - starSize / 2f, 676f - starSize / 2f, starSize, starSize)
+        }
+        if (heroHit > 0f) {
+            val progress = (1f - heroHit / 0.60f).coerceIn(0f, 1f)
+            hurtTint.a = (1f - progress) * 0.78f
+            batch.color = hurtTint
+            val size = 68f + progress * 44f
+            batch.draw(starEffect, 139f - size / 2f, 686f - size / 2f, size, size)
+        }
         batch.color = white
     }
 
@@ -219,7 +273,8 @@ class PixorGameArt : Disposable {
     }
 
     override fun dispose() {
-        listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture, forestBackground)
+        listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture, forestBackground,
+            slashEffect, starEffect, magicEffect)
             .forEach(Texture::dispose)
     }
 

@@ -78,6 +78,16 @@ jobs:
           done
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-ADVENTURE-LICENSE.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-RPG-EXPANSION-LICENSE.txt' <<< "$APK_CONTENTS"
+          grep -Fq 'assets/images/ui/KENNEY-UI-PACK-DEPTH-GRADIENT-LICENSE.txt' <<< "$APK_CONTENTS"
+          for ASSET in depth-gold-rectangle.png depth-gold-rectangle-flat.png depth-green-rectangle.png depth-green-rectangle-flat.png depth-blue-rectangle.png depth-blue-rectangle-flat.png depth-red-rectangle.png depth-red-rectangle-flat.png depth-grey-rectangle.png depth-grey-rectangle-flat.png depth-gold-square.png depth-blue-square.png panel-grey-blue.png; do
+            grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D UI texture: $ASSET"; exit 1; }
+          done
+          for ASSET in slash-01.png star-01.png magic-01.png; do
+            grep -Fq "assets/images/effects/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing combat VFX sprite: $ASSET"; exit 1; }
+          done
+          for ASSET in ui-click.ogg ui-select.ogg ui-drop.ogg ui-error.ogg ui-confirm.ogg impact-punch.ogg impact-bell.ogg; do
+            grep -Fq "assets/audio/sfx/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing audio cue: $ASSET"; exit 1; }
+          done
           grep -Fq 'assets/images/forest/kenney-background-elements-redux-forest.png' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background"; exit 1; }
           grep -Fq 'assets/images/forest/KENNEY-BACKGROUND-ELEMENTS-REDUX-LICENSE.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background licence"; exit 1; }
           grep -Fq 'assets/images/forest/README.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest source note"; exit 1; }
@@ -85,7 +95,7 @@ jobs:
             grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
           done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: launch contract, offline dictionary, fonts, Kenney forest/UI textures, and all CC0 2.5D sprites are packaged."
+          echo "APK smoke test passed: launch contract, offline dictionary, fonts, Kenney forest/depth-gradient UI, particle VFX, OGG audio, and all CC0 2.5D sprites are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7

@@ -76,8 +76,8 @@ internal object GameFonts {
                 kerning = true
                 genMipMaps = false
                 color = Color.WHITE
-                borderWidth = if (bold) (rasterSize * 0.018f).coerceAtLeast(0.65f) else 0f
-                borderColor = Color.WHITE
+                // Remove the white halo that bloomed around compact UI text.
+                borderWidth = 0f
                 minFilter = Texture.TextureFilter.Linear
                 magFilter = Texture.TextureFilter.Linear
             }
