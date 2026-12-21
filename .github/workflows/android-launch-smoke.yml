@@ -25,7 +25,11 @@ jobs:
   launch-on-emulator:
     name: Install, launch, and verify rendered game screen
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
+    env:
+      # GitHub-hosted Linux runners do not expose /dev/kvm. Recent Android
+      # Emulator builds require this opt-in to boot with software CPU emulation.
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -53,8 +57,8 @@ jobs:
           heap-size: 512M
           disk-size: 4G
           emulator-port: 5554
-          emulator-boot-timeout: 300
-          disable-linux-hw-accel: auto
+          emulator-boot-timeout: 600
+          disable-linux-hw-accel: true
           disable-animations: true
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none
           pre-emulator-launch-script: |
@@ -79,7 +83,7 @@ jobs:
             done
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb shell input keyevent 82
-            timeout 12m ./gradlew --no-daemon --stacktrace :android:connectedDebugAndroidTest
+            timeout 15m ./gradlew --no-daemon --stacktrace :android:connectedDebugAndroidTest
 
       - name: Upload instrumentation test reports
         if: always()
