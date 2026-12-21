@@ -327,6 +327,8 @@ class BattleScreen(
             attackButton.isDisabled = !active || !attackReady
             lastAttackReady = attackReady
         }
+    }
+
     private fun chooseTile(index: Int) {
         if (overlay != Overlay.NONE) return
         val previousPicks = engine.selectedIndices.toList()
