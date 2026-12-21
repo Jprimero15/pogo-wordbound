@@ -209,7 +209,7 @@ class BattleScreen(
         roundedRect(25f, 151f, 430f, 426f, 17f, panelEdge)
         roundedRect(31f, 157f, 418f, 414f, 14f, parchment)
         roundedRect(41f, 539f, 398f, 29f, 8f, parchmentBright)
-        roundedRect(41f, 173f, 398f, 355f, 8f, Color(0.88f, 0.81f, 0.64f, 1f))
+        roundedRect(41f, 173f, 398f, 355f, 8f, boardSurface)
 
         if (overlay != Overlay.NONE) {
             roundedRect(31f, 315f, 418f, 224f, 22f, panelEdge)
