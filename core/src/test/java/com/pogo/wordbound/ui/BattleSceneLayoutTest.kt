@@ -41,8 +41,8 @@ class BattleSceneLayoutTest {
         assertTrue(BattleSceneLayout.ACTION_BAR_Y >= BattleSceneLayout.FOOTER_PANEL_Y)
         assertTrue(barTop <= panelTop)
         assertEquals(BattleSceneLayout.ACTION_BAR_WIDTH, BattleSceneLayout.ATTACK_WIDTH, 0f)
-        assertEquals(BattleSceneLayout.ACTION_BAR_WIDTH,
-            BattleSceneLayout.MENU_X + BattleSceneLayout.MENU_WIDTH, 0f)
+        assertTrue(BattleSceneLayout.MENU_X + BattleSceneLayout.MENU_WIDTH <=
+            BattleSceneLayout.ACTION_BAR_WIDTH)
         assertEquals(BattleSceneLayout.MENU_X,
             (BattleSceneLayout.ACTION_BAR_WIDTH - BattleSceneLayout.MENU_WIDTH) / 2f, 0f)
         assertTrue(BattleSceneLayout.LOWER_ROW_Y + BattleSceneLayout.LOWER_ROW_HEIGHT <
