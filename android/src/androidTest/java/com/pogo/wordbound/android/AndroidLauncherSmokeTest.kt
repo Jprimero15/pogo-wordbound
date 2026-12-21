@@ -119,6 +119,64 @@ class AndroidLauncherSmokeTest {
                 "BattleScreen",
                 activeScreen
             )
+
+            // Allow at least one complete battle frame. This catches failures thrown
+            // during BattleScreen.render(), not just constructor/transition failures.
+            Thread.sleep(500)
+            val battleFrameResult = AtomicInteger(Int.MIN_VALUE)
+            val battleFrameLatch = CountDownLatch(1)
+            lateinit var battleBitmap: Bitmap
+            scenario.onActivity { activity ->
+                assertEquals(
+                    "Battle screen crashed immediately after transition",
+                    "BattleScreen",
+                    activity.game.activeScreenName
+                )
+                val view = activity.window.decorView
+                battleBitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                PixelCopy.request(
+                    activity.window,
+                    battleBitmap,
+                    { result ->
+                        battleFrameResult.set(result)
+                        battleFrameLatch.countDown()
+                    },
+                    android.os.Handler(android.os.Looper.getMainLooper())
+                )
+            }
+            assertTrue(
+                "Timed out waiting for the battle screen to render",
+                battleFrameLatch.await(8, TimeUnit.SECONDS)
+            )
+            assertEquals(
+                "Android could not copy the battle screen",
+                PixelCopy.SUCCESS,
+                battleFrameResult.get()
+            )
+            val battleColors = HashSet<Int>()
+            val battleStepX = (battleBitmap.width / 48).coerceAtLeast(1)
+            val battleStepY = (battleBitmap.height / 48).coerceAtLeast(1)
+            var battleY = 0
+            while (battleY < battleBitmap.height) {
+                var battleX = 0
+                while (battleX < battleBitmap.width) {
+                    battleColors.add(battleBitmap.getPixel(battleX, battleY))
+                    battleX += battleStepX
+                }
+                battleY += battleStepY
+            }
+            battleBitmap.recycle()
+            assertTrue(
+                "Battle screen appears blank or failed to render (sampled colors: ${battleColors.size})",
+                battleColors.size > 20
+            )
+            scenario.onActivity { activity ->
+                assertEquals(
+                    "Battle screen left after its first rendered frame",
+                    "BattleScreen",
+                    activity.game.activeScreenName
+                )
+            }
         }
     }
 }
