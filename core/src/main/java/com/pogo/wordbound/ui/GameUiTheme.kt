@@ -28,6 +28,9 @@ internal class GameUiTheme : Disposable {
     private val greyButtonFlat = texture("depth-grey-rectangle-flat.png")
     private val goldTile = texture("depth-gold-square.png")
     private val blueTile = texture("depth-blue-square.png")
+    private val tileShadow = texture("round_brown_dark.png")
+    private val tileShadowDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileShadow))
+    private val tileShadowTint = Color(0.025f, 0.018f, 0.010f, 0.52f)
     private val panelBlue = texture("panel-grey-blue.png")
 
     private val backLeft = texture("barBack_horizontalLeft.png")
@@ -139,6 +142,21 @@ internal class GameUiTheme : Disposable {
         batch.draw(right, x + cap + fillMiddle, y, cap, height)
     }
 
+    /** Soft offset shadow beneath each square letter cell; drawn before Scene2D actors. */
+    fun drawBoardTileShadows(batch: SpriteBatch) {
+        batch.color = tileShadowTint
+        repeat(BoardTileLayout.TILE_COUNT) { index ->
+            tileShadowDrawable.draw(
+                batch,
+                BoardTileLayout.tileX(index) + 1.5f,
+                BoardTileLayout.tileY(index) - 3f,
+                BoardTileLayout.TILE_SIZE,
+                BoardTileLayout.TILE_SIZE
+            )
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
     fun drawWordTile(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, selected: Boolean) {
         (if (selected) selectedLetterTileDrawable else letterTileDrawable).draw(batch, x, y, width, height)
     }
@@ -164,7 +182,7 @@ internal class GameUiTheme : Disposable {
     override fun dispose() {
         listOf(
             goldButton, goldButtonFlat, greenButton, greenButtonFlat, blueButton, blueButtonFlat,
-            redButton, redButtonFlat, greyButton, greyButtonFlat, goldTile, blueTile, panelBlue,
+            redButton, redButtonFlat, greyButton, greyButtonFlat, goldTile, blueTile, tileShadow, panelBlue,
             backLeft, backMid, backRight, greenLeft, greenMid, greenRight, redLeft, redMid, redRight,
             blueLeft, blueMid, blueRight
         ).forEach(Texture::dispose)

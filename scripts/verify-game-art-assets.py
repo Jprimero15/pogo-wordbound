@@ -178,8 +178,18 @@ if "const val SLOT_HEIGHT = SLOT_WIDTH" not in tray_layout_path.read_text(encodi
 battle_screen_source = (ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt").read_text(encoding="utf-8")
 if "val drawSize = BoardTileLayout.TILE_SIZE +" not in battle_screen_source:
     raise SystemExit("Flying board tiles must preserve square aspect ratio")
-if "texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)" not in rendering_source:
-    raise SystemExit("Low-poly character sprites must use smooth mobile texture sampling")
+if "texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)" not in rendering_source:
+    raise SystemExit("64px Pixor pixel-art sprites must use crisp nearest-neighbour sampling")
+font_source = (ROOT / "core/src/main/java/com/pogo/wordbound/ui/GameFonts.kt").read_text(encoding="utf-8")
+if "SUPERSAMPLE = 4f" not in font_source:
+    raise SystemExit("Runtime typography must rasterize at 4x display density")
+if 'texture("round_brown_dark.png")' not in theme or "drawBoardTileShadows" not in battle_screen_source:
+    raise SystemExit("Square board cells must render a bundled soft shadow")
+tile_texture_dimensions = validate_png(UI / "depth-gold-square.png")
+if tile_texture_dimensions != (128, 128):
+    raise SystemExit(f"Expected 128x128 square tile source, got {tile_texture_dimensions}")
+if forest_dimensions[0] < 1024 or forest_dimensions[1] < 1024:
+    raise SystemExit("Forest backdrop must remain at least 1024px on each source axis")
 
 print(
     f"Verified {len(SPRITE_SHEETS)} Pixor sprite sheets and {len(loaded_textures)} Kenney UI textures. "

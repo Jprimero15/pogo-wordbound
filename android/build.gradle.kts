@@ -3,6 +3,7 @@ plugins { alias(libs.plugins.android.application) }
 val natives = configurations.create("natives")
 val gdxVersion = libs.versions.libgdx.get()
 val generatedJniLibs = layout.buildDirectory.dir("generated/jniLibs")
+val stableDebugKeystore = rootProject.file("config/pogo-wordbound-debug.keystore")
 
 android {
     namespace = "com.pogo.wordbound.android"
@@ -11,14 +12,25 @@ android {
         applicationId = "com.pogo.wordbound"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+    }
+    signingConfigs {
+        // Public, repository-pinned debug identity. Never reuse for release signing.
+        create("stableDebug") {
+            storeFile = stableDebugKeystore
+            storeType = "PKCS12"
+            storePassword = "android"
+            keyAlias = "pogo-debug"
+            keyPassword = "android"
+        }
     }
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            signingConfig = signingConfigs.getByName("stableDebug")
         }
         release {
             isMinifyEnabled = true

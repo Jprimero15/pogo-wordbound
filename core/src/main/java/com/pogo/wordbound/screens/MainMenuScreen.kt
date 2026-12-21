@@ -151,7 +151,8 @@ class MainMenuScreen(
     }
 
     private fun drawCenteredFit(
-        text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float,
+        text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float,
+        @Suppress("UNUSED_PARAMETER") minScale: Float,
         color: Color, typeface: BitmapFont = font
     ) {
         var scale = preferredScale
@@ -159,7 +160,8 @@ class MainMenuScreen(
         GameFonts.applyScale(typeface, scale)
         layout.setText(typeface, text)
         if (layout.width > maxWidth && layout.width > 0f) {
-            scale = (scale * maxWidth / layout.width).coerceAtLeast(minScale)
+            // Fit always wins over a preferred minimum so long menu copy never overflows.
+            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.01f)
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }

@@ -25,7 +25,8 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - A locally vendored Kenney CC0 forest backdrop (clouds, pine canopy, rolling hills, and ground), center-cropped for portrait screens without stretching and recolored into four wave-biome palettes.
 - Layered 2.5D forest scenes with distant Kenney scenery, Pixor mid-ground birch trees, animated shrubs, and opposing animated character sprites from locally vendored Pixor low-poly 3D renders.
 - Modern 2.5D interface: Kenney depth-gradient gold tiles, blue selected cells, color-coded raised action buttons, single-surface panels, and a larger word tray sized to support all 15-letter words.
-- Responsive combat presentation: character lunge/recoil, squash/stretch, sprite-based slash/magic/impact effects, improved battle HUD spacing, and result cards that replace the hidden board.
+- Responsive combat presentation: character lunge/recoil, squash/stretch, sprite-based slash/magic/impact effects with expanding spark bursts, improved battle HUD spacing, and result cards that replace the hidden board.
+- Square letter board with 128px rounded Kenney tile sources, six-unit gutters, soft offset shadows, center-origin selection pulses, and animated return flights when undoing a word.
 - Local CC0 audio cues for tile selection/undo, UI taps, invalid words, attacks, magic, healing, and encounter results.
 - Offline-first art pipeline: every runtime PNG is bundled under `assets/images`; the game never downloads art at runtime.
 
@@ -40,6 +41,10 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 | JDK | 17 |
 | Compile / Target SDK | 36 |
 | Minimum SDK | 24 |
+
+## Debug APK updates
+
+The debug variant keeps the package name `com.pogo.wordbound.debug`, now uses version code 2, and is signed with the repository-pinned **debug-only** key in `config/pogo-wordbound-debug.keystore`. This gives future CI debug APKs a stable signing identity so Android can install them with `adb install -r` over earlier builds signed with this same key. Do not use this key for release builds. A previously installed debug APK signed with a different certificate must be uninstalled once before installing this stable-key build.
 
 ## Build
 
@@ -69,7 +74,7 @@ Pogo and Wordbound use an original red-panda adventurer, woodland creatures, and
 
 The battle action row uses Scene2D `Table` layout so button widths and spacing are resolved together instead of being positioned independently. Selected letters animate from their original board cells into textured word-tray slots. Tapping either a selected board cell or its word-tray slot removes that pick and every later pick while preserving the earlier selection prefix.
 
-Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-freetype`. Glyphs are rasterized at 2x the active display density and linearly filtered; all text is fitted with a single uniform scale factor rather than stretched horizontally. NinePatch drawables preserve the Kenney control corners when panels, buttons, and tiles change size. The font is distributed under the SIL Open Font License 1.1; see `assets/fonts/RobotoCondensed-OFL.txt`.
+Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-freetype`. Glyphs are rasterized at 4x the active display density and linearly filtered; all text is fitted with a single uniform scale factor rather than stretched horizontally. A requested minimum display size is never allowed to force long labels beyond their available width. The 64px Pixor sprites use nearest-neighbour sampling to preserve their original pixel-art edges; the 1024px forest plate and 512px VFX sources retain smooth filtering. NinePatch drawables preserve the Kenney control corners when panels, buttons, and tiles change size. The font is distributed under the SIL Open Font License 1.1; see `assets/fonts/RobotoCondensed-OFL.txt`.
 
 ## Vendored art and licences
 

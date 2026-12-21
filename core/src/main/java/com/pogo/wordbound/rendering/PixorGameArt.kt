@@ -83,7 +83,9 @@ class PixorGameArt : Disposable {
         val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
         // Shaded low-poly renders are not pixel art; bilinear sampling avoids
         // jagged stair-steps when sprite cells scale fractionally on phones.
-        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        // These source sheets are deliberate 64px pixel-art renders. Nearest
+        // sampling keeps outlines crisp instead of blurring them across phones.
+        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
         check(texture.width == cell * columns && texture.height == cell * rows) {
             "Invalid Pixor sprite sheet $file: ${texture.width}x${texture.height}; " +
                 "expected ${cell * columns}x${cell * rows}"
@@ -172,6 +174,7 @@ class PixorGameArt : Disposable {
             batch.color = starTint
             val sparkSize = 38f + progress * 34f
             batch.draw(starEffect, 342f - sparkSize / 2f, 676f - sparkSize / 2f, sparkSize, sparkSize)
+            drawBurst(batch, 342f, 676f, progress, 4, 46f, 18f, progress * 210f)
         }
         if (spellPulse > 0f) {
             val progress = (1f - spellPulse / 0.58f).coerceIn(0f, 1f)
@@ -184,6 +187,7 @@ class PixorGameArt : Disposable {
             batch.color = starTint
             val starSize = 44f + progress * 42f
             batch.draw(starEffect, 342f - starSize / 2f, 676f - starSize / 2f, starSize, starSize)
+            drawBurst(batch, 342f, 676f, progress, 6, 58f, 21f, -progress * 250f)
         }
         if (heroHit > 0f) {
             val progress = (1f - heroHit / 0.60f).coerceIn(0f, 1f)
@@ -193,6 +197,29 @@ class PixorGameArt : Disposable {
             batch.draw(starEffect, 139f - size / 2f, 686f - size / 2f, size, size)
         }
         batch.color = white
+    }
+
+    /** Small orbiting spark fragments, reused from the bundled CC0 star texture. */
+    private fun drawBurst(
+        batch: SpriteBatch,
+        centerX: Float,
+        centerY: Float,
+        progress: Float,
+        count: Int,
+        radius: Float,
+        particleSize: Float,
+        rotation: Float
+    ) {
+        val fade = (1f - progress).coerceIn(0f, 1f)
+        for (index in 0 until count) {
+            val angle = progress * 2.8f + index * (2f * kotlin.math.PI.toFloat() / count)
+            val distance = radius * (0.35f + progress * 0.75f)
+            val size = particleSize * fade.coerceAtLeast(0.25f)
+            val x = centerX + kotlin.math.cos(angle) * distance - size / 2f
+            val y = centerY + kotlin.math.sin(angle) * distance - size / 2f
+            batch.draw(starEffect, x, y, size / 2f, size / 2f, size, size,
+                1f, 1f, rotation + index * 37f)
+        }
     }
 
     /**

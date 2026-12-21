@@ -16,7 +16,7 @@ import kotlin.math.ceil
  * 480x854 logical coordinate system to avoid scaling a tiny default bitmap.
  */
 internal object GameFonts {
-    private const val SUPERSAMPLE = 3f
+    private const val SUPERSAMPLE = 4f
     private const val BASE_WORLD_SIZE = 16f
 
     private val pixelScale: Float by lazy {
@@ -30,7 +30,7 @@ internal object GameFonts {
         get() = 1f / (pixelScale * SUPERSAMPLE)
 
     private val rasterSize: Int
-        get() = ceil(BASE_WORLD_SIZE * pixelScale * SUPERSAMPLE).toInt().coerceIn(24, 192)
+        get() = ceil(BASE_WORLD_SIZE * pixelScale * SUPERSAMPLE).toInt().coerceIn(32, 256)
 
     fun createRegular(): BitmapFont = create(bold = false)
 
@@ -78,7 +78,7 @@ internal object GameFonts {
                 color = Color.WHITE
                 // The previous bold font was generated identically to regular.
                 // A restrained same-colour edge provides clearer display weight.
-                borderWidth = if (bold) 1.1f else 0f
+                borderWidth = if (bold) 2.0f else 0f
                 borderColor = Color.WHITE
                 borderStraight = true
                 minFilter = Texture.TextureFilter.Linear

@@ -96,7 +96,9 @@ class BattleScreen(
     private var lastPotionLabel = -1
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
+    private data class TileReturnFlight(val startedAt: Float, val sourceX: Float, val sourceY: Float)
     private val tileFlights = HashMap<Int, Float>()
+    private val tileReturnFlights = HashMap<Int, TileReturnFlight>()
     private var hitFlash = 0f
     private var attackPulse = 0f
     private var spellPulse = 0f
@@ -159,6 +161,7 @@ class BattleScreen(
         if (overlay == Overlay.NONE) {
             theme.panelDrawable.draw(batch, 23f, 168f, 434f, 402f)
             theme.panelDrawable.draw(batch, 22f, 8f, 436f, 128f)
+            theme.drawBoardTileShadows(batch)
         } else {
             // Replace the board and footer with a single result card.
             theme.panelDrawable.draw(batch, 39f, 309f, 402f, 246f)
@@ -218,6 +221,7 @@ class BattleScreen(
                 pad(0f)
                 label.setAlignment(Align.center)
                 GameFonts.fitLabel(label, BoardTileLayout.TILE_WIDTH - 14f, 1.24f)
+                setOrigin(Align.center)
                 setBounds(x, y, BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT)
             }
             tileButtons.add(button)
@@ -304,7 +308,7 @@ class BattleScreen(
                 lastTileSelected[index] = selected
             }
             // Keep the empty selected tile visible and tappable so it can be removed.
-            actor.isVisible = active
+            actor.isVisible = active && index !in tileReturnFlights
             actor.isDisabled = !active
             val pulse = if (selected) sin(elapsed * 7f + index) * 0.012f else 0f
             val newScale = 1f + pulse
@@ -361,10 +365,21 @@ class BattleScreen(
             if (pickedOrder >= 0) {
                 audio.undoTile()
                 // The tapped tile and every later pick are returned to the board.
-                previousPicks.drop(pickedOrder).forEach(tileFlights::remove)
+                val trayStart = WordTrayLayout.startX(previousPicks.size)
+                previousPicks.drop(pickedOrder).forEachIndexed { offset, removedIndex ->
+                    val order = pickedOrder + offset
+                    tileFlights.remove(removedIndex)
+                    tileReturnFlights[removedIndex] = TileReturnFlight(
+                        elapsed,
+                        trayStart + order * (WordTrayLayout.SLOT_WIDTH + WordTrayLayout.SLOT_GAP) +
+                            WordTrayLayout.SLOT_WIDTH / 2f,
+                        WordTrayLayout.CENTER_Y
+                    )
+                }
                 status = "THAT TILE AND ALL LATER PICKS RETURNED."
             } else {
                 audio.selectTile()
+                tileReturnFlights.remove(index)
                 tileFlights[index] = elapsed
                 status = "TAP A PICKED TILE TO UNDO IT AND ALL LATER PICKS."
             }
@@ -374,6 +389,7 @@ class BattleScreen(
 
     private fun showResult(result: WordResult) {
         tileFlights.clear()
+        tileReturnFlights.clear()
         when (result.kind) {
             WordResultKind.TOO_SHORT -> {
                 audio.error()
@@ -452,7 +468,9 @@ class BattleScreen(
     }
 
     private fun drawSelectionFlights() {
-        if (overlay != Overlay.NONE || engine.selectedIndices.isEmpty()) return
+        if (overlay != Overlay.NONE ||
+            (engine.selectedIndices.isEmpty() && tileReturnFlights.isEmpty())
+        ) return
         val selected = engine.selectedIndices
         val slotWidth = WordTrayLayout.SLOT_WIDTH
         val slotHeight = WordTrayLayout.SLOT_HEIGHT
@@ -500,6 +518,26 @@ class BattleScreen(
                 drawCenteredFit(letter, targetX, trayY + 3f, slotWidth - 7f, 0.88f, 0.62f, letterInk)
             }
         }
+
+        // Undo returns the tapped letter and every later pick to their exact
+        // board cells. Destination actors stay hidden until the flight lands.
+        val returnIterator = tileReturnFlights.entries.iterator()
+        while (returnIterator.hasNext()) {
+            val (index, flight) = returnIterator.next()
+            val t = ((elapsed - flight.startedAt) / 0.24f).coerceIn(0f, 1f)
+            val eased = 1f - (1f - t) * (1f - t) * (1f - t)
+            val targetX = BoardTileLayout.tileX(index) + BoardTileLayout.TILE_SIZE / 2f
+            val targetY = BoardTileLayout.tileY(index) + BoardTileLayout.TILE_SIZE / 2f
+            val drawX = flight.sourceX + (targetX - flight.sourceX) * eased
+            val drawY = flight.sourceY + (targetY - flight.sourceY) * eased - sin(t * PI).toFloat() * 13f
+            val drawSize = WordTrayLayout.SLOT_WIDTH +
+                (BoardTileLayout.TILE_SIZE - WordTrayLayout.SLOT_WIDTH) * eased
+            theme.drawWordTile(batch, drawX - drawSize / 2f, drawY - drawSize / 2f,
+                drawSize, drawSize, selected = false)
+            drawCenteredFit(engine.tiles[index].toString(), drawX, drawY + 3f,
+                drawSize - 8f, 0.92f, 0.45f, letterInk)
+            if (t >= 1f) returnIterator.remove()
+        }
         batch.end()
     }
 
@@ -518,7 +556,8 @@ class BattleScreen(
     }
 
     private fun drawAtFit(
-        text: String, x: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float,
+        text: String, x: Float, y: Float, maxWidth: Float, preferredScale: Float,
+        @Suppress("UNUSED_PARAMETER") minScale: Float,
         color: Color, typeface: BitmapFont = font
     ) {
         var scale = preferredScale
@@ -526,7 +565,8 @@ class BattleScreen(
         GameFonts.applyScale(typeface, scale)
         layout.setText(typeface, text)
         if (layout.width > maxWidth && layout.width > 0f) {
-            scale = (scale * maxWidth / layout.width).coerceAtLeast(minScale)
+            // Fit always wins over a preferred minimum: never let long copy overflow.
+            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.01f)
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
@@ -534,7 +574,8 @@ class BattleScreen(
     }
 
     private fun drawCenteredFit(
-        text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float, minScale: Float,
+        text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float,
+        @Suppress("UNUSED_PARAMETER") minScale: Float,
         color: Color, typeface: BitmapFont = font
     ) {
         var scale = preferredScale

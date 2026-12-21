@@ -15,6 +15,29 @@ class BoardTileLayoutTest {
     }
 
     @Test
+    fun boardCellsUseExactSixUnitGuttersOnBothAxes() {
+        for (index in 0 until BoardTileLayout.TILE_COUNT) {
+            if (index % BoardTileLayout.COLUMNS != BoardTileLayout.COLUMNS - 1) {
+                val horizontalGap = BoardTileLayout.tileX(index + 1) -
+                    BoardTileLayout.tileX(index) - BoardTileLayout.TILE_WIDTH
+                assertEquals(BoardTileLayout.GAP_X, horizontalGap, 0f)
+            }
+            if (index + BoardTileLayout.COLUMNS < BoardTileLayout.TILE_COUNT) {
+                val verticalGap = BoardTileLayout.tileY(index) -
+                    BoardTileLayout.tileY(index + BoardTileLayout.COLUMNS) -
+                    BoardTileLayout.TILE_HEIGHT
+                assertEquals(BoardTileLayout.GAP_Y, verticalGap, 0f)
+            }
+        }
+        assertEquals(BoardTileLayout.BOARD_X, BoardTileLayout.tileX(0), 0f)
+        assertEquals(
+            BoardTileLayout.BOARD_X + BoardTileLayout.BOARD_WIDTH,
+            BoardTileLayout.tileX(BoardTileLayout.COLUMNS - 1) + BoardTileLayout.TILE_WIDTH,
+            0f
+        )
+    }
+
+    @Test
     fun everyBoardCellMapsToItsRowMajorEngineIndex() {
         for (index in 0 until BoardTileLayout.TILE_COUNT) {
             val left = BoardTileLayout.tileX(index)
