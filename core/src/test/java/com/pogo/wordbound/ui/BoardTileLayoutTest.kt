@@ -10,13 +10,14 @@ class BoardTileLayoutTest {
     fun boardUsesFourColumnsAndFiveRowsOfSquareTiles() {
         assertEquals(4, BoardTileLayout.COLUMNS)
         assertEquals(5, BoardTileLayout.ROWS)
+        assertEquals(68f, BoardTileLayout.TILE_SIZE, 0f)
         assertEquals(BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT, 0f)
         assertEquals(284f, BoardTileLayout.BOARD_WIDTH, 0f)
         assertEquals(356f, BoardTileLayout.BOARD_HEIGHT, 0f)
     }
 
     @Test
-    fun boardCellsUseExactEightUnitGuttersOnBothAxes() {
+    fun boardCellsUseExactFourUnitGuttersOnBothAxes() {
         for (index in 0 until BoardTileLayout.TILE_COUNT) {
             if (index % BoardTileLayout.COLUMNS != BoardTileLayout.COLUMNS - 1) {
                 val horizontalGap = BoardTileLayout.tileX(index + 1) -
