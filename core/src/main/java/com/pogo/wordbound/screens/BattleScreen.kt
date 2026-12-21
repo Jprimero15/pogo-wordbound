@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
@@ -55,7 +56,8 @@ class BattleScreen(
     private val stage = Stage(viewport)
     private val uiRoot = Group()
     private val actionBar = Table()
-    private val input = InputMultiplexer(stage, this)
+    private val input = InputMultiplexer(this, stage)
+    private val touchPoint = Vector2()
     private var offsetX = 0f
     private var offsetY = 0f
     private val tileButtons = ArrayList<TextButton>(BattleEngine.TILE_COUNT)
@@ -212,8 +214,8 @@ class BattleScreen(
         shapes.circle(344f + shake, 700f, 88f)
         roundedRect(58f + shake, 620f, 365f, 10f, 5f, forestDeep)
 
-        CharacterRenderer.drawHero(shapes, 139f + shake, 690f, 1.0f, elapsed, hitFlash > 0f)
-        CharacterRenderer.drawEnemy(shapes, 342f + shake, 690f, 1.0f, engine.wave - 1, attackPulse > 0f)
+        CharacterRenderer.drawHeroDuel(shapes, 139f + shake, 685f, 0.90f, elapsed, hitFlash > 0f)
+        CharacterRenderer.drawEnemyDuel(shapes, 342f + shake, 685f, 0.90f, engine.wave - 1, elapsed, attackPulse > 0f)
         drawHealthBars()
 
         // Layered carved board: outer wood, inset brass lip and warm felt.
@@ -256,8 +258,8 @@ class BattleScreen(
         drawAtFit(chapterName(engine.wave), 43f, 808f, 210f, 0.53f, 0.38f, muted)
         drawAtFit("WAVE ${engine.wave}", 282f, 824f, 88f, 0.70f, 0.48f, gold)
         drawAtFit("LV ${engine.level}", 378f, 824f, 62f, 0.70f, 0.44f, parchmentBright)
-        drawCenteredFit("POGO", 139f, 765f, 150f, 0.88f, 0.72f, parchmentBright)
-        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 765f, 188f, 0.72f, 0.42f, parchmentBright, displayFont)
+        drawCenteredFit("POGO", 139f, 784f, 150f, 0.88f, 0.72f, parchmentBright)
+        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 784f, 188f, 0.72f, 0.42f, parchmentBright, displayFont)
         drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 629f, 138f, 0.54f, 0.40f, parchmentBright)
         drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 629f, 150f, 0.54f, 0.38f, parchmentBright)
         drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 100f, 0.56f, 0.40f, gold)
@@ -295,13 +297,8 @@ class BattleScreen(
             val button = TextButton(engine.tiles[index].toString(), theme.tileStyle).apply {
                 pad(0f)
                 label.setAlignment(Align.center)
-                label.setFontScale(0.94f)
+                GameFonts.fitLabel(label, tileWidth - 16f, 1.16f)
                 setBounds(x, y, tileWidth, tileHeight)
-                addListener(object : ClickListener() {
-                    override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        chooseTile(index)
-                    }
-                })
             }
             tileButtons.add(button)
             uiRoot.addActor(button)
@@ -358,7 +355,7 @@ class BattleScreen(
         val actor = TextButton(text, style).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            label.setFontScale(when (text) { "MENU" -> 0.82f; "SPELL 40" -> 0.84f; "TONIC" -> 0.84f; else -> 0.92f })
+            GameFonts.fitLabel(label, width - 20f, 1.0f)
             setBounds(x, y, width, height)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) = action()
@@ -378,6 +375,7 @@ class BattleScreen(
             val letter = engine.tiles[index]
             if (lastTileLetters[index] != letter || lastTileSelected[index] != selected) {
                 actor.setText(if (selected) "" else letter.toString())
+                if (!selected) GameFonts.fitLabel(actor.label, tileWidth - 16f, 1.16f)
                 actor.style = if (selected) theme.selectedTileStyle else theme.tileStyle
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
@@ -422,12 +420,12 @@ class BattleScreen(
         }
         if (lastManaLabel != engine.mana) {
             spellButton.setText("SPELL  ${engine.mana}/40")
-            spellButton.label.setFontScale(0.80f)
+            GameFonts.fitLabel(spellButton.label, spellButton.width - 20f, 1.0f)
             lastManaLabel = engine.mana
         }
         if (lastPotionLabel != engine.potions) {
             potionButton.setText("TONIC x${engine.potions}")
-            potionButton.label.setFontScale(0.80f)
+            GameFonts.fitLabel(potionButton.label, potionButton.width - 20f, 1.0f)
             lastPotionLabel = engine.potions
         }
     }
@@ -604,8 +602,8 @@ class BattleScreen(
         typeface.color = color
         GameFonts.applyScale(typeface, scale)
         layout.setText(typeface, text)
-        while (layout.width > maxWidth && scale > minScale) {
-            scale = (scale - 0.035f).coerceAtLeast(minScale)
+        if (layout.width > maxWidth && layout.width > 0f) {
+            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.30f)
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
@@ -620,8 +618,8 @@ class BattleScreen(
         typeface.color = color
         GameFonts.applyScale(typeface, scale)
         layout.setText(typeface, text)
-        while (layout.width > maxWidth && scale > minScale) {
-            scale = (scale - 0.035f).coerceAtLeast(minScale)
+        if (layout.width > maxWidth && layout.width > 0f) {
+            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.30f)
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
@@ -654,7 +652,29 @@ class BattleScreen(
     }
     override fun keyUp(keycode: Int) = false
     override fun keyTyped(character: Char) = false
-    override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int) = false
+    override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        // Handle board taps before Scene2D. Selected tiles have intentionally
+        // blank labels while their flying letter is in the word tray, so use
+        // the stable board grid instead of depending on a label hit target.
+        if (overlay != Overlay.NONE || engine.isGameOver) return false
+        touchPoint.set(screenX.toFloat(), screenY.toFloat())
+        viewport.unproject(touchPoint)
+        val localX = touchPoint.x - offsetX
+        val localY = touchPoint.y - offsetY
+        for (index in 0 until BattleEngine.TILE_COUNT) {
+            val column = index % BattleEngine.COLUMNS
+            val row = index / BattleEngine.COLUMNS
+            val x = boardX + column * (tileWidth + tileGapX)
+            val y = boardY + (BattleEngine.ROWS - 1 - row) * (tileHeight + tileGapY)
+            if (localX >= x && localX <= x + tileWidth &&
+                localY >= y && localY <= y + tileHeight
+            ) {
+                chooseTile(index)
+                return true
+            }
+        }
+        return false
+    }
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int) = false
     override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int) = false
     override fun touchDragged(screenX: Int, screenY: Int, pointer: Int) = false
