@@ -70,4 +70,13 @@ tasks.register("copyAndroidNatives") {
     }
 }
 
-tasks.named("preBuild").configure { dependsOn("copyAndroidNatives") }
+// 2.5D character, enemy and woodland sprite sheets are fetched from their
+// pinned Pixor CC0 library URLs before Android assets are merged. The built APK
+// contains local copies, so gameplay never requires an Internet connection.
+tasks.register<Exec>("fetchPixorGameArt") {
+    commandLine("bash", rootProject.file("scripts/fetch-pixor-assets.sh").absolutePath)
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("copyAndroidNatives", "fetchPixorGameArt")
+}
