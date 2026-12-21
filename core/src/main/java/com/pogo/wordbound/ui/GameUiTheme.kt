@@ -30,6 +30,13 @@ internal class GameUiTheme : Disposable {
     private val tileShadowDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileShadow))
     private val tileShadowTint = Color(0.025f, 0.018f, 0.010f, 0.52f)
     private val panelBlue = texture("panel-grey-blue.png")
+    private val darkWood = texture("oga-dark-wood-board.jpg")
+    private val goldFrame = texture("oga-golden-border.png")
+    private val swordIcon = texture("kenney-sword.png")
+    private val shieldIcon = texture("kenney-shield.png")
+    private val refreshIcon = texture("kenney-refresh.png")
+    private val woodSurfaceTint = Color(0.94f, 0.82f, 0.66f, 1f)
+    private val goldIconTint = Color(1f, 0.80f, 0.34f, 1f)
 
     private val backLeft = texture("barBack_horizontalLeft.png")
     private val backMid = texture("barBack_horizontalMid.png")
@@ -91,6 +98,62 @@ internal class GameUiTheme : Disposable {
             Color(0.18f, 0.12f, 0.06f, 1f)
         )
         attackReadyStyle = primaryButtonStyle
+    }
+
+    /**
+     * Draw a locally bundled wood surface, center-cropped to the destination
+     * ratio so portrait grain is never stretched into a wide strip. Optional
+     * gilded trim is reserved for the square letter-board frame.
+     */
+    fun drawWoodPanel(
+        batch: SpriteBatch,
+        x: Float,
+        y: Float,
+        width: Float,
+        height: Float,
+        ornate: Boolean = false
+    ) {
+        if (width <= 0f || height <= 0f) return
+        val sourceWidth = darkWood.width
+        val sourceHeight = darkWood.height
+        val sourceAspect = sourceWidth.toFloat() / sourceHeight
+        val targetAspect = width / height
+        var sourceX = 0
+        var sourceY = 0
+        var cropWidth = sourceWidth
+        var cropHeight = sourceHeight
+        if (sourceAspect > targetAspect) {
+            cropWidth = (sourceHeight * targetAspect).toInt().coerceIn(1, sourceWidth)
+            sourceX = (sourceWidth - cropWidth) / 2
+        } else {
+            cropHeight = (sourceWidth / targetAspect).toInt().coerceIn(1, sourceHeight)
+            sourceY = (sourceHeight - cropHeight) / 2
+        }
+        batch.color = woodSurfaceTint
+        batch.draw(
+            darkWood, x, y, width, height,
+            sourceX, sourceY, cropWidth, cropHeight, false, false
+        )
+        batch.color = Color.WHITE
+        if (ornate) {
+            batch.draw(goldFrame, x, y, width, height)
+        }
+        batch.color = Color.WHITE
+    }
+
+    fun drawSwordIcon(batch: SpriteBatch, x: Float, y: Float, size: Float) =
+        drawIcon(batch, swordIcon, x, y, size)
+
+    fun drawShieldIcon(batch: SpriteBatch, x: Float, y: Float, size: Float) =
+        drawIcon(batch, shieldIcon, x, y, size)
+
+    fun drawRefreshIcon(batch: SpriteBatch, x: Float, y: Float, size: Float) =
+        drawIcon(batch, refreshIcon, x, y, size)
+
+    private fun drawIcon(batch: SpriteBatch, texture: Texture, x: Float, y: Float, size: Float) {
+        batch.color = goldIconTint
+        batch.draw(texture, x, y, size, size)
+        batch.color = Color.WHITE
     }
 
     fun drawHealthBar(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, ratio: Float, enemy: Boolean) {
@@ -168,6 +231,7 @@ internal class GameUiTheme : Disposable {
         listOf(
             goldButton, goldButtonFlat, greenButton, greenButtonFlat, blueButton, blueButtonFlat,
             greyButton, greyButtonFlat, goldTile, blueTile, tileShadow, panelBlue,
+            darkWood, goldFrame, swordIcon, shieldIcon, refreshIcon,
             backLeft, backMid, backRight, greenLeft, greenMid, greenRight, redLeft, redMid, redRight,
         ).forEach(Texture::dispose)
         font.dispose()
