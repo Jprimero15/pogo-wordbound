@@ -194,6 +194,54 @@ class BattleEngineTest {
     }
 
     @Test
+    fun corruptedExtremeProgressIsClampedWithoutOverflow() {
+        val engine = BattleEngine(
+            dictionary = dictionary,
+            random = Random(59),
+            initialWave = Int.MAX_VALUE,
+            initialScore = Int.MAX_VALUE,
+            initialGold = Int.MAX_VALUE,
+            initialLevel = Int.MAX_VALUE,
+            initialExperience = Int.MAX_VALUE,
+            initialEnemyHealth = 20
+        )
+        assertEquals(BattleEngine.MAX_WAVE, engine.wave)
+        assertEquals(BattleEngine.MAX_LEVEL, engine.level)
+        assertEquals(0, engine.experience)
+        assertEquals(
+            BattleEngine.BASE_HEALTH + (BattleEngine.MAX_LEVEL - 1) * 8,
+            engine.heroMaxHealth
+        )
+
+        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        listOf(0, 17, 34).forEach(engine::selectTile)
+        assertEquals(WordResultKind.VICTORY, engine.submitWord().kind)
+        assertEquals(BattleEngine.MAX_WAVE, engine.wave)
+        assertEquals(BattleEngine.MAX_LEVEL, engine.level)
+        assertEquals(0, engine.experience)
+        assertEquals(Int.MAX_VALUE, engine.score)
+        assertEquals(Int.MAX_VALUE, engine.gold)
+    }
+
+    @Test
+    fun experienceCanReachButNeverOverflowTheMaximumLevel() {
+        val engine = BattleEngine(
+            dictionary = dictionary,
+            random = Random(60),
+            initialLevel = BattleEngine.MAX_LEVEL - 1,
+            initialExperience = (BattleEngine.MAX_LEVEL - 1) * 50 - 1,
+            initialEnemyHealth = 20
+        )
+        putWord(engine, "CAT", intArrayOf(0, 17, 34))
+        listOf(0, 17, 34).forEach(engine::selectTile)
+
+        assertEquals(WordResultKind.VICTORY, engine.submitWord().kind)
+        assertEquals(BattleEngine.MAX_LEVEL, engine.level)
+        assertEquals(0, engine.experience)
+        assertEquals(BattleEngine.BASE_HEALTH + (BattleEngine.MAX_LEVEL - 1) * 8, engine.heroMaxHealth)
+    }
+
+    @Test
     fun restartingResetsAllRunProgress() {
         val engine = BattleEngine(
             dictionary, Random(43), initialWave = 5, initialScore = 90, initialGold = 20,
