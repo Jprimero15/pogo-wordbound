@@ -17,10 +17,6 @@ class PogoWordboundGame : Game() {
     private lateinit var progress: GameProgress
     private var transitionQueued = false
 
-    @Volatile
-    var activeScreenName: String = "Starting"
-        private set
-
     override fun create() {
         try {
             val dictionaryFile = Gdx.files.internal("data/dictionary/scowl-us-60.txt")
@@ -123,7 +119,6 @@ class PogoWordboundGame : Game() {
         // so skipping this lifecycle callback makes every visible button inert.
         previous?.hide()
         screen = next
-        activeScreenName = next.javaClass.simpleName
         Gdx.app.log("PogoWordbound", "Active screen: ${next.javaClass.simpleName}")
         next.show()
         next.resize(Gdx.graphics.width, Gdx.graphics.height)
