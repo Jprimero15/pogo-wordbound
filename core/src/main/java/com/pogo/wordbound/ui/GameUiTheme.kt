@@ -184,7 +184,7 @@ internal class GameUiTheme : Disposable {
         fontColor = color
         downFontColor = color
         overFontColor = color
-        disabledFontColor = Color(0.72f, 0.76f, 0.80f, 1f)
+        disabledFontColor = Color(0.24f, 0.27f, 0.29f, 1f)
     }
 
     override fun dispose() {

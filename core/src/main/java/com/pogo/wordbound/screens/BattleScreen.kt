@@ -16,7 +16,6 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
-import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
@@ -30,6 +29,7 @@ import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.BoardTileLayout
+import com.pogo.wordbound.ui.BattleSceneLayout
 import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.ui.WordTrayLayout
 import kotlin.math.PI
@@ -58,7 +58,7 @@ class BattleScreen(
     private val theme = GameUiTheme()
     private val stage = Stage(viewport)
     private val uiRoot = Group()
-    private val actionBar = Table()
+    private val actionBar = Group()
     private val input = InputMultiplexer(this, stage)
     private val touchPoint = Vector2()
     private var offsetX = 0f
@@ -86,8 +86,8 @@ class BattleScreen(
 
     private var overlay = Overlay.NONE
     private var elapsed = 0f
-    private var status = "TAP A PICKED TILE TO UNDO IT AND ALL LATER PICKS."
-    private var statusColor = muted
+    private var status = "TAP A PICKED TILE TO UNDO IT AND LATER PICKS."
+    private var statusColor = ink
     private var lastOverlayActive: Boolean? = null
     private var lastAttackReady: Boolean? = null
     private var lastSpellReady: Boolean? = null
@@ -159,15 +159,19 @@ class BattleScreen(
         // Give each region a clear gutter. The previous nested panel stacks
         // overlapped the board, status strip and action footer.
         if (overlay == Overlay.NONE) {
-            theme.panelDrawable.draw(batch, 23f, 168f, 434f, 402f)
-            theme.panelDrawable.draw(batch, 18f, 8f, 444f, 128f)
+            theme.panelDrawable.draw(batch, BattleSceneLayout.BOARD_PANEL_X, BattleSceneLayout.BOARD_PANEL_Y,
+                BattleSceneLayout.BOARD_PANEL_WIDTH, BattleSceneLayout.BOARD_PANEL_HEIGHT)
+            theme.panelDrawable.draw(batch, BattleSceneLayout.FOOTER_PANEL_X, BattleSceneLayout.FOOTER_PANEL_Y,
+                BattleSceneLayout.FOOTER_PANEL_WIDTH, BattleSceneLayout.FOOTER_PANEL_HEIGHT)
             theme.drawBoardTileShadows(batch)
         } else {
             // Replace the board and footer with a single result card.
             theme.panelDrawable.draw(batch, 39f, 309f, 402f, 246f)
         }
-        theme.panelDrawable.draw(batch, 26f, 790f, 428f, 48f)
-        theme.panelDrawable.draw(batch, 68f, 137f, 344f, 26f)
+        theme.panelDrawable.draw(batch, BattleSceneLayout.HEADER_PANEL_X, BattleSceneLayout.HEADER_PANEL_Y,
+            BattleSceneLayout.HEADER_PANEL_WIDTH, BattleSceneLayout.HEADER_PANEL_HEIGHT)
+        theme.panelDrawable.draw(batch, BattleSceneLayout.STATUS_PANEL_X, BattleSceneLayout.STATUS_PANEL_Y,
+            BattleSceneLayout.STATUS_PANEL_WIDTH, BattleSceneLayout.STATUS_PANEL_HEIGHT)
 
         if (overlay == Overlay.NONE) {
             val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
@@ -180,10 +184,10 @@ class BattleScreen(
 
     private fun drawHud() {
         batch.begin()
-        drawAtFit("POGO: WORDBOUND", 43f, 824f, 196f, 0.98f, 0.72f, parchmentBright, displayFont)
-        drawAtFit(chapterName(engine.wave), 43f, 808f, 210f, 0.64f, 0.44f, parchmentBright)
-        drawAtFit("WAVE ${engine.wave}", 282f, 824f, 88f, 0.72f, 0.50f, gold)
-        drawAtFit("LV ${engine.level}", 378f, 824f, 62f, 0.72f, 0.48f, parchmentBright)
+        drawAtFit("POGO: WORDBOUND", 43f, 824f, 196f, 0.98f, 0.72f, ink, displayFont)
+        drawAtFit(chapterName(engine.wave), 43f, 808f, 210f, 0.64f, 0.44f, ink)
+        drawAtFit("WAVE ${engine.wave}", 282f, 824f, 88f, 0.72f, 0.50f, ink)
+        drawAtFit("LV ${engine.level}", 378f, 824f, 62f, 0.72f, 0.48f, ink)
 
         drawCenteredFit("POGO", 139f, 766f, 150f, 0.98f, 0.78f, parchmentBright, displayFont)
         drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 188f, 0.82f, 0.52f, parchmentBright, displayFont)
@@ -228,29 +232,46 @@ class BattleScreen(
             uiRoot.addActor(button)
         }
 
-        attackButton = button("ATTACK", theme.attackIdleStyle, 0f, 0f, 390f, 50f, parent = actionBar) {
+        // Explicit bounds keep the attack control from being stretched by a
+        // spanning table cell when the viewport grows or shrinks.
+        attackButton = button(
+            "ATTACK", theme.attackIdleStyle,
+            BattleSceneLayout.ATTACK_X, BattleSceneLayout.ATTACK_Y,
+            BattleSceneLayout.ATTACK_WIDTH, BattleSceneLayout.ATTACK_HEIGHT,
+            parent = actionBar
+        ) {
             if (engine.canSubmitWord) showResult(engine.submitWord())
         }
-        spellButton = button("SPELL 40", theme.spellButtonStyle, 0f, 0f, 190f, 48f, parent = actionBar) {
+        spellButton = button(
+            "SPELL 40", theme.spellButtonStyle,
+            BattleSceneLayout.SPELL_X, BattleSceneLayout.LOWER_ROW_Y,
+            BattleSceneLayout.SPELL_WIDTH, BattleSceneLayout.LOWER_ROW_HEIGHT,
+            parent = actionBar
+        ) {
             showResult(engine.castSpell())
         }
-        potionButton = button("TONIC", theme.dangerButtonStyle, 0f, 0f, 116f, 48f, parent = actionBar) {
+        potionButton = button(
+            "TONIC", theme.dangerButtonStyle,
+            BattleSceneLayout.POTION_X, BattleSceneLayout.LOWER_ROW_Y,
+            BattleSceneLayout.POTION_WIDTH, BattleSceneLayout.LOWER_ROW_HEIGHT,
+            parent = actionBar
+        ) {
             showResult(engine.usePotion())
         }
-        menuButton = button("MENU", theme.utilityButtonStyle, 0f, 0f, 78f, 48f, parent = actionBar) {
+        menuButton = button(
+            "MENU", theme.utilityButtonStyle,
+            BattleSceneLayout.MENU_X, BattleSceneLayout.LOWER_ROW_Y,
+            BattleSceneLayout.MENU_WIDTH, BattleSceneLayout.LOWER_ROW_HEIGHT,
+            parent = actionBar
+        ) {
             progress.saveCheckpoint(engine)
             onMenu()
         }
 
-        // Scene2D Table resolves row widths and spacing together.
-        actionBar.apply {
-            defaults().pad(3f)
-            add(attackButton).colspan(3).growX().height(50f).row()
-            add(spellButton).width(178f).height(48f)
-            add(potionButton).width(116f).height(48f)
-            add(menuButton).width(104f).height(48f)
-            setBounds(24f, 17f, 432f, 115f)
-        }
+        actionBar.setBounds(
+            BattleSceneLayout.ACTION_BAR_X, BattleSceneLayout.ACTION_BAR_Y,
+            BattleSceneLayout.ACTION_BAR_WIDTH, BattleSceneLayout.ACTION_BAR_HEIGHT
+        )
         uiRoot.addActor(actionBar)
 
         continueButton = button("CONTINUE", theme.primaryButtonStyle, 93f, 350f, 294f, 58f) {
@@ -381,7 +402,7 @@ class BattleScreen(
                 audio.selectTile()
                 tileReturnFlights.remove(index)
                 tileFlights[index] = elapsed
-                status = "TAP A PICKED TILE TO UNDO IT AND ALL LATER PICKS."
+                status = "TAP A PICKED TILE TO UNDO IT AND LATER PICKS."
             }
             statusColor = muted
         }

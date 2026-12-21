@@ -163,6 +163,28 @@ if "BoardTileLayout.hitTest(localX, localY)" not in battle_screen:
 if "if (engine.isSelected(index)) continue" in battle_screen:
     raise SystemExit("Selected board tiles must remain tappable undo targets")
 
+# Verify explicit menu/battle geometry and character grounding.
+battle_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/BattleSceneLayout.kt"
+menu_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/MenuSceneLayout.kt"
+if not battle_layout_path.is_file() or not menu_layout_path.is_file():
+    raise SystemExit("Missing tested menu/battle layout contracts")
+battle_layout = battle_layout_path.read_text(encoding="utf-8")
+menu_layout = menu_layout_path.read_text(encoding="utf-8")
+if "private val actionBar = Group()" not in battle_screen_source:
+    raise SystemExit("Battle footer must use explicit Group bounds, not a spanning Table cell")
+for token in ("ATTACK_HEIGHT", "SPELL_WIDTH", "POTION_WIDTH", "MENU_WIDTH", "STATUS_PANEL_Y"):
+    if token not in battle_layout:
+        raise SystemExit(f"Battle layout contract is missing {token}")
+for token in ("CONTENT_PANEL_WIDTH", "TITLE_PANEL_WIDTH", "STATS_PANEL_HEIGHT", "CHARACTER_SIZE"):
+    if token not in menu_layout:
+        raise SystemExit(f"Menu layout contract is missing {token}")
+shadow_path = UI / "round_brown_dark.png"
+if not shadow_path.is_file():
+    raise SystemExit("Missing character contact-shadow texture")
+validate_png(shadow_path)
+if "characterShadow" not in effect_source or "heroBreath" not in effect_source:
+    raise SystemExit("PixorGameArt must ground characters and render subtle idle breathing")
+
 # Guard the mobile board's square-cell geometry and dedicated square tile art.
 board_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/BoardTileLayout.kt"
 board_layout = board_layout_path.read_text(encoding="utf-8")

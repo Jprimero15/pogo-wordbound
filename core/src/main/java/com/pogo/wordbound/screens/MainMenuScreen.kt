@@ -27,6 +27,7 @@ import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.GameUiTheme
+import com.pogo.wordbound.ui.MenuSceneLayout
 
 /** New front end for the adventure: readable hierarchy, one-handed actions, and clear save state. */
 class MainMenuScreen(
@@ -102,7 +103,8 @@ class MainMenuScreen(
             defaults().pad(4f)
             add(start).growX().height(66f).padBottom(8f).row()
             add(continueRun).growX().height(58f)
-            setBounds(56f, 166f, 368f, 154f)
+            setBounds(MenuSceneLayout.ACTIONS_X, MenuSceneLayout.ACTIONS_Y,
+                MenuSceneLayout.ACTIONS_WIDTH, MenuSceneLayout.ACTIONS_HEIGHT)
         }
         uiRoot.addActor(menuActions)
     }
@@ -128,22 +130,25 @@ class MainMenuScreen(
         art.drawMenuCharacter(batch, elapsed)
 
         // Single-surface panels replace the previous nested wood/metal frames.
-        theme.panelDrawable.draw(batch, 27f, 153f, 426f, 178f)
-        theme.titleBannerDrawable.draw(batch, 50f, 345f, 380f, 100f)
-        theme.panelDrawable.draw(batch, 58f, 91f, 364f, 67f)
+        theme.panelDrawable.draw(batch, MenuSceneLayout.CONTENT_PANEL_X, MenuSceneLayout.CONTENT_PANEL_Y,
+            MenuSceneLayout.CONTENT_PANEL_WIDTH, MenuSceneLayout.CONTENT_PANEL_HEIGHT)
+        theme.titleBannerDrawable.draw(batch, MenuSceneLayout.TITLE_PANEL_X, MenuSceneLayout.TITLE_PANEL_Y,
+            MenuSceneLayout.TITLE_PANEL_WIDTH, MenuSceneLayout.TITLE_PANEL_HEIGHT)
+        theme.panelDrawable.draw(batch, MenuSceneLayout.STATS_PANEL_X, MenuSceneLayout.STATS_PANEL_Y,
+            MenuSceneLayout.STATS_PANEL_WIDTH, MenuSceneLayout.STATS_PANEL_HEIGHT)
 
         drawCenteredFit("POGO", 240f, 423f, 350f, 2.45f, 1.75f, darkInk, displayFont)
         drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.82f, 0.62f, darkInk, displayFont)
         drawCenteredFit("A WORD-POWERED FANTASY ADVENTURE", 240f, 366f, 350f, 0.62f, 0.42f, darkInk)
         drawCenteredFit(
             "BEST WAVE  ${progress.bestWave}     •     BEST SCORE  ${progress.bestScore}",
-            240f, 138f, 340f, 0.70f, 0.48f, parchment
+            240f, 138f, 340f, 0.70f, 0.48f, darkInk
         )
         drawCenteredFit(
             "OFFLINE DICTIONARY  •  ${dictionarySize} WORDS",
             240f, 116f, 340f, 0.62f, 0.42f, darkInk
         )
-        drawCenteredFit("SPELL WORDS  /  DEFEAT FOES  /  GROW STRONGER", 240f, 66f, 390f, 0.57f, 0.38f, muted)
+        drawCenteredFit("SPELL WORDS  /  DEFEAT FOES  /  GROW STRONGER", 240f, 66f, 390f, 0.57f, 0.38f, parchment)
         batch.end()
 
         stage.act(frame)
