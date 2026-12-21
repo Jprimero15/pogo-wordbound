@@ -1,0 +1,8 @@
+# Third-party UI art
+
+These PNG textures are sourced from Kenney's free UI packs and are dedicated under CC0 1.0.
+
+- UI Pack - Adventure: https://kenney.nl/assets/ui-pack-adventure
+- UI Pack - RPG Expansion: https://kenney.nl/assets/ui-pack-rpg-expansion
+
+Attribution is not required; credit is included here as a courtesy. Individual files were retrieved from https://github.com/Tiddybub/2d-assets. The included PNGs are the 2x variants for high-density mobile rendering.
