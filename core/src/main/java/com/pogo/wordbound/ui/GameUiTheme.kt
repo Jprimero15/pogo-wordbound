@@ -50,10 +50,22 @@ internal class GameUiTheme : Disposable {
         pixmap.fill()
         fills.indices.forEach { index ->
             val x = index * 64
+            // Dark outer rim, raised face and inset lower bevel create a small
+            // carved-wood / glazed-parchment button rather than a flat color tile.
             drawRounded(pixmap, x + 1, 1, 62, 62, 12, edges[index])
-            drawRounded(pixmap, x + 4, 4, 56, 56, 10, fills[index])
-            pixmap.setColor(1f, 1f, 1f, 0.14f)
-            pixmap.fillRectangle(x + 12, 46, 40, 5)
+            drawRounded(pixmap, x + 3, 3, 58, 58, 11, edges[index])
+            drawRounded(pixmap, x + 5, 6, 54, 52, 9, fills[index])
+            pixmap.setColor(0.035f, 0.025f, 0.018f, 0.20f)
+            pixmap.fillRectangle(x + 11, 8, 42, 4)
+            pixmap.setColor(1f, 1f, 1f, 0.25f)
+            pixmap.fillRectangle(x + 12, 49, 40, 3)
+            pixmap.setColor(1f, 1f, 1f, 0.10f)
+            pixmap.fillRectangle(x + 9, 44, 46, 2)
+            pixmap.setColor(1f, 0.94f, 0.76f, 0.12f)
+            pixmap.fillCircle(x + 12, 51, 3)
+            pixmap.setColor(0f, 0f, 0f, 0.10f)
+            pixmap.fillRectangle(x + 9, 9, 2, 38)
+            pixmap.fillRectangle(x + 53, 9, 2, 38)
         }
         texture = Texture(pixmap)
         texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
