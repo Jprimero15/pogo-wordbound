@@ -26,10 +26,12 @@ class BattleSceneLayoutTest {
         assertTrue(BattleSceneLayout.RIGHT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH <= panelRight)
         assertEquals(BoardTileLayout.BOARD_Y, BattleSceneLayout.SIDE_SLOT_Y, 0f)
         assertEquals(BoardTileLayout.BOARD_HEIGHT, BattleSceneLayout.SIDE_SLOT_HEIGHT, 0f)
+        assertEquals(15f, boardLeft - (BattleSceneLayout.LEFT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH), 0f)
+        assertEquals(15f, BattleSceneLayout.RIGHT_SIDE_SLOT_X - boardRight, 0f)
     }
 
     @Test
-    fun footerButtonsFitInsideFooterPanelAndDoNotOverlap() {
+    fun footerContainsOnlyThePrimaryWordActionAndCenteredMenuControl() {
         val panelRight = BattleSceneLayout.FOOTER_PANEL_X + BattleSceneLayout.FOOTER_PANEL_WIDTH
         val panelTop = BattleSceneLayout.FOOTER_PANEL_Y + BattleSceneLayout.FOOTER_PANEL_HEIGHT
         val barRight = BattleSceneLayout.ACTION_BAR_X + BattleSceneLayout.ACTION_BAR_WIDTH
@@ -38,12 +40,11 @@ class BattleSceneLayoutTest {
         assertTrue(barRight <= panelRight)
         assertTrue(BattleSceneLayout.ACTION_BAR_Y >= BattleSceneLayout.FOOTER_PANEL_Y)
         assertTrue(barTop <= panelTop)
-        assertTrue(BattleSceneLayout.ATTACK_X >= 0f)
-        assertTrue(BattleSceneLayout.ATTACK_X + BattleSceneLayout.ATTACK_WIDTH <= BattleSceneLayout.ACTION_BAR_WIDTH)
-        assertTrue(BattleSceneLayout.SPELL_X + BattleSceneLayout.SPELL_WIDTH <= BattleSceneLayout.POTION_X)
-        assertTrue(BattleSceneLayout.POTION_X + BattleSceneLayout.POTION_WIDTH <= BattleSceneLayout.MENU_X)
+        assertEquals(BattleSceneLayout.ACTION_BAR_WIDTH, BattleSceneLayout.ATTACK_WIDTH, 0f)
         assertEquals(BattleSceneLayout.ACTION_BAR_WIDTH,
             BattleSceneLayout.MENU_X + BattleSceneLayout.MENU_WIDTH, 0f)
+        assertEquals(BattleSceneLayout.MENU_X,
+            (BattleSceneLayout.ACTION_BAR_WIDTH - BattleSceneLayout.MENU_WIDTH) / 2f, 0f)
         assertTrue(BattleSceneLayout.LOWER_ROW_Y + BattleSceneLayout.LOWER_ROW_HEIGHT <
             BattleSceneLayout.ATTACK_Y)
     }
