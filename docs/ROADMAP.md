@@ -1,12 +1,12 @@
 # Roadmap
 
 ## Rebuilt playable foundation
-- [x] Offline word validation and free-order 5 × 7 board.
+- [x] Offline word validation and free-order 4 × 5 board.
 - [x] Playable-word seed guarantee on generated boards.
 - [x] Word damage, combo scaling, and duplicate prevention.
 - [x] Enemy turns, heavy strikes, chapter scaling, and fifth-wave bosses.
-- [x] Mana, Arcane Burst, healing tonics, XP, levels, and gold rewards.
-- [x] Full board and combat checkpoint persistence with save migration.
+- [x] Word-only combat, consumed-tile refills, XP, levels, and gold rewards.
+- [x] Exact board and combat checkpoint persistence with save migration.
 - [x] Portrait Scene2D menu and battle flow.
 - [x] Automated deterministic gameplay regression tests.
 - [x] CI without emulator boot.
