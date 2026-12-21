@@ -21,8 +21,8 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Word-length damage, combo scaling, mana, arcane spell, healing tonics, enemy counterattacks, bosses, XP, levels, gold, and encounter scaling.
 - Continue restores the board, enemy health, used words, player resources, level, and encounter checkpoint.
 - Save schema version 2 migrates the earlier prototype checkpoint format.
-- Portrait 480 × 854 virtual stage with FitViewport scaling.
-- Original code-rendered forest-fantasy interface and character illustrations. No external art or generated mock assets are required by the runtime.
+- Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the art stays proportional while the background fills the full device resolution.
+- Original layered vector-rendered forest-fantasy interface and character illustrations, beveled Scene2D controls, and animated letter tiles that leap into the word tray. No external art or generated mock assets are required by the runtime.
 
 ## Technology
 
