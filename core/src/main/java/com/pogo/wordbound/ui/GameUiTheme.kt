@@ -54,15 +54,20 @@ internal class GameUiTheme : Disposable {
     val spellButtonStyle: TextButtonStyle
 
     init {
-        val normalTile = patch(panelBrown, 18, 18, 18, 18)
-        val selectedTile = patch(roundDamagedBrown, 42, 42, 42, 42)
-        val brownButton = patch(buttonBrown, 16, 16, 12, 12)
-        val greyButton = patch(buttonGrey, 16, 16, 12, 12)
-        val redButton = patch(buttonRed, 16, 16, 12, 12)
-        val darkTile = patch(roundBrownDark, 42, 42, 42, 42)
-        val raisedTile = patch(roundBrown, 42, 42, 42, 42)
+        // The horizontal button art is the correct aspect ratio for the 5x7
+        // letter cells. Using a square panel here squeezed the center and made
+        // a second pale inset appear inside every tile.
+        val normalTile = patch(buttonBrown, 20, 20, 14, 14)
+        val selectedTile = patch(buttonGrey, 20, 20, 14, 14)
+        val brownButton = patch(buttonBrown, 20, 20, 14, 14)
+        val greyButton = patch(buttonGrey, 20, 20, 14, 14)
+        val redButton = patch(buttonRed, 20, 20, 14, 14)
+        val darkTile = patch(buttonGrey, 20, 20, 14, 14)
+        val raisedTile = patch(buttonBrown, 20, 20, 14, 14)
 
         tileStyle = style(normalTile, raisedTile, Color(0.24f, 0.16f, 0.08f, 1f))
+        // Selected board cells are empty placeholders, not broken/cracked
+        // treasure tokens. A pressed blue-grey tile gives a subtle state cue.
         selectedTileStyle = style(selectedTile, darkTile, Color(0.20f, 0.13f, 0.06f, 1f))
         primaryButtonStyle = style(brownButton, greyButton, Color(0.20f, 0.13f, 0.06f, 1f))
         secondaryButtonStyle = style(greyButton, brownButton, Color(0.98f, 0.94f, 0.82f, 1f))
