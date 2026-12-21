@@ -62,7 +62,6 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none
           pre-emulator-launch-script: |
-            set -euxo pipefail
             echo "ADB version:"
             adb version
             adb kill-server || true
@@ -72,15 +71,9 @@ jobs:
             echo "Emulator version:"
             emulator -version
           script: |
-            set -euo pipefail
             adb start-server
             adb devices -l
             adb wait-for-device
-            for attempt in $(seq 1 60); do
-              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
-              if [[ "$BOOTED" == "1" ]]; then break; fi
-              sleep 2
-            done
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb shell input keyevent 82
             timeout 15m ./gradlew --no-daemon --stacktrace :android:connectedDebugAndroidTest
