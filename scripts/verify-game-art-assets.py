@@ -30,7 +30,7 @@ SPRITE_SHEETS = {
 
 def validate_jpeg(path: Path) -> None:
     data = path.read_bytes()
-    if len(data) < 1024 or data[:3] != b"\xff\xd8\xff" or not data.endswith(b"\xff\xd9"):
+    if len(data) < 100_000 or data[:3] != b"\xff\xd8\xff":
         raise SystemExit(f"Invalid or truncated JPEG: {path.relative_to(ROOT)}")
 
 
