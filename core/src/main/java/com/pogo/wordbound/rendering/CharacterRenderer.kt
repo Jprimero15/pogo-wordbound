@@ -258,6 +258,22 @@ internal object CharacterRenderer {
         circle(44f, 15f, 1.8f, furShadow)
         circle(49f, 12f, 1.5f, furShadow)
         circle(16f, -3f, 2.8f, gold)
+
+        // Fine vector detailing: ear insets, cheek markings, scarf stitching,
+        // and small paw highlights make the side-on silhouette read as a
+        // finished illustrated character rather than stacked basic shapes.
+        oval(-8f, 80f, 10f, 16f, outlineSoft)
+        oval(24f, 82f, 11f, 17f, furGlow)
+        oval(43f, 10f, 3.5f, 3.5f, furShadow)
+        oval(48f, 7f, 2.8f, 2.8f, furShadow)
+        oval(-19f, -62f, 17f, 4f, furLight)
+        oval(17f, -62f, 17f, 4f, furLight)
+        for (stitch in 0..3) {
+            circle(-12f + stitch * 9f, -1f + sin(elapsed * 2f + stitch) * 0.6f, 1.15f, goldLight)
+        }
+        tri(-37f, 39f, -31f, 48f, -25f, 40f, furGlow)
+        tri(-42f, 30f, -35f, 38f, -29f, 30f, furGlow)
+        oval(53f, 20f, 8f, 4f, cream)
         if (hit) {
             circle(31f, 47f, 4f + sin(elapsed * 37f) * 1.1f, hitGlow)
         }
@@ -353,6 +369,33 @@ internal object CharacterRenderer {
         tri(31f, 21f, 51f, 13f, 63f, 22f, outline)
         oval(8f, 3f, 28f, 23f, enemyShadow)
         circle(-1f, 8f, 3f, gold)
+
+        // Layered bark armor, moss freckles and bioluminescent root veins
+        // add a more authored woodland-creature finish while staying vector-only.
+        tri(-55f, -4f, -75f, 18f, -39f, 13f, enemyDark)
+        tri(-51f, -1f, -66f, 13f, -40f, 10f, highlight)
+        tri(-22f, -36f, -34f, -54f, -7f, -46f, enemyShadow)
+        tri(7f, -42f, 18f, -57f, 28f, -39f, enemyDark)
+        oval(4f, -29f, 31f, 7f, enemyGlow)
+        oval(-21f, 55f, 5f, 9f, highlight)
+        circle(-33f, 48f, 2.2f, enemyGlow)
+        circle(-27f, 42f, 1.6f, enemyGlow)
+        circle(2f, 15f, 2.1f, goldLight)
+        circle(8f, 11f, 1.4f, goldLight)
+        tri(-3f, 104f, 2f, 119f, 11f, 101f, enemyGlow)
+        if (variant % 4 == 1) {
+            // Marsh form: reed fronds and a small seed-pod ornament.
+            tri(-40f, 92f, -58f, 126f, -29f, 104f, marshHighlight)
+            circle(-45f, 95f, 3f, gold)
+        } else if (variant % 4 == 2) {
+            // Dusk form: feather-like crown tips and a cool luminous marking.
+            tri(-28f, 91f, -43f, 122f, -11f, 101f, duskHighlight)
+            circle(-12f, 49f, 3f, duskHighlight)
+        } else if (variant % 4 == 3) {
+            // Briar form: a faceted crest and violet rune-like eye glint.
+            tri(-24f, 96f, -35f, 125f, -4f, 104f, briarHighlight)
+            circle(7f, 49f, 2.8f, briarHighlight)
+        }
         if (hit) {
             circle(31f, 49f, 4.5f + sin(elapsed * 39f) * 1.2f, hitGlow)
         }
