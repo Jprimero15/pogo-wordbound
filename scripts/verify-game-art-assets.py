@@ -235,7 +235,6 @@ if 'texture("round_brown_dark.png")' not in theme or "drawBoardTileShadows" not 
 core_sources = (
     ROOT / "core/src/main/java/com/pogo/wordbound/game/BattleEngine.kt",
     ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt",
-    ROOT / "core/src/main/java/com/pogo/wordbound/progression/GameProgress.kt",
     ROOT / "core/src/main/java/com/pogo/wordbound/PogoWordboundGame.kt",
     ROOT / "core/src/main/java/com/pogo/wordbound/ui/GameUiTheme.kt",
     ROOT / "core/src/main/java/com/pogo/wordbound/audio/GameAudioSfx.kt",
@@ -243,10 +242,17 @@ core_sources = (
 combined_core = "\\n".join(path.read_text(encoding="utf-8") for path in core_sources)
 for forbidden in (
     "castSpell(", "usePotion(", "spellButton", "potionButton", "SPELL", "TONIC",
-    "continueMana", "continuePotions", "drawManaBar", "canCastSpell", "canUsePotion",
+    "drawManaBar", "canCastSpell", "canUsePotion", "initialMana", "initialPotions",
 ):
     if forbidden.lower() in combined_core.lower():
         raise SystemExit(f"Obsolete spell/tonic code remains: {forbidden}")
+
+# The v3 migration intentionally removes legacy resource keys from existing
+# saves, but no longer exposes or writes those values as active game state.
+progress_source = (ROOT / "core/src/main/java/com/pogo/wordbound/progression/GameProgress.kt").read_text(encoding="utf-8")
+for obsolete_property in ("val continueMana:", "val continuePotions:"):
+    if obsolete_property in progress_source:
+        raise SystemExit(f"Obsolete saved resource property remains: {obsolete_property}")
 
 tile_texture_dimensions = validate_png(UI / "depth-gold-square.png")
 if tile_texture_dimensions != (128, 128):
