@@ -53,13 +53,10 @@ class PixorGameArt : Disposable {
     }
     private val slashEffectTexture = effect("slash-01.png")
     private val starEffectTexture = effect("star-01.png")
-    private val magicEffectTexture = effect("magic-01.png")
     private val slashEffect = TextureRegion(slashEffectTexture)
     private val starEffect = TextureRegion(starEffectTexture)
-    private val magicEffect = TextureRegion(magicEffectTexture)
     private val slashTint = Color(1f, 0.84f, 0.36f, 1f)
     private val starTint = Color(1f, 0.94f, 0.68f, 1f)
-    private val magicTint = Color(0.45f, 0.82f, 1f, 1f)
     private val hurtTint = Color(1f, 0.42f, 0.30f, 1f)
 
     private fun effect(file: String): Texture = Texture(
@@ -213,7 +210,7 @@ class PixorGameArt : Disposable {
     }
 
     /** Draw Kenney CC0 sprite effects from the active combat pulses. */
-    fun drawBattleEffects(batch: SpriteBatch, elapsed: Float, attackPulse: Float, spellPulse: Float, heroHit: Float) {
+    fun drawBattleEffects(batch: SpriteBatch, attackPulse: Float, heroHit: Float) {
         if (attackPulse > 0f) {
             val progress = (1f - attackPulse / 0.32f).coerceIn(0f, 1f)
             val alpha = (1f - progress) * 0.88f
@@ -226,19 +223,6 @@ class PixorGameArt : Disposable {
             val sparkSize = 38f + progress * 34f
             batch.draw(starEffect, 342f - sparkSize / 2f, 676f - sparkSize / 2f, sparkSize, sparkSize)
             drawBurst(batch, 342f, 676f, progress, 4, 46f, 18f, progress * 210f)
-        }
-        if (spellPulse > 0f) {
-            val progress = (1f - spellPulse / 0.58f).coerceIn(0f, 1f)
-            val alpha = (1f - progress) * 0.90f
-            val size = 100f + progress * 72f
-            magicTint.a = alpha
-            starTint.a = alpha
-            batch.color = magicTint
-            batch.draw(magicEffect, 342f - size / 2f, 676f - size / 2f, size, size)
-            batch.color = starTint
-            val starSize = 44f + progress * 42f
-            batch.draw(starEffect, 342f - starSize / 2f, 676f - starSize / 2f, starSize, starSize)
-            drawBurst(batch, 342f, 676f, progress, 6, 58f, 21f, -progress * 250f)
         }
         if (heroHit > 0f) {
             val progress = (1f - heroHit / 0.60f).coerceIn(0f, 1f)
@@ -377,7 +361,7 @@ class PixorGameArt : Disposable {
     override fun dispose() {
         listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture,
             forestTree, forestPine, forestBush, characterShadowTexture, forestBackground,
-            slashEffectTexture, starEffectTexture, magicEffectTexture)
+            slashEffectTexture, starEffectTexture)
             .forEach(Texture::dispose)
     }
 
