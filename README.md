@@ -22,8 +22,8 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Continue restores the board, enemy health, used words, player resources, level, and encounter checkpoint.
 - Save schema version 2 migrates the earlier prototype checkpoint format.
 - Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the art stays proportional while the background fills the full device resolution.
-- Layered 2.5D forest scenes and animated characters from locally vendored Pixor sprite sheets rendered from low-poly 3D models.
-- Texture-backed fantasy presentation: Kenney CC0 frames and parchment panels, wood/stone buttons, letter tiles, title banner, and segmented health/mana bars.
+- Layered 2.5D forest scenes with distant canopy, mid-ground trees, animated shrubs, and opposing animated character sprites from locally vendored Pixor low-poly 3D renders.
+- Responsive combat presentation: character lunge/recoil feedback, framed wave/level header, dedicated combat-message strip, and Kenney CC0 parchment panels, wood/stone buttons, letter tiles, title banner, and segmented health/mana bars.
 - Offline-first art pipeline: every runtime PNG is bundled under `assets/images`; the game never downloads art at runtime.
 
 ## Technology
