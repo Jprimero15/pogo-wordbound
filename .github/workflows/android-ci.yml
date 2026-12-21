@@ -66,15 +66,17 @@ jobs:
           BUILD_TOOLS="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME}}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           APKSIGNER="$BUILD_TOOLS/apksigner"
           test -x "$APKSIGNER"
-          KEYSTORE_DETAILS="$(keytool -list -v -keystore config/pogo-wordbound-debug.keystore -storepass android -alias pogo-debug)"
+          # SHA-256 of the checked-in, debug-only PKCS#12 certificate.
+          # This avoids format differences between keytool and apksigner output.
+          EXPECTED_CERT="c73489ef1c6b122ef33b7fdafdf2b7a68fb0c4399c9058b6238c071931813982"
           APK_DETAILS="$("$APKSIGNER" verify --print-certs "$APK")"
-          EXPECTED_CERT="$(awk -F': ' '/SHA256:/{print $2; exit}' <<< "$KEYSTORE_DETAILS" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          APK_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' <<< "$APK_DETAILS" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          echo "Expected debug certificate SHA-256: $EXPECTED_CERT"
-          echo "APK debug certificate SHA-256:      $APK_CERT"
-          test -n "$EXPECTED_CERT"
-          test "$EXPECTED_CERT" = "$APK_CERT" || { echo "Debug APK certificate does not match the pinned update key"; exit 1; }
-          echo "Stable debug signing identity verified: $APK_CERT"
+          APK_CERTS_NORMALIZED="$(tr -d ':' <<< "$APK_DETAILS" | tr '[:upper:]' '[:lower:]')"
+          echo "$APK_DETAILS"
+          grep -q "$EXPECTED_CERT" <<< "$APK_CERTS_NORMALIZED" || {
+            echo "Debug APK certificate does not match the pinned update key"
+            exit 1
+          }
+          echo "Stable debug signing identity verified: $EXPECTED_CERT"
       - name: Smoke-test APK launch contract
         shell: bash
         run: |
