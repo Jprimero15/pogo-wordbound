@@ -13,7 +13,6 @@ class GameAudioSfx : Disposable {
     private val errorTone = load("ui-error.ogg")
     private val confirm = load("ui-confirm.ogg")
     private val punch = load("impact-punch.ogg")
-    private val magic = load("impact-bell.ogg")
 
     private fun load(file: String): Sound? = try {
         Gdx.audio.newSound(Gdx.files.internal("audio/sfx/$file")).also(owned::add)
@@ -30,11 +29,9 @@ class GameAudioSfx : Disposable {
     fun selectTile() = play(select, 0.40f)
     fun undoTile() = play(drop, 0.40f)
     fun error() = play(errorTone, 0.46f)
-    fun heal() = play(confirm, 0.48f)
     fun victory() = play(confirm, 0.62f)
     fun back() = play(drop, 0.40f)
     fun attack() = play(punch, 0.62f)
-    fun spell() = play(magic, 0.58f)
     fun defeat() = play(punch, 0.72f)
 
     override fun dispose() {
