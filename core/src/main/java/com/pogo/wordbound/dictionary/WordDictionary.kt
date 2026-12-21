@@ -35,7 +35,7 @@ object WordDictionaryLoader {
      */
     fun load(file: FileHandle): WordDictionary {
         val words = HashSet<String>(80_000)
-        file.read().bufferedReader(Charsets.UTF_8, 8_192).use { reader ->
+        file.read().bufferedReader(Charsets.UTF_8).use { reader ->
             reader.forEachLine { line ->
                 val word = line.trim()
                 if (word.length in 3..15 && word.all { it in 'a'..'z' }) {
