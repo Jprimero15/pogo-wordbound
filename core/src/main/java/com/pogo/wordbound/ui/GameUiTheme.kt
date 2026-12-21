@@ -22,8 +22,6 @@ internal class GameUiTheme : Disposable {
     private val greenButtonFlat = texture("depth-green-rectangle-flat.png")
     private val blueButton = texture("depth-blue-rectangle.png")
     private val blueButtonFlat = texture("depth-blue-rectangle-flat.png")
-    private val redButton = texture("depth-red-rectangle.png")
-    private val redButtonFlat = texture("depth-red-rectangle-flat.png")
     private val greyButton = texture("depth-grey-rectangle.png")
     private val greyButtonFlat = texture("depth-grey-rectangle-flat.png")
     private val goldTile = texture("depth-gold-square.png")
@@ -42,9 +40,6 @@ internal class GameUiTheme : Disposable {
     private val redLeft = texture("barRed_horizontalLeft.png")
     private val redMid = texture("barRed_horizontalMid.png")
     private val redRight = texture("barRed_horizontalRight.png")
-    private val blueLeft = texture("barBlue_horizontalLeft.png")
-    private val blueMid = texture("barBlue_horizontalBlue.png")
-    private val blueRight = texture("barBlue_horizontalRight.png")
 
     val panelDrawable: Drawable = patch(panelBlue, 24, 24, 24, 24)
     val frameDrawable: Drawable = panelDrawable
@@ -59,12 +54,9 @@ internal class GameUiTheme : Disposable {
     val selectedTileStyle: TextButtonStyle
     val primaryButtonStyle: TextButtonStyle
     val secondaryButtonStyle: TextButtonStyle
-    val dangerButtonStyle: TextButtonStyle
     val disabledButtonStyle: TextButtonStyle
     val attackIdleStyle: TextButtonStyle
     val attackReadyStyle: TextButtonStyle
-    val utilityButtonStyle: TextButtonStyle
-    val spellButtonStyle: TextButtonStyle
 
     init {
         // Board cells use dedicated square artwork, never a wide action-button
@@ -88,28 +80,17 @@ internal class GameUiTheme : Disposable {
             patch(blueButtonFlat, 28, 28, 18, 18),
             Color.WHITE
         )
-        dangerButtonStyle = style(
-            patch(redButton, 28, 28, 18, 18),
-            patch(redButtonFlat, 28, 28, 18, 18),
-            Color.WHITE
-        )
         disabledButtonStyle = style(
             patch(greyButton, 28, 28, 18, 18),
             patch(greyButtonFlat, 28, 28, 18, 18),
             Color(0.92f, 0.94f, 0.96f, 1f)
         )
         attackIdleStyle = style(
-            patch(blueButton, 28, 28, 18, 18),
-            patch(blueButtonFlat, 28, 28, 18, 18),
-            Color(0.94f, 0.96f, 0.98f, 1f)
+            patch(goldButton, 28, 28, 18, 18),
+            patch(goldButtonFlat, 28, 28, 18, 18),
+            Color(0.18f, 0.12f, 0.06f, 1f)
         )
         attackReadyStyle = primaryButtonStyle
-        utilityButtonStyle = style(
-            patch(greyButton, 28, 28, 18, 18),
-            patch(greyButtonFlat, 28, 28, 18, 18),
-            Color(0.16f, 0.12f, 0.07f, 1f)
-        )
-        spellButtonStyle = secondaryButtonStyle
     }
 
     fun drawHealthBar(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, ratio: Float, enemy: Boolean) {
@@ -117,10 +98,6 @@ internal class GameUiTheme : Disposable {
             if (enemy) redLeft else greenLeft,
             if (enemy) redMid else greenMid,
             if (enemy) redRight else greenRight)
-    }
-
-    fun drawManaBar(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, ratio: Float) {
-        drawBar(batch, x, y, width, height, ratio, blueLeft, blueMid, blueRight)
     }
 
     private fun drawBar(
@@ -190,9 +167,8 @@ internal class GameUiTheme : Disposable {
     override fun dispose() {
         listOf(
             goldButton, goldButtonFlat, greenButton, greenButtonFlat, blueButton, blueButtonFlat,
-            redButton, redButtonFlat, greyButton, greyButtonFlat, goldTile, blueTile, tileShadow, panelBlue,
+            greyButton, greyButtonFlat, goldTile, blueTile, tileShadow, panelBlue,
             backLeft, backMid, backRight, greenLeft, greenMid, greenRight, redLeft, redMid, redRight,
-            blueLeft, blueMid, blueRight
         ).forEach(Texture::dispose)
         font.dispose()
     }
