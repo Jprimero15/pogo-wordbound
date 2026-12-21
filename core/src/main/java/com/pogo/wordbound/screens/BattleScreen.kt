@@ -30,6 +30,7 @@ import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.CharacterRenderer
 import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.GameUiTheme
+import com.pogo.wordbound.ui.WordTrayLayout
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -512,12 +513,11 @@ class BattleScreen(
     private fun drawSelectionFlights() {
         if (overlay != Overlay.NONE || engine.selectedIndices.isEmpty()) return
         val selected = engine.selectedIndices
-        val slotWidth = 24f
-        val slotHeight = 24f
-        val slotGap = 2f
-        val trayWidth = selected.size * slotWidth + (selected.size - 1) * slotGap
-        val trayStart = 240f - trayWidth / 2f
-        val trayY = 553.5f
+        val slotWidth = WordTrayLayout.SLOT_WIDTH
+        val slotHeight = WordTrayLayout.SLOT_HEIGHT
+        val slotGap = WordTrayLayout.SLOT_GAP
+        val trayStart = WordTrayLayout.startX(selected.size)
+        val trayY = WordTrayLayout.CENTER_Y
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         selected.forEachIndexed { order, index ->
@@ -653,15 +653,27 @@ class BattleScreen(
     override fun keyUp(keycode: Int) = false
     override fun keyTyped(character: Char) = false
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        // Handle board taps before Scene2D. Selected tiles have intentionally
-        // blank labels while their flying letter is in the word tray, so use
-        // the stable board grid instead of depending on a label hit target.
         if (overlay != Overlay.NONE || engine.isGameOver) return false
         touchPoint.set(screenX.toFloat(), screenY.toFloat())
         viewport.unproject(touchPoint)
         val localX = touchPoint.x - offsetX
         val localY = touchPoint.y - offsetY
+
+        // Undo is performed on the assembled word tray. Its slot order maps
+        // back to the original board index, so tapping a letter removes that
+        // pick and every later pick while preserving the earlier prefix.
+        val selected = engine.selectedIndices
+        val trayOrder = WordTrayLayout.hitTest(localX, localY, selected.size)
+        if (trayOrder != null) {
+            chooseTile(selected[trayOrder])
+            return true
+        }
+
+        // Board taps only add letters. A selected tile is intentionally not
+        // an undo target here; the assembled word above is the single clear
+        // undo surface, matching the visible letter tiles.
         for (index in 0 until BattleEngine.TILE_COUNT) {
+            if (engine.isSelected(index)) continue
             val column = index % BattleEngine.COLUMNS
             val row = index / BattleEngine.COLUMNS
             val x = boardX + column * (tileWidth + tileGapX)
