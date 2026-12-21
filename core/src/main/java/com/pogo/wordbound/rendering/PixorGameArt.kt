@@ -13,7 +13,7 @@ import kotlin.math.floor
  * as three-quarter sprite sheets; the game uses the East/West rows so combatants
  * face one another. Assets are loaded once and shared by both screens.
  */
-internal class PixorGameArt : Disposable {
+class PixorGameArt : Disposable {
     private data class Sheet(
         val texture: Texture,
         val cells: Array<Array<TextureRegion>>,
@@ -38,6 +38,7 @@ internal class PixorGameArt : Disposable {
     private val bossTint = Color(1f, 0.82f, 0.48f, 1f)
     private val duskTint = Color(0.78f, 0.84f, 1f, 1f)
     private val mossTint = Color(0.82f, 1f, 0.78f, 1f)
+    private val foliageTint = Color(0.78f, 0.88f, 0.72f, 1f)
 
     private fun load(file: String, cell: Int, columns: Int, rows: Int): Sheet {
         val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
@@ -53,8 +54,10 @@ internal class PixorGameArt : Disposable {
     fun drawMenuCharacter(batch: SpriteBatch, elapsed: Float) {
         drawForestProps(batch, elapsed, menu = true)
         batch.color = white
+        val blink = elapsed % 4.8f > 4.48f
+        val directionRow = EAST + if (blink) 8 else 0
         val frame = floor(elapsed * 6f).toInt().mod(8)
-        batch.draw(hero.frame(EAST, frame), 135f, 466f, 210f, 210f)
+        batch.draw(hero.frame(directionRow, frame), 135f, 466f, 210f, 210f)
         batch.color = white
     }
 
@@ -69,11 +72,14 @@ internal class PixorGameArt : Disposable {
     ) {
         drawForestProps(batch, elapsed, menu = false)
 
+        val heroBlink = elapsed % 5.1f > 4.82f
+        val heroRow = EAST + if (heroBlink) 8 else 0
         val heroFrame = floor(elapsed * 6f).toInt().mod(8)
-        val heroX = 139f - 70f + if (heroHit) -3f else 0f
-        val heroY = 616f + if (heroHit) 1.5f else 0f
+        val heroBob = kotlin.math.sin(elapsed * 2.2f).toFloat() * 1.8f
+        val heroX = 69f + if (heroHit) 3f else 0f
+        val heroY = 616f + heroBob + if (heroHit) 1.5f else 0f
         batch.color = if (heroHit) bossTint else white
-        batch.draw(hero.frame(EAST, heroFrame), heroX, heroY, 140f, 140f)
+        batch.draw(hero.frame(heroRow, heroFrame), heroX, heroY, 140f, 140f)
 
         val enemyUsesFrog = (wave - 1).mod(4) == 0 || (wave - 1).mod(4) == 2
         val enemyFrameCount = if (enemyUsesFrog) frog.columns else mushroom.columns
@@ -87,8 +93,9 @@ internal class PixorGameArt : Disposable {
         }
         val enemySize = if (isBoss) 148f else if (enemyUsesFrog) 122f else 132f
         val recoil = if (enemyHit) 3.5f else 0f
+        val enemyBob = kotlin.math.sin(elapsed * 2.1f + 0.8f).toFloat() * 1.6f
         batch.color = enemyTint
-        batch.draw(enemySprite, 342f - enemySize / 2f + recoil, 616f, enemySize, enemySize)
+        batch.draw(enemySprite, 342f - enemySize / 2f + recoil, 616f + enemyBob, enemySize, enemySize)
         batch.color = white
     }
 
@@ -99,16 +106,20 @@ internal class PixorGameArt : Disposable {
         val bushFrame = floor(elapsed * 5f).toInt().mod(bush.columns)
         if (menu) {
             batch.color = white
-            batch.draw(birch.frame(EAST, treeFrame), 30f, 478f, 142f, 178f)
-            batch.draw(birch.frame(WEST, treeFrame), 308f, 478f, 142f, 178f)
-            batch.draw(bush.frame(EAST, bushFrame), 55f, 462f, 82f, 82f)
-            batch.draw(bush.frame(WEST, bushFrame), 343f, 462f, 82f, 82f)
+            // Keep source cells square; non-uniform scaling made the 2.5D
+            // trees look pinched behind the menu character.
+            batch.draw(birch.frame(EAST, treeFrame), 24f, 478f, 144f, 144f)
+            batch.draw(birch.frame(WEST, treeFrame), 312f, 478f, 144f, 144f)
+            batch.draw(bush.frame(EAST, bushFrame), 50f, 462f, 82f, 82f)
+            batch.draw(bush.frame(WEST, bushFrame), 348f, 462f, 82f, 82f)
         } else {
-            batch.color = Color(0.78f, 0.88f, 0.72f, 1f)
-            batch.draw(birch.frame(EAST, treeFrame), 38f, 640f, 58f, 92f)
-            batch.draw(birch.frame(WEST, treeFrame), 384f, 640f, 58f, 92f)
-            batch.draw(bush.frame(EAST, bushFrame), 41f, 610f, 68f, 54f)
-            batch.draw(bush.frame(WEST, bushFrame), 372f, 610f, 68f, 54f)
+            batch.color = foliageTint
+            // A matched 2.5D tree/bush pair frames both fighters without
+            // stretching the source cells or covering their silhouettes.
+            batch.draw(birch.frame(EAST, treeFrame), 24f, 646f, 82f, 82f)
+            batch.draw(birch.frame(WEST, treeFrame), 374f, 646f, 82f, 82f)
+            batch.draw(bush.frame(EAST, bushFrame), 34f, 610f, 68f, 68f)
+            batch.draw(bush.frame(WEST, bushFrame), 378f, 610f, 68f, 68f)
         }
         batch.color = white
     }

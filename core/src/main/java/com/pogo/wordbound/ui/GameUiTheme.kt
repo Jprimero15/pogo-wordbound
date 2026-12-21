@@ -24,11 +24,10 @@ internal class GameUiTheme : Disposable {
     private val buttonRed = texture("button_red.png")
     private val panelBrown = texture("panel_brown.png")
     private val panelBorderBrown = texture("panel_border_brown.png")
-    private val roundBrown = texture("round_brown.png")
-    private val roundBrownDark = texture("round_brown_dark.png")
-    private val roundDamagedBrown = texture("round_damaged_brown.png")
     private val bannerHanging = texture("banner_hanging.png")
-    private val barBack = texture("round_brown_dark.png")
+    private val backLeft = texture("barBack_horizontalLeft.png")
+    private val backMid = texture("barBack_horizontalMid.png")
+    private val backRight = texture("barBack_horizontalRight.png")
     private val greenLeft = texture("barGreen_horizontalLeft.png")
     private val greenMid = texture("barGreen_horizontalMid.png")
     private val greenRight = texture("barGreen_horizontalRight.png")
@@ -61,20 +60,21 @@ internal class GameUiTheme : Disposable {
         // The horizontal button art is the correct aspect ratio for the 5x7
         // letter cells. Using a square panel here squeezed the center and made
         // a second pale inset appear inside every tile.
-        val normalTile = patch(buttonBrown, 20, 20, 14, 14)
-        val selectedTile = patch(buttonGrey, 20, 20, 14, 14)
-        val brownButton = patch(buttonBrown, 20, 20, 14, 14)
-        val greyButton = patch(buttonGrey, 20, 20, 14, 14)
-        val redButton = patch(buttonRed, 20, 20, 14, 14)
-        val darkTile = patch(buttonGrey, 20, 20, 14, 14)
-        val raisedTile = patch(buttonBrown, 20, 20, 14, 14)
+        // The source controls are 2x art. Smaller vertical insets retain a
+        // generous parchment face on the shallow 5x7 game-board cells.
+        val normalTile = patch(buttonBrown, 18, 18, 8, 8)
+        val selectedTile = patch(buttonGrey, 18, 18, 8, 8)
+        val brownButton = patch(buttonBrown, 18, 18, 8, 8)
+        val greyButton = patch(buttonGrey, 18, 18, 8, 8)
+        val redButton = patch(buttonRed, 18, 18, 8, 8)
+        val raisedTile = patch(buttonBrown, 18, 18, 8, 8)
 
         letterTileDrawable = patch(buttonBrown, 10, 10, 8, 8)
         selectedLetterTileDrawable = patch(buttonGrey, 10, 10, 8, 8)
         tileStyle = style(normalTile, raisedTile, Color(0.24f, 0.16f, 0.08f, 1f))
-        // Selected board cells are empty placeholders, not broken/cracked
-        // treasure tokens. A pressed blue-grey tile gives a subtle state cue.
-        selectedTileStyle = style(selectedTile, darkTile, Color(0.20f, 0.13f, 0.06f, 1f))
+        // Picked cells become neutral recessed placeholders; no cracked or
+        // decorative glyph artwork appears in the original board position.
+        selectedTileStyle = style(selectedTile, selectedTile, Color(0.20f, 0.13f, 0.06f, 1f))
         primaryButtonStyle = style(brownButton, greyButton, Color(0.20f, 0.13f, 0.06f, 1f))
         secondaryButtonStyle = style(greyButton, brownButton, Color(0.98f, 0.94f, 0.82f, 1f))
         disabledButtonStyle = style(greyButton, greyButton, Color(0.72f, 0.72f, 0.65f, 1f))
@@ -99,12 +99,17 @@ internal class GameUiTheme : Disposable {
         batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, ratio: Float,
         left: Texture, middle: Texture, right: Texture
     ) {
-        batch.draw(barBack, x, y, width, height)
-        val fill = (width - height * 2f).coerceAtLeast(0f) * ratio.coerceIn(0f, 1f)
+        val cap = minOf(height, width / 2f)
+        val trackMiddle = (width - cap * 2f).coerceAtLeast(0f)
+        batch.draw(backLeft, x, y, cap, height)
+        if (trackMiddle > 0f) batch.draw(backMid, x + cap, y, trackMiddle, height)
+        batch.draw(backRight, x + width - cap, y, cap, height)
+
+        val fillMiddle = trackMiddle * ratio.coerceIn(0f, 1f)
         if (ratio <= 0f) return
-        batch.draw(left, x, y, height, height)
-        if (fill > 0f) batch.draw(middle, x + height, y, fill, height)
-        batch.draw(right, x + height + fill, y, height, height)
+        batch.draw(left, x, y, cap, height)
+        if (fillMiddle > 0f) batch.draw(middle, x + cap, y, fillMiddle, height)
+        batch.draw(right, x + cap + fillMiddle, y, cap, height)
     }
 
     fun drawWordTile(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, selected: Boolean) {
@@ -131,9 +136,9 @@ internal class GameUiTheme : Disposable {
 
     override fun dispose() {
         listOf(
-            buttonBrown, buttonGrey, buttonRed, panelBrown, panelBorderBrown,
-            roundBrown, roundBrownDark, roundDamagedBrown, bannerHanging, barBack,
-            greenLeft, greenMid, greenRight, redLeft, redMid, redRight, blueLeft, blueMid, blueRight
+            buttonBrown, buttonGrey, buttonRed, panelBrown, panelBorderBrown, bannerHanging,
+            backLeft, backMid, backRight, greenLeft, greenMid, greenRight,
+            redLeft, redMid, redRight, blueLeft, blueMid, blueRight
         ).forEach(Texture::dispose)
         font.dispose()
     }
