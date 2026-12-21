@@ -103,6 +103,8 @@ class MainMenuScreen(
         elapsed += frame
         Gdx.gl.glClearColor(night.r, night.g, night.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         viewport.apply()
 
         // ExtendViewport fills the complete device height without stretching the
