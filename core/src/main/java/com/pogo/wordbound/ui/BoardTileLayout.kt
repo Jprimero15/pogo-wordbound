@@ -13,6 +13,8 @@ internal object BoardTileLayout {
     const val TILE_SIZE = 53f
     const val TILE_WIDTH = TILE_SIZE
     const val TILE_HEIGHT = TILE_SIZE
+    const val LABEL_MAX_WIDTH = TILE_SIZE - 16f
+    const val LABEL_SCALE = 1.16f
     const val GAP_X = 3f
     const val GAP_Y = 3f
     const val BOARD_WIDTH = COLUMNS * TILE_SIZE + (COLUMNS - 1) * GAP_X

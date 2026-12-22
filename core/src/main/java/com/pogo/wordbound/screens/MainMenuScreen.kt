@@ -58,6 +58,7 @@ class MainMenuScreen(
     private val parchment = Color(0.98f, 0.94f, 0.82f, 1f)
     private val muted = Color(0.70f, 0.77f, 0.65f, 1f)
     private val darkInk = Color(0.25f, 0.17f, 0.09f, 1f)
+    private val textShadow = Color(0.015f, 0.010f, 0.006f, 0.62f)
 
     init {
         viewport.update(Gdx.graphics.width.coerceAtLeast(1), Gdx.graphics.height.coerceAtLeast(1), true)
@@ -171,7 +172,11 @@ class MainMenuScreen(
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
-        typeface.draw(batch, layout, cx - layout.width / 2f, y)
+        val drawX = cx - layout.width / 2f
+        typeface.color = textShadow
+        typeface.draw(batch, layout, drawX + 1.1f, y - 1.1f)
+        typeface.color = color
+        typeface.draw(batch, layout, drawX, y)
     }
 
     private fun updateCompositionLayout() {

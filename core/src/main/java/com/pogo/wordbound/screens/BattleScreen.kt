@@ -80,10 +80,11 @@ class BattleScreen(
     private val green = Color(0.23f, 0.69f, 0.39f, 1f)
     private val red = Color(0.78f, 0.25f, 0.20f, 1f)
     private val letterInk = Color(0.19f, 0.14f, 0.09f, 1f)
+    private val textShadow = Color(0.015f, 0.010f, 0.006f, 0.68f)
 
     private var overlay = Overlay.NONE
     private var elapsed = 0f
-    private var status = "TAP A PICKED TILE TO UNDO IT AND LATER PICKS."
+    private var status = "TAP A PICKED TILE TO UNDO IT + LATER PICKS."
     private var statusColor = ink
     private var lastOverlayActive: Boolean? = null
     private var lastAttackReady: Boolean? = null
@@ -230,7 +231,7 @@ class BattleScreen(
             val button = TextButton(engine.tiles[index].toString(), theme.tileStyle).apply {
                 pad(0f)
                 label.setAlignment(Align.center)
-                GameFonts.fitLabel(label, BoardTileLayout.TILE_WIDTH - 14f, 1.24f)
+                GameFonts.fitLabel(label, BoardTileLayout.LABEL_MAX_WIDTH, BoardTileLayout.LABEL_SCALE)
                 setOrigin(Align.center)
                 setBounds(x, y, BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT)
             }
@@ -324,7 +325,9 @@ class BattleScreen(
             val letter = engine.tiles[index]
             if (lastTileLetters[index] != letter || lastTileSelected[index] != selected) {
                 actor.setText(if (selected) "" else letter.toString())
-                if (!selected) GameFonts.fitLabel(actor.label, BoardTileLayout.TILE_WIDTH - 16f, 1.16f)
+                if (!selected) GameFonts.fitLabel(
+                    actor.label, BoardTileLayout.LABEL_MAX_WIDTH, BoardTileLayout.LABEL_SCALE
+                )
                 actor.style = if (selected) theme.selectedTileStyle else theme.tileStyle
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
@@ -376,12 +379,12 @@ class BattleScreen(
                         WordTrayLayout.CENTER_Y
                     )
                 }
-                status = "THAT TILE AND ALL LATER PICKS RETURNED."
+                status = "TILE + LATER PICKS UNDONE."
             } else {
                 audio.selectTile()
                 tileReturnFlights.remove(index)
                 tileFlights[index] = elapsed
-                status = "TAP A PICKED TILE TO UNDO IT AND LATER PICKS."
+                status = "TAP A PICKED TILE TO UNDO IT + LATER PICKS."
             }
             statusColor = muted
         }
@@ -393,22 +396,22 @@ class BattleScreen(
         when (result.kind) {
             WordResultKind.TOO_SHORT -> {
                 audio.error()
-                status = "A WORD NEEDS AT LEAST THREE LETTERS."
+                status = "USE AT LEAST 3 LETTERS."
                 statusColor = red
             }
             WordResultKind.NOT_A_WORD -> {
                 audio.error()
-                status = "${result.word} IS NOT IN THE WORD LIBRARY."
+                status = "${result.word} ISN'T IN THE WORD LIST."
                 statusColor = red
             }
             WordResultKind.ALREADY_USED -> {
                 audio.error()
-                status = "THAT WORD HAS ALREADY BEEN USED IN THIS FIGHT."
+                status = "WORD ALREADY USED THIS FIGHT."
                 statusColor = red
             }
             WordResultKind.ATTACK -> {
                 audio.attack()
-                status = "${result.word} DEALS ${result.damage} DAMAGE."
+                status = "${result.word} HIT FOR ${result.damage}."
                 statusColor = green
                 // A word hit damages both sides: the enemy reacts to the
                 // player's word, then Pogo reacts to the counterattack.
@@ -547,7 +550,10 @@ class BattleScreen(
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
-        typeface.draw(batch, text, x, y)
+        typeface.color = textShadow
+        typeface.draw(batch, layout, x + 1.2f, y - 1.2f)
+        typeface.color = color
+        typeface.draw(batch, layout, x, y)
     }
 
     private fun drawCenteredFit(
@@ -564,7 +570,11 @@ class BattleScreen(
             GameFonts.applyScale(typeface, scale)
             layout.setText(typeface, text)
         }
-        typeface.draw(batch, layout, cx - layout.width / 2f, y)
+        val drawX = cx - layout.width / 2f
+        typeface.color = textShadow
+        typeface.draw(batch, layout, drawX + 1.2f, y - 1.2f)
+        typeface.color = color
+        typeface.draw(batch, layout, drawX, y)
     }
 
     private fun updateCompositionLayout() {

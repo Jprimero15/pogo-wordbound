@@ -100,7 +100,7 @@ jobs:
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-ADVENTURE-LICENSE.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-RPG-EXPANSION-LICENSE.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/images/ui/KENNEY-UI-PACK-DEPTH-GRADIENT-LICENSE.txt' <<< "$APK_CONTENTS"
-          for ASSET in depth-gold-rectangle.png depth-gold-rectangle-flat.png depth-green-rectangle.png depth-green-rectangle-flat.png depth-blue-rectangle.png depth-blue-rectangle-flat.png depth-grey-rectangle.png depth-grey-rectangle-flat.png depth-gold-square.png depth-blue-square.png panel-grey-blue.png round_brown_dark.png; do
+          for ASSET in depth-gold-rectangle.png depth-gold-rectangle-flat.png depth-green-rectangle.png depth-green-rectangle-flat.png depth-blue-rectangle.png depth-blue-rectangle-flat.png depth-grey-rectangle.png depth-grey-rectangle-flat.png depth-gold-square.png depth-blue-square.png panel-grey-blue.png round_brown.png round_brown_dark.png; do
             grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D UI texture: $ASSET"; exit 1; }
           done
           for ASSET in slash-01.png star-01.png; do

@@ -13,6 +13,8 @@ class BoardTileLayoutTest {
         assertEquals(35, BoardTileLayout.TILE_COUNT)
         assertEquals(53f, BoardTileLayout.TILE_SIZE, 0f)
         assertEquals(BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT, 0f)
+        assertEquals(37f, BoardTileLayout.LABEL_MAX_WIDTH, 0f)
+        assertTrue(BoardTileLayout.LABEL_MAX_WIDTH < BoardTileLayout.TILE_WIDTH)
         assertEquals(389f, BoardTileLayout.BOARD_WIDTH, 0f)
         assertEquals(277f, BoardTileLayout.BOARD_HEIGHT, 0f)
     }

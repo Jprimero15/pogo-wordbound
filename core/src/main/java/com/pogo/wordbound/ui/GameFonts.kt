@@ -18,6 +18,9 @@ import kotlin.math.ceil
 internal object GameFonts {
     private const val SUPERSAMPLE = 4f
     private const val BASE_WORLD_SIZE = 16f
+    // Reused on the LibGDX render thread; fitting dozens of tile labels no
+    // longer allocates a GlyphLayout for every refresh.
+    private val labelMeasure = GlyphLayout()
 
     private val pixelScale: Float by lazy {
         minOf(
@@ -55,12 +58,11 @@ internal object GameFonts {
         font.data.setScale(rasterScale)
 
         val text = label.text.toString()
-        val measure = GlyphLayout()
-        if (text.isNotEmpty()) measure.setText(font, text)
+        labelMeasure.setText(font, text)
 
         val fittedScale = Scene2dFontScale.calculate(
             baseRasterScale = rasterScale,
-            measuredWidth = measure.width,
+            measuredWidth = labelMeasure.width,
             availableWidth = availableWidth.coerceAtLeast(1f),
             preferredScale = preferredScale
         )

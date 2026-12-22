@@ -3,14 +3,44 @@ package com.pogo.wordbound.ui
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.NinePatch
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
+import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Disposable
+
+/**
+ * A raster-only, layered tile face: a dark timber rim with a softly inset
+ * enamel surface. The inset creates readable 2.5D depth without vector shapes.
+ */
+private class LayeredTileDrawable(
+    private val rim: Drawable,
+    private val face: Drawable,
+    private val faceInset: Float,
+    private val faceTint: Color
+) : BaseDrawable() {
+    private val restoreColor = Color()
+
+    override fun draw(batch: Batch, x: Float, y: Float, width: Float, height: Float) {
+        rim.draw(batch, x, y, width, height)
+        restoreColor.set(batch.color)
+        val inset = faceInset.coerceAtMost(minOf(width, height) * 0.18f)
+        batch.color = faceTint
+        face.draw(
+            batch,
+            x + inset,
+            y + inset,
+            (width - inset * 2f).coerceAtLeast(0f),
+            (height - inset * 2f).coerceAtLeast(0f)
+        )
+        batch.color = restoreColor
+    }
+}
 
 /** Kenney CC0 depth-gradient skin with nine-sliced raised controls. */
 internal class GameUiTheme : Disposable {
@@ -26,12 +56,17 @@ internal class GameUiTheme : Disposable {
     private val greyButtonFlat = texture("depth-grey-rectangle-flat.png")
     private val goldTile = texture("depth-gold-square.png")
     private val blueTile = texture("depth-blue-square.png")
+    private val woodTile = texture("round_brown.png")
     private val tileShadow = texture("round_brown_dark.png")
     private val tileShadowDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileShadow))
     private val tileShadowTint = Color(0.025f, 0.018f, 0.010f, 0.52f)
     private val panelBlue = texture("panel-grey-blue.png")
     private val darkWood = texture("oga-dark-wood-board.jpg")
     private val goldFrame = texture("oga-golden-border.png")
+    // Nine-slicing preserves the detailed corners instead of stretching the
+    // square source frame into the portrait board panel's rectangular bounds.
+    private val goldFrameDrawable: Drawable =
+        NinePatchDrawable(NinePatch(goldFrame, 44, 44, 44, 44))
     private val swordIcon = texture("kenney-sword.png")
     private val shieldIcon = texture("kenney-shield.png")
     private val refreshIcon = texture("kenney-refresh.png")
@@ -69,17 +104,31 @@ internal class GameUiTheme : Disposable {
     val attackReadyStyle: TextButtonStyle
 
     init {
-        // Board cells use dedicated square artwork, never a wide action-button
-        // nine-patch that stretches the corners into a rectangular tile.
-        val tileUp = TextureRegionDrawable(TextureRegion(goldTile))
-        val tileDown = TextureRegionDrawable(TextureRegion(goldTile))
-        val selectedUp = TextureRegionDrawable(TextureRegion(blueTile))
-        val selectedDown = TextureRegionDrawable(TextureRegion(blueTile))
+        // Each letter tile is a true square stack: dark timber edge, inset
+        // textured face, and a darker pressed state. The same drawable is used
+        // on the board and in the animated word tray.
+        val rim = TextureRegionDrawable(TextureRegion(woodTile))
+        val tileUp = LayeredTileDrawable(
+            rim, TextureRegionDrawable(TextureRegion(goldTile)), 3.2f,
+            Color(1f, 0.92f, 0.76f, 1f)
+        )
+        val tileDown = LayeredTileDrawable(
+            rim, TextureRegionDrawable(TextureRegion(goldTile)), 5f,
+            Color(0.88f, 0.77f, 0.58f, 1f)
+        )
+        val selectedUp = LayeredTileDrawable(
+            rim, TextureRegionDrawable(TextureRegion(blueTile)), 3.2f,
+            Color(0.78f, 0.88f, 1f, 1f)
+        )
+        val selectedDown = LayeredTileDrawable(
+            rim, TextureRegionDrawable(TextureRegion(blueTile)), 5f,
+            Color(0.60f, 0.73f, 0.91f, 1f)
+        )
 
         letterTileDrawable = tileUp
         selectedLetterTileDrawable = selectedUp
-        tileStyle = style(tileUp, tileDown, Color(0.16f, 0.12f, 0.07f, 1f))
-        selectedTileStyle = style(selectedUp, selectedDown, Color.WHITE)
+        tileStyle = style(tileUp, tileDown, Color(0.16f, 0.10f, 0.045f, 1f))
+        selectedTileStyle = style(selectedUp, selectedDown, Color(0.97f, 0.98f, 1f, 1f))
         primaryButtonStyle = style(
             patch(greenButton, 28, 28, 18, 18),
             patch(greenButtonFlat, 28, 28, 18, 18),
@@ -139,7 +188,7 @@ internal class GameUiTheme : Disposable {
         )
         batch.color = Color.WHITE
         if (ornate) {
-            batch.draw(goldFrame, x, y, width, height)
+            goldFrameDrawable.draw(batch, x, y, width, height)
         }
         batch.color = Color.WHITE
     }
@@ -233,7 +282,7 @@ internal class GameUiTheme : Disposable {
     override fun dispose() {
         listOf(
             goldButton, goldButtonFlat, greenButton, greenButtonFlat, blueButton, blueButtonFlat,
-            greyButton, greyButtonFlat, goldTile, blueTile, tileShadow, panelBlue,
+            greyButton, greyButtonFlat, goldTile, blueTile, woodTile, tileShadow, panelBlue,
             darkWood, goldFrame, swordIcon, shieldIcon, refreshIcon,
             backLeft, backMid, backRight, greenLeft, greenMid, greenRight, redLeft, redMid, redRight,
         ).forEach(Texture::dispose)

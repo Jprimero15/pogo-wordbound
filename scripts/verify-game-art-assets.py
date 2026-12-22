@@ -259,8 +259,12 @@ if "centeredSevenByFiveBoardMatchesReferenceWithoutClippingOrOverlap" not in (RO
     raise SystemExit("The 7x5 board must preserve tested centered geometry and clear tray space")
 if not re.search(r"const val TILE_WIDTH = TILE_SIZE\s+const val TILE_HEIGHT = TILE_SIZE", board_layout):
     raise SystemExit("Board tile width and height must use one shared square size")
-if "TextureRegionDrawable(TextureRegion(goldTile))" not in theme or "TextureRegionDrawable(TextureRegion(blueTile))" not in theme:
-    raise SystemExit("Board tiles must use dedicated square gold/blue textures")
+if ("LayeredTileDrawable(rim, TextureRegionDrawable(TextureRegion(goldTile))" not in theme or
+        "LayeredTileDrawable(rim, TextureRegionDrawable(TextureRegion(blueTile))" not in theme or
+        'texture("round_brown.png")' not in theme):
+    raise SystemExit("Board tiles must use the layered CC0 timber-rim and inset gold/blue square textures")
+if "NinePatch(goldFrame, 44, 44, 44, 44)" not in theme:
+    raise SystemExit("The ornate board frame must preserve its corners with a nine-patch")
 tray_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/WordTrayLayout.kt"
 if "const val SLOT_HEIGHT = SLOT_WIDTH" not in tray_layout_path.read_text(encoding="utf-8"):
     raise SystemExit("Assembled word tray cells must remain square")
