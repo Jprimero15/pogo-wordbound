@@ -9,7 +9,7 @@ import com.pogo.wordbound.game.BattleEngine
  */
 class GameProgress(private val preferences: Preferences) {
     companion object {
-        private const val SAVE_VERSION = 3
+        private const val SAVE_VERSION = 4
         private const val KEY_VERSION = "saveVersion"
         private const val SAVE_PREFIX = "continue"
     }
@@ -96,10 +96,21 @@ class GameProgress(private val preferences: Preferences) {
             preferences.putInteger("continueExperience", 0)
             preferences.putInteger("continueCombo", 0)
         }
-        // Version 3 removes tactical spell/tonic resources. Preserve all
-        // version-2 board/progression state while deleting obsolete values.
+        // Version 3 removes tactical spell/tonic resources. Preserve progression
+        // while deleting the obsolete values.
         preferences.remove("continueMana")
         preferences.remove("continuePotions")
+
+        if (storedVersion < 4) {
+            // Version 4 moves from a 4x5 to a 5x7 board. Keep the run checkpoint,
+            // but regenerate a legacy/corrupt board on Continue.
+            val savedBoard = preferences.getString("continueBoard", "")
+            if (savedBoard.length != BattleEngine.TILE_COUNT ||
+                savedBoard.any { letter -> letter !in 'A'..'Z' }
+            ) {
+                preferences.putString("continueBoard", "")
+            }
+        }
         preferences.putInteger(KEY_VERSION, SAVE_VERSION)
         preferences.flush()
     }
