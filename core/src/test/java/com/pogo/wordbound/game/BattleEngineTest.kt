@@ -22,24 +22,24 @@ class BattleEngineTest {
     }
 
     @Test
-    fun sevenColumnBoardShapeAndSelectionLimitAreStable() {
+    fun fourByFiveBoardShapeAndSelectionLimitAreStable() {
         val engine = BattleEngine(dictionary, Random(7))
-        assertEquals(7, BattleEngine.COLUMNS)
+        assertEquals(4, BattleEngine.COLUMNS)
         assertEquals(5, BattleEngine.ROWS)
-        assertEquals(35, engine.tiles.size)
-        assertEquals(35, engine.boardForSave().length)
+        assertEquals(20, engine.tiles.size)
+        assertEquals(20, engine.boardForSave().length)
         repeat(BattleEngine.MAX_WORD_LENGTH) { assertTrue(engine.selectTile(it)) }
         assertFalse(engine.selectTile(BattleEngine.MAX_WORD_LENGTH))
         assertEquals(BattleEngine.MAX_WORD_LENGTH, engine.selectedWord.length)
     }
 
     @Test
-    fun legacyTwentyLetterCheckpointIsSafelyRegeneratedForThirtyFiveTiles() {
-        val legacyBoard = "ABCDEFGHIJKLMNOPQRST"
-        assertEquals(20, legacyBoard.length)
+    fun legacyThirtyFiveLetterCheckpointIsSafelyRegeneratedForTwentyTiles() {
+        val legacyBoard = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHI"
+        assertEquals(35, legacyBoard.length)
         val restored = BattleEngine(dictionary, Random(70), initialBoard = legacyBoard)
-        assertEquals(35, restored.tiles.size)
-        assertEquals(35, restored.boardForSave().length)
+        assertEquals(20, restored.tiles.size)
+        assertEquals(20, restored.boardForSave().length)
         assertTrue(restored.boardForSave().all { it in 'A'..'Z' })
     }
 

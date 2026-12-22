@@ -75,17 +75,17 @@ class BattleScreen(
     private val forest = Color(0.025f, 0.075f, 0.065f, 1f)
     private val parchmentBright = Color(0.99f, 0.96f, 0.85f, 1f)
     private val ink = Color(0.17f, 0.18f, 0.13f, 1f)
-    private val muted = Color(0.70f, 0.77f, 0.65f, 1f)
-    private val gold = Color(0.96f, 0.72f, 0.31f, 1f)
-    private val green = Color(0.23f, 0.69f, 0.39f, 1f)
-    private val red = Color(0.78f, 0.25f, 0.20f, 1f)
+    private val muted = Color(0.98f, 0.84f, 0.60f, 1f)
+    private val gold = Color(1.00f, 0.78f, 0.36f, 1f)
+    private val green = Color(0.48f, 0.94f, 0.62f, 1f)
+    private val red = Color(1.00f, 0.48f, 0.42f, 1f)
     private val letterInk = Color(0.19f, 0.14f, 0.09f, 1f)
     private val textShadow = Color(0.015f, 0.010f, 0.006f, 0.68f)
 
     private var overlay = Overlay.NONE
     private var elapsed = 0f
     private var status = "TAP A PICKED TILE TO UNDO IT + LATER PICKS."
-    private var statusColor = ink
+    private var statusColor = gold
     private var lastOverlayActive: Boolean? = null
     private var lastAttackReady: Boolean? = null
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
@@ -149,17 +149,20 @@ class BattleScreen(
     private fun drawArtPanels() {
         batch.begin()
         if (overlay == Overlay.NONE) {
-            // The 5×7 board sits on a dark timber well with a gilded fantasy
-            // frame. The larger 5×7 grid geometry and hit targets are unchanged.
+            // A narrower four-column grid leaves room for larger square cells.
+            // The timber well and NinePatch gold frame make the board feel inset.
             theme.drawWoodPanel(
                 batch, BattleSceneLayout.BOARD_PANEL_X, BattleSceneLayout.BOARD_PANEL_Y,
                 BattleSceneLayout.BOARD_PANEL_WIDTH, BattleSceneLayout.BOARD_PANEL_HEIGHT,
                 ornate = true
             )
-            // A separate inset plank gives the word tray the same material
-            // language as the board without changing its 15-letter capacity.
+            // The word tray is a separate inset plank with room for 15 letters.
             theme.drawWoodPanel(
-                batch, 18f, WordTrayLayout.CENTER_Y - 20f, 444f, 40f
+                batch,
+                BattleSceneLayout.WORD_TRAY_PANEL_X,
+                BattleSceneLayout.WORD_TRAY_PANEL_Y,
+                BattleSceneLayout.WORD_TRAY_PANEL_WIDTH,
+                BattleSceneLayout.WORD_TRAY_PANEL_HEIGHT
             )
             theme.drawWoodPanel(
                 batch, BattleSceneLayout.FOOTER_PANEL_X, BattleSceneLayout.FOOTER_PANEL_Y,
@@ -179,6 +182,16 @@ class BattleScreen(
         )
 
         if (overlay == Overlay.NONE) {
+            // Dark nameplates keep labels readable over the watercolor clearing
+            // without obscuring Pogo's or the enemy's 2.5D character art.
+            theme.drawWoodPanel(
+                batch, BattleSceneLayout.HERO_NAMEPLATE_X, BattleSceneLayout.HERO_NAMEPLATE_Y,
+                BattleSceneLayout.HERO_NAMEPLATE_WIDTH, BattleSceneLayout.HERO_NAMEPLATE_HEIGHT
+            )
+            theme.drawWoodPanel(
+                batch, BattleSceneLayout.ENEMY_NAMEPLATE_X, BattleSceneLayout.ENEMY_NAMEPLATE_Y,
+                BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH, BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT
+            )
             val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
             val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
             theme.drawHealthBar(batch, 48f, 744f, 172f, 13f, heroRatio, enemy = false)
@@ -189,24 +202,25 @@ class BattleScreen(
 
     private fun drawHud() {
         batch.begin()
-        // The top HUD now reads as three parts: hero, chapter, and enemy.
-        drawAtFit("POGO", 40f, 824f, 82f, 0.96f, 0.68f, parchmentBright, displayFont)
-        drawCenteredFit(chapterName(engine.wave), 240f, 824f, 230f, 0.98f, 0.68f, gold, displayFont)
-        drawAtFit("LV ${engine.level}", 390f, 824f, 58f, 0.84f, 0.58f, parchmentBright)
-        drawCenteredFit("WAVE ${engine.wave}  •  SCORE ${engine.score}  •  GOLD ${engine.gold}", 240f, 804f, 360f, 0.82f, 0.58f, parchmentBright)
+        // The header separates identity, chapter and progression into a clear
+        // hierarchy. Each combatant name sits on its own dark timber plate.
+        drawAtFit("POGO", 40f, 824f, 82f, 1.02f, 0.82f, parchmentBright, displayFont)
+        drawCenteredFit(chapterName(engine.wave), 240f, 824f, 230f, 1.08f, 0.86f, gold, displayFont)
+        drawAtFit("LV ${engine.level}", 390f, 824f, 58f, 0.94f, 0.76f, parchmentBright)
+        drawCenteredFit("WAVE ${engine.wave}  •  SCORE ${engine.score}  •  GOLD ${engine.gold}", 240f, 804f, 370f, 0.94f, 0.78f, parchmentBright)
 
-        theme.drawShieldIcon(batch, 44f, 757f, 22f)
-        theme.drawSwordIcon(batch, 404f, 757f, 22f)
-        drawCenteredFit("POGO", 139f, 766f, 150f, 1.08f, 0.82f, parchmentBright, displayFont)
-        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 188f, 0.98f, 0.68f, parchmentBright, displayFont)
-        drawCenteredFit("${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 746f, 150f, 0.82f, 0.62f, parchmentBright)
-        drawCenteredFit("${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 746f, 150f, 0.82f, 0.62f, parchmentBright)
-        
+        theme.drawShieldIcon(batch, 44f, 761f, 22f)
+        theme.drawSwordIcon(batch, 404f, 761f, 22f)
+        drawCenteredFit("POGO", 139f, 766f, 150f, 1.20f, 1.00f, parchmentBright, displayFont)
+        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 176f, 1.12f, 0.92f, parchmentBright, displayFont)
+        drawCenteredFit("${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 746f, 150f, 0.94f, 0.78f, parchmentBright)
+        drawCenteredFit("${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 746f, 150f, 0.94f, 0.78f, parchmentBright)
 
         if (engine.selectedWord.isEmpty() && overlay == Overlay.NONE) {
-            drawCenteredFit("BUILD YOUR WORD", 240f, 555f, 280f, 0.90f, 0.66f, ink)
+            drawCenteredFit("BUILD YOUR WORD", 240f, 550f, 340f, 1.04f, 0.84f, gold, displayFont)
         }
-        drawCenteredFit(statusLine(), 240f, 118f, 326f, 0.86f, 0.62f, statusColor)
+        drawCenteredFit(statusLine(), 240f, 122f, 384f, 1.00f, 0.80f, statusColor)
+
         if (overlay == Overlay.VICTORY) {
             drawCenteredFit("VICTORY!", 240f, 478f, 360f, 1.65f, 1.20f, gold, displayFont)
             drawCenteredFit("$defeatedEnemy defeated", 240f, 445f, 350f, 0.96f, 0.68f, parchmentBright)
@@ -302,7 +316,7 @@ class BattleScreen(
         val actor = TextButton(text, style).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, width - 18f, if (text == "ATTACK") 1.35f else 1.10f)
+            GameFonts.fitLabel(label, width - 18f, if (text == "ATTACK") 1.48f else 1.20f)
             setBounds(x, y, width, height)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {

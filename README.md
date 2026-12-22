@@ -6,7 +6,7 @@ A portrait, offline-first word-powered fantasy RPG for Android, built with Kotli
 
 ## Game loop
 
-Pogo explores a sequence of forest-fantasy encounters. Each encounter is a 7 × 5 letter board and a creature duel. Tap any letters in any order to build an English word. Valid words deal damage based on length and build a combo; the creature retaliates after a surviving hit. After a word is used, only the tiles that formed it receive new random letters—the rest of the puzzle stays put. Defeating an enemy grants gold and experience, restores some health, and advances the adventure. Every fifth encounter is a boss.
+Pogo explores a sequence of forest-fantasy encounters. Each encounter is a 4-column × 5-row (4 × 5) letter board with 20 tiles and a creature duel. Tap any letters in any order to build an English word. Valid words deal damage based on length and build a combo; the creature retaliates after a surviving hit. After a word is used, only the tiles that formed it receive new random letters—the rest of the puzzle stays put. Defeating an enemy grants gold and experience, restores some health, and advances the adventure. Every fifth encounter is a boss.
 
 Every newly generated board embeds a dictionary-approved playable seed word. This prevents a randomized board from becoming unwinnable simply because its letters contain no valid word.
 
@@ -15,14 +15,14 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Offline SCOWL/ESDB US English word library; no network access is required.
 - Free-order letter selection, tap-to-remove, live word validation, and duplicate prevention per encounter.
 - Word-length damage, combo scaling, enemy counterattacks, bosses, XP, levels, gold, and encounter scaling.
-- Continue restores the exact 7 × 5 board, enemy health, used words, health, level, and encounter checkpoint. Existing 4 × 5 checkpoints preserve run progression and safely regenerate their incompatible board.
-- Save schema version 4 migrates older checkpoints, removes obsolete tactical-resource values, and regenerates old 4 × 5 boards while retaining run progression.
+- Continue restores the exact 4 × 5 board, enemy health, used words, health, level, combo, and encounter checkpoint. Existing 7 × 5 checkpoints preserve run progression and safely regenerate their incompatible board.
+- Save schema version 5 migrates older checkpoints, removes obsolete tactical-resource values, and regenerates old 7 × 5 boards while retaining run progression.
 - Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the watercolor backdrop recalculates its cover crop for both extended viewport axes, eliminating exposed clear-colour bands without stretching the art.
 - A locally vendored CC0 watercolor forest-and-ruins backdrop, center-cropped for portrait screens without stretching, with Kenney high-resolution foreground trees and foliage.
 - Layered forest/ruins scenes with Kenney Retina foreground trees and animated Pixor foliage. Pogo's bundled Pixor directional sheet keeps the hero facing East during combat, with tested blink rows and lunge/recoil motion. The opening Shadow Wolf uses its own Pixor wolf sprite sheet, faces West, and adds dark-purple tint, red eye glows, breathing, walk frames and lunge/recoil motion; later encounters retain the Pixor frog/mushroom creature rotation.
 - Modern fantasy interface: 53-unit square beveled gold tiles, blue selected states, dark timber board and tray surfaces, gilded board trim, sword/shield HUD glyphs, raised ATTACK/menu controls, and a 15-letter word tray. All source assets are CC0 and locally bundled.
 - Responsive combat presentation: character lunge/recoil, uniform-scale idle breathing, ground-contact shadows, sprite-based slash/impact effects with expanding spark bursts, higher-contrast HUD text, and result cards that replace the hidden board.
-- Thirty-five square 7 × 5 letter cells with 128px rounded Kenney tile sources, three-unit gutters, a protected word-tray lane, soft offset shadows, center-origin selection pulses, and animated return flights when undoing a word.
+- Twenty square 4 × 5 letter cells with 128px rounded Kenney tile sources, six-unit gutters, a protected word-tray lane, soft offset shadows, center-origin selection pulses, and animated return flights when undoing a word.
 - Local CC0 audio cues for tile selection/undo, UI taps, invalid words, word attacks, and encounter results.
 - Offline-first art pipeline: every runtime PNG is bundled under `assets/images`; the game never downloads art at runtime. Original character artwork is documented separately from CC0 third-party packs and is not mislabelled as CC0.
 

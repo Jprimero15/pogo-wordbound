@@ -5,9 +5,9 @@ package com.pogo.wordbound.ui
  * Coordinates use the game's 480x854 logical composition space.
  */
 internal object WordTrayLayout {
-    const val SLOT_WIDTH = 27.8f
+    const val SLOT_WIDTH = 22f
     const val SLOT_HEIGHT = SLOT_WIDTH
-    const val SLOT_GAP = 1f
+    const val SLOT_GAP = 2f
     const val CENTER_X = 240f
     const val CENTER_Y = 553.5f
     private const val TOUCH_PADDING_X = 0f

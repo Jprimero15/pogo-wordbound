@@ -251,12 +251,12 @@ if "characterShadow" not in effect_source or "heroBreath" not in effect_source:
 config_source = (ROOT / "core/src/main/java/com/pogo/wordbound/config/GameConfig.kt").read_text(encoding="utf-8")
 board_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/BoardTileLayout.kt"
 board_layout = board_layout_path.read_text(encoding="utf-8")
-if not re.search(r"const val BOARD_COLUMNS = 7\s+const val BOARD_ROWS = 5", config_source):
-    raise SystemExit("GameConfig must define seven columns and five rows")
+if not re.search(r"const val BOARD_COLUMNS = 4\s+const val BOARD_ROWS = 5", config_source):
+    raise SystemExit("GameConfig must define four columns and five rows")
 if not re.search(r"const val COLUMNS = GameConfig.BOARD_COLUMNS\s+const val ROWS = GameConfig.BOARD_ROWS", board_layout):
     raise SystemExit("The visual board must share GameConfig's dimensions rather than duplicate them")
-if "centeredSevenByFiveBoardMatchesReferenceWithoutClippingOrOverlap" not in (ROOT / "core/src/test/java/com/pogo/wordbound/ui/BattleSceneLayoutTest.kt").read_text(encoding="utf-8"):
-    raise SystemExit("The 7x5 board must preserve tested centered geometry and clear tray space")
+if "centeredFourByFiveBoardHasLargeCellsAndClearTraySpace" not in (ROOT / "core/src/test/java/com/pogo/wordbound/ui/BattleSceneLayoutTest.kt").read_text(encoding="utf-8"):
+    raise SystemExit("The 4x5 board must preserve tested centered geometry and clear tray space")
 if not re.search(r"const val TILE_WIDTH = TILE_SIZE\s+const val TILE_HEIGHT = TILE_SIZE", board_layout):
     raise SystemExit("Board tile width and height must use one shared square size")
 if ("val tileUp = LayeredTileDrawable(" not in theme or
@@ -311,5 +311,5 @@ if forest_dimensions[1] < 1024:
 
 print(
     f"Verified {len(SPRITE_SHEETS) + 1} Pixor sprite sheets and {len(loaded_textures)} locally bundled UI textures. "
-    "Seven-by-five square board and tray geometry is enforced; runtime art is packaged locally."
+    "Four-by-five square board and tray geometry is enforced; runtime art is packaged locally."
 )
