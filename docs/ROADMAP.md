@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Rebuilt playable foundation
-- [x] Offline word validation and free-order 4 × 5 board.
+- [x] Offline word validation and free-order 5 × 7 board.
 - [x] Playable-word seed guarantee on generated boards.
 - [x] Word damage, combo scaling, and duplicate prevention.
 - [x] Enemy turns, heavy strikes, chapter scaling, and fifth-wave bosses.
