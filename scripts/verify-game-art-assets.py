@@ -232,10 +232,10 @@ if "characterShadow" not in effect_source or "heroBreath" not in effect_source:
 # Guard the mobile board's square-cell geometry and dedicated square tile art.
 board_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/BoardTileLayout.kt"
 board_layout = board_layout_path.read_text(encoding="utf-8")
-if not re.search(r"const val COLUMNS = 4\s+const val ROWS = 5", board_layout):
-    raise SystemExit("The letter board must use a 4x5 layout")
-if "SIDE_SLOT_WIDTH" not in battle_layout or "centeredFourByFiveBoardLeavesUsableSideSlotsOnBothSides" not in (ROOT / "core/src/test/java/com/pogo/wordbound/ui/BattleSceneLayoutTest.kt").read_text(encoding="utf-8"):
-    raise SystemExit("The 4x5 board must preserve tested side-widget space")
+if not re.search(r"const val COLUMNS = 5\s+const val ROWS = 7", board_layout):
+    raise SystemExit("The letter board must use a 5x7 layout")
+if "SIDE_SLOT_WIDTH" not in battle_layout or "centeredFiveBySevenBoardLeavesUsableSideSlotsOnBothSides" not in (ROOT / "core/src/test/java/com/pogo/wordbound/ui/BattleSceneLayoutTest.kt").read_text(encoding="utf-8"):
+    raise SystemExit("The 5x7 board must preserve tested side-widget space")
 if not re.search(r"const val TILE_WIDTH = TILE_SIZE\s+const val TILE_HEIGHT = TILE_SIZE", board_layout):
     raise SystemExit("Board tile width and height must use one shared square size")
 if "TextureRegionDrawable(TextureRegion(goldTile))" not in theme or "TextureRegionDrawable(TextureRegion(blueTile))" not in theme:
