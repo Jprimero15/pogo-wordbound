@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.pogo.wordbound.config.GameConfig
 import com.pogo.wordbound.ui.MenuSceneLayout
 import com.badlogic.gdx.utils.Disposable
+import kotlin.math.abs
 import kotlin.math.floor
 
 /**
@@ -73,11 +74,20 @@ class PixorGameArt : Disposable {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
 
-    private val forestBackgroundRegion = forestBackground.let { texture ->
+    private val forestBackgroundRegion = TextureRegion(forestBackground)
+    private var forestBackgroundAspect = 0f
+
+    /** Re-crop only when the viewport aspect changes; never allocate a region per frame. */
+    private fun updateForestBackgroundCrop(destinationWidth: Float, destinationHeight: Float) {
+        val aspect = destinationWidth / destinationHeight
+        if (!aspect.isFinite() || abs(aspect - forestBackgroundAspect) < 0.0001f) return
         val crop = ForestBackdropLayout.centerCrop(
-            texture.width, texture.height, GameConfig.aspectRatio
+            forestBackground.width, forestBackground.height, aspect
         )
-        TextureRegion(texture, crop.x, crop.y, crop.width, crop.height)
+        forestBackgroundRegion.setRegion(
+            forestBackground, crop.x, crop.y, crop.width, crop.height
+        )
+        forestBackgroundAspect = aspect
     }
 
     private val white = Color.WHITE
@@ -88,11 +98,11 @@ class PixorGameArt : Disposable {
     private val farFoliageTint = Color(0.32f, 0.48f, 0.35f, 0.78f)
     private val deepFoliageTint = Color(0.20f, 0.30f, 0.22f, 0.34f)
     private val midFoliageTint = Color(0.52f, 0.72f, 0.49f, 0.92f)
-    private val menuForestTint = Color(0.82f, 0.96f, 0.84f, 1f)
-    private val lushForestTint = Color(0.82f, 0.96f, 0.72f, 1f)
-    private val mossForestTint = Color(0.52f, 0.78f, 0.62f, 1f)
-    private val duskForestTint = Color(0.66f, 0.70f, 0.88f, 1f)
-    private val emberForestTint = Color(0.92f, 0.72f, 0.56f, 1f)
+    private val menuForestTint = Color(0.94f, 0.99f, 0.92f, 1f)
+    private val lushForestTint = Color(0.94f, 1f, 0.90f, 1f)
+    private val mossForestTint = Color(0.90f, 0.98f, 0.88f, 1f)
+    private val duskForestTint = Color(0.91f, 0.94f, 1f, 1f)
+    private val emberForestTint = Color(1f, 0.93f, 0.88f, 1f)
 
     private fun load(
         file: String,
@@ -114,8 +124,13 @@ class PixorGameArt : Disposable {
     }
 
     /** Main-menu Pogo, three-quarter East-facing idle animation. */
-    fun drawMenuCharacter(batch: SpriteBatch, elapsed: Float) {
-        drawForestBackdrop(batch, menu = true, wave = 1)
+    fun drawMenuCharacter(
+        batch: SpriteBatch,
+        elapsed: Float,
+        viewportBleedX: Float = 0f,
+        viewportBleedY: Float = 0f
+    ) {
+        drawForestBackdrop(batch, menu = true, wave = 1, viewportBleedX, viewportBleedY)
         drawForestProps(batch, elapsed, menu = true)
         val blink = elapsed % 4.8f > 4.48f
         val directionRow = EAST + if (blink) 8 else 0
@@ -150,9 +165,11 @@ class PixorGameArt : Disposable {
         heroHit: Boolean,
         enemyHit: Boolean,
         isBoss: Boolean,
-        screenShake: Float = 0f
+        screenShake: Float = 0f,
+        viewportBleedX: Float = 0f,
+        viewportBleedY: Float = 0f
     ) {
-        drawForestBackdrop(batch, menu = false, wave = wave)
+        drawForestBackdrop(batch, menu = false, wave = wave, viewportBleedX, viewportBleedY)
         drawForestProps(batch, elapsed, menu = false)
 
         val heroBlink = elapsed % 5.1f > 4.82f
@@ -163,18 +180,18 @@ class PixorGameArt : Disposable {
         val attackLunge = if (enemyHit) 12f else 0f
         val heroRecoil = if (heroHit) 5f else 0f
         val heroSize = when {
-            heroHit -> 158f
-            enemyHit -> 170f
-            else -> 166f
+            heroHit -> 172f
+            enemyHit -> 184f
+            else -> 180f
         }
-        val heroX = 56f + stageShake + attackLunge - heroRecoil
-        val heroY = 592f + heroBob + if (heroHit) 1.5f else 0f
+        val heroX = 42f + stageShake + attackLunge - heroRecoil
+        val heroY = 558f + heroBob + if (heroHit) 1.5f else 0f
         val heroBreath = 1f + kotlin.math.sin(elapsed * 3.1f).toFloat() * 0.014f
         val heroDrawSize = heroSize * heroBreath
 
         shadowTint.a = if (heroHit) 0.30f else 0.38f
         batch.color = shadowTint
-        batch.draw(characterShadow, heroX + 10f, 599f, heroSize - 20f, 24f)
+        batch.draw(characterShadow, heroX + 10f, 550f, heroSize - 20f, 24f)
 
         batch.color = if (heroHit) bossTint else white
         batch.draw(
@@ -195,17 +212,17 @@ class PixorGameArt : Disposable {
             (wave - 1).mod(4) == 1 -> mossTint
             else -> white
         }
-        val enemySize = if (isBoss) 176f else if (enemyUsesFrog) 158f else 166f
+        val enemySize = if (isBoss) 192f else if (enemyUsesFrog) 176f else 184f
         val enemyDrawSize = enemySize * if (enemyHit) 1.045f else 1f
         val enemyBob = kotlin.math.sin(elapsed * 2.1f + 0.8f).toFloat() * 1.6f
-        val enemyX = 342f - enemyDrawSize / 2f - stageShake + if (enemyHit) 9f else 0f
-        val enemyY = 592f + enemyBob
+        val enemyX = 354f - enemyDrawSize / 2f - stageShake + if (enemyHit) 9f else 0f
+        val enemyY = 558f + enemyBob
         val enemyBreath = 1f + kotlin.math.sin(elapsed * 2.8f + 0.7f).toFloat() * 0.012f
         val enemyFrameSize = enemyDrawSize * enemyBreath
 
         shadowTint.a = if (enemyHit) 0.30f else 0.38f
         batch.color = shadowTint
-        batch.draw(characterShadow, enemyX + 10f, 599f, enemySize - 20f, 24f)
+        batch.draw(characterShadow, enemyX + 10f, 550f, enemySize - 20f, 24f)
 
         batch.color = enemyTint
         batch.draw(
@@ -271,17 +288,36 @@ class PixorGameArt : Disposable {
      * The battle scene is shifted upward so the distant tree line sits around
      * the combatants' feet while the lower board/action panels cover the base.
      */
-    private fun drawForestBackdrop(batch: SpriteBatch, menu: Boolean, wave: Int) {
-        // Preserve the source watercolor palette; foreground props and enemy
-        // palettes provide encounter variation without washing out the scene.
-        val bottom = if (menu) 0f else 76f
-        batch.color = white
+    private fun drawForestBackdrop(
+        batch: SpriteBatch,
+        menu: Boolean,
+        wave: Int,
+        viewportBleedX: Float,
+        viewportBleedY: Float
+    ) {
+        // ExtendViewport grows one world axis on non-reference aspect ratios.
+        // Cover that entire area with a proportional crop instead of exposing
+        // the clear colour or stretching the watercolor plate.
+        val bleedX = viewportBleedX.takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
+        val bleedY = viewportBleedY.takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
+        val destinationWidth = GameConfig.WORLD_WIDTH + bleedX * 2f
+        val destinationHeight = GameConfig.WORLD_HEIGHT + bleedY * 2f
+        updateForestBackgroundCrop(destinationWidth, destinationHeight)
+
+        val tint = if (menu) menuForestTint else when ((wave - 1) / 5) {
+            0 -> lushForestTint
+            1 -> mossForestTint
+            2 -> duskForestTint
+            else -> emberForestTint
+        }
+        val bottom = (if (menu) 0f else 76f) - bleedY
+        batch.color = tint
         batch.draw(
             forestBackgroundRegion,
-            0f,
+            -bleedX,
             bottom,
-            GameConfig.WORLD_WIDTH,
-            GameConfig.WORLD_HEIGHT
+            destinationWidth,
+            destinationHeight
         )
         batch.color = white
     }
