@@ -122,7 +122,7 @@ jobs:
           for ASSET in red-panda-villager-64.png mushroom-man-48.png frog-32.png birch-tree-112.png bush-56.png README.txt; do
             grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
           done
-          for ASSET in pogo-hero-4x4.png shadow-wolf.png README.txt; do
+          for ASSET in wordbound-characters.png README.txt; do
             grep -Fq "assets/images/characters/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing original character asset: $ASSET"; exit 1; }
           done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
