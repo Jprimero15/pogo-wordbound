@@ -1,22 +1,22 @@
 package com.pogo.wordbound.ui
 
 /**
- * Centered square 4 × 5 puzzle board. Cell dimensions are sized against the
- * board panel while preserving a clear word-tray lane above the top row.
+ * Centered square 5 × 7 puzzle board, matching the battle reference while
+ * preserving the word-tray lane and side-widget margins.
  */
 internal object BoardTileLayout {
-    const val COLUMNS = 4
-    const val ROWS = 5
+    const val COLUMNS = 5
+    const val ROWS = 7
     const val TILE_COUNT = COLUMNS * ROWS
-    const val TILE_SIZE = 68f
+    const val TILE_SIZE = 53f
     const val TILE_WIDTH = TILE_SIZE
     const val TILE_HEIGHT = TILE_SIZE
-    const val GAP_X = 4f
-    const val GAP_Y = 4f
+    const val GAP_X = 3f
+    const val GAP_Y = 3f
     const val BOARD_WIDTH = COLUMNS * TILE_SIZE + (COLUMNS - 1) * GAP_X
     const val BOARD_HEIGHT = ROWS * TILE_SIZE + (ROWS - 1) * GAP_Y
-    const val BOARD_X = 98f
-    const val BOARD_Y = 179f
+    const val BOARD_X = 101.5f
+    const val BOARD_Y = 146f
 
     fun tileX(index: Int): Float {
         require(index in 0 until TILE_COUNT) { "Tile index out of range: $index" }
