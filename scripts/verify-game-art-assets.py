@@ -248,10 +248,13 @@ if "characterShadow" not in effect_source or "heroBreath" not in effect_source:
     raise SystemExit("PixorGameArt must ground characters and render subtle idle breathing")
 
 # Guard the mobile board's square-cell geometry and dedicated square tile art.
+config_source = (ROOT / "core/src/main/java/com/pogo/wordbound/config/GameConfig.kt").read_text(encoding="utf-8")
 board_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/BoardTileLayout.kt"
 board_layout = board_layout_path.read_text(encoding="utf-8")
-if not re.search(r"const val COLUMNS = 7\s+const val ROWS = 5", board_layout):
-    raise SystemExit("The letter board must use the reference's seven-column by five-row layout")
+if not re.search(r"const val BOARD_COLUMNS = 7\s+const val BOARD_ROWS = 5", config_source):
+    raise SystemExit("GameConfig must define seven columns and five rows")
+if not re.search(r"const val COLUMNS = GameConfig.BOARD_COLUMNS\s+const val ROWS = GameConfig.BOARD_ROWS", board_layout):
+    raise SystemExit("The visual board must share GameConfig's dimensions rather than duplicate them")
 if "centeredSevenByFiveBoardMatchesReferenceWithoutClippingOrOverlap" not in (ROOT / "core/src/test/java/com/pogo/wordbound/ui/BattleSceneLayoutTest.kt").read_text(encoding="utf-8"):
     raise SystemExit("The 7x5 board must preserve tested centered geometry and clear tray space")
 if not re.search(r"const val TILE_WIDTH = TILE_SIZE\s+const val TILE_HEIGHT = TILE_SIZE", board_layout):

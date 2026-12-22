@@ -1,12 +1,14 @@
 package com.pogo.wordbound.ui
 
+import com.pogo.wordbound.config.GameConfig
+
 /**
  * Centered seven-column by five-row square puzzle board matching the saved
  * battle reference while preserving the word-tray lane.
  */
 internal object BoardTileLayout {
-    const val COLUMNS = 7
-    const val ROWS = 5
+    const val COLUMNS = GameConfig.BOARD_COLUMNS
+    const val ROWS = GameConfig.BOARD_ROWS
     const val TILE_COUNT = COLUMNS * ROWS
     const val TILE_SIZE = 53f
     const val TILE_WIDTH = TILE_SIZE

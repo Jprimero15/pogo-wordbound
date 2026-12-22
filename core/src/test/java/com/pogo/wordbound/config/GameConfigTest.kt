@@ -16,9 +16,10 @@ class GameConfigTest {
     }
 
     @Test
-    fun `board dimensions stay five columns by seven rows`() {
-        assertEquals(5, GameConfig.BOARD_COLUMNS)
-        assertEquals(7, GameConfig.BOARD_ROWS)
+    fun `battle board matches the seven across by five down reference`() {
+        assertEquals(7, GameConfig.BOARD_COLUMNS)
+        assertEquals(5, GameConfig.BOARD_ROWS)
+        assertEquals(35, GameConfig.BOARD_COLUMNS * GameConfig.BOARD_ROWS)
     }
 
     @Test

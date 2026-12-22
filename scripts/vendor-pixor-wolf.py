@@ -13,6 +13,7 @@ MAX_BYTES = 2 * 1024 * 1024
 CELL = 56
 COLUMNS = 12
 MIN_ROWS = 16
+EXPECTED_SHA256 = "a1673e98ac9bd7dc9b0536e4634274bd5df1755eb09277710ad1fc66d33a2d47"
 
 
 def validate_png(data: bytes) -> tuple[int, int]:
@@ -51,13 +52,19 @@ def main() -> None:
         raise SystemExit(f"Could not download the CC0 Pixor Wolf sprite: {error}") from error
     if len(data) > MAX_BYTES:
         raise SystemExit(f"Pixor Wolf sprite exceeds the {MAX_BYTES}-byte safety limit.")
+    digest = sha256(data).hexdigest()
+    if digest != EXPECTED_SHA256:
+        raise SystemExit(
+            f"Pixor Wolf asset checksum changed: {digest}; expected {EXPECTED_SHA256}. "
+            "Review the upstream asset and license before updating this pin."
+        )
 
     width, height = validate_png(data)
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     temporary = TARGET.with_suffix(".png.part")
     temporary.write_bytes(data)
     temporary.replace(TARGET)
-    print(f"Vendored CC0 Pixor Wolf {width}x{height}, {len(data)} bytes, sha256={sha256(data).hexdigest()}")
+    print(f"Vendored pinned CC0 Pixor Wolf {width}x{height}, {len(data)} bytes, sha256={digest}")
 
 
 if __name__ == "__main__":
