@@ -8,8 +8,8 @@ object GameConfig {
     const val CLEAR_GREEN = 0.065f
     const val CLEAR_BLUE = 0.055f
     const val TARGET_FPS = 60
-    const val BOARD_COLUMNS = 4
-    const val BOARD_ROWS = 5
+    const val BOARD_COLUMNS = 5
+    const val BOARD_ROWS = 7
 
     val aspectRatio: Float
         get() = WORLD_WIDTH / WORLD_HEIGHT
