@@ -259,8 +259,10 @@ if "centeredSevenByFiveBoardMatchesReferenceWithoutClippingOrOverlap" not in (RO
     raise SystemExit("The 7x5 board must preserve tested centered geometry and clear tray space")
 if not re.search(r"const val TILE_WIDTH = TILE_SIZE\s+const val TILE_HEIGHT = TILE_SIZE", board_layout):
     raise SystemExit("Board tile width and height must use one shared square size")
-if ("LayeredTileDrawable(rim, TextureRegionDrawable(TextureRegion(goldTile))" not in theme or
-        "LayeredTileDrawable(rim, TextureRegionDrawable(TextureRegion(blueTile))" not in theme or
+if ("val tileUp = LayeredTileDrawable(" not in theme or
+        "rim, TextureRegionDrawable(TextureRegion(goldTile))" not in theme or
+        "val selectedUp = LayeredTileDrawable(" not in theme or
+        "rim, TextureRegionDrawable(TextureRegion(blueTile))" not in theme or
         'texture("round_brown.png")' not in theme):
     raise SystemExit("Board tiles must use the layered CC0 timber-rim and inset gold/blue square textures")
 if "NinePatch(goldFrame, 44, 44, 44, 44)" not in theme:
