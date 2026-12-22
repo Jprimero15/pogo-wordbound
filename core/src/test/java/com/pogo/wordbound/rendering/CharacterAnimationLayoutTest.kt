@@ -34,7 +34,9 @@ class CharacterAnimationLayoutTest {
         assertEquals(0, CharacterAnimationLayout.frameAt(0f, 4f))
         assertEquals(1, CharacterAnimationLayout.frameAt(0.25f, 4f))
         assertEquals(3, CharacterAnimationLayout.frameAt(0.99f, 4f))
-        assertEquals(0, CharacterAnimationLayout.frameAt(1f, 4f))
+        assertEquals(4, CharacterAnimationLayout.frameAt(1f, 4f))
+        assertEquals(7, CharacterAnimationLayout.frameAt(1.99f, 4f))
+        assertEquals(0, CharacterAnimationLayout.frameAt(2f, 4f))
         assertEquals(0, CharacterAnimationLayout.frameAt(-1f, 4f))
     }
 
