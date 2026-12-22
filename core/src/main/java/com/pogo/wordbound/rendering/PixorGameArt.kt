@@ -130,7 +130,7 @@ class PixorGameArt : Disposable {
         viewportBleedX: Float = 0f,
         viewportBleedY: Float = 0f
     ) {
-        drawForestBackdrop(batch, menu = true, wave = 1, viewportBleedX, viewportBleedY)
+        drawForestBackdrop(batch, menu = true, wave = 1, viewportBleedX = viewportBleedX, viewportBleedY = viewportBleedY)
         drawForestProps(batch, elapsed, menu = true)
         val blink = elapsed % 4.8f > 4.48f
         val directionRow = EAST + if (blink) 8 else 0
@@ -169,7 +169,7 @@ class PixorGameArt : Disposable {
         viewportBleedX: Float = 0f,
         viewportBleedY: Float = 0f
     ) {
-        drawForestBackdrop(batch, menu = false, wave = wave, viewportBleedX, viewportBleedY)
+        drawForestBackdrop(batch, menu = false, wave = wave, viewportBleedX = viewportBleedX, viewportBleedY = viewportBleedY)
         drawForestProps(batch, elapsed, menu = false)
 
         val heroBlink = elapsed % 5.1f > 4.82f
