@@ -17,7 +17,7 @@ The engine accepts an injected kotlin.random.Random instance so combat and board
 
 ## Persistence
 
-GameProgress uses local LibGDX Preferences with schema version 3. In addition to score and wave, it persists the exact board, enemy health, used words, HP, combo, level, and XP. Migration preserves version-2 board/progression data while removing obsolete tactical-resource values.
+GameProgress uses local LibGDX Preferences with schema version 4. In addition to score and wave, it persists the exact 5 × 7 board, enemy health, used words, HP, combo, level, and XP. Migration preserves progression from earlier versions, removes obsolete tactical-resource values, and regenerates the incompatible 4 × 5 board saved by version 3.
 
 ## Presentation
 
