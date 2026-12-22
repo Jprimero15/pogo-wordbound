@@ -15,8 +15,7 @@ FOREST = ART / "forest"
 CHARACTERS = ART / "characters"
 FOREST_BACKGROUND = "oga-trees-ruins-background.png"
 CHARACTER_SPRITES = {
-    "pogo-hero-4x4.png": (512, 512),
-    "shadow-wolf.png": (256, 256),
+    "wordbound-characters.png": (512, 768),
 }
 FOREST_BACKGROUND_DIMENSIONS = (768, 1024)
 FOREST_PROPS = {
