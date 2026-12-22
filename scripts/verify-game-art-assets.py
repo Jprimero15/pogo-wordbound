@@ -71,8 +71,9 @@ for filename, expected in CHARACTER_SPRITES.items():
     actual = validate_png(path)
     if actual != expected:
         raise SystemExit(f"Wrong dimensions for {filename}: {actual}; expected {expected}")
-    if path.read_bytes()[25] not in (4, 6):
-        raise SystemExit(f"Character sprite must include an alpha channel: {filename}")
+    png_data = path.read_bytes()
+    if png_data[25] not in (4, 6) and b"tRNS" not in png_data:
+        raise SystemExit(f"Character sprite must include transparency: {filename}")
     print(f"Verified original character sprite {filename}: {actual[0]}x{actual[1]} ({path.stat().st_size} bytes)")
 
 character_readme = CHARACTERS / "README.txt"
