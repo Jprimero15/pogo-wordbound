@@ -526,7 +526,7 @@ class BattleScreen(
     }
 
     private fun chapterName(wave: Int): String = when ((wave - 1) / 5) {
-        0 -> "THE WHISPERING GROVE"
+        0 -> "THE FORGOTTEN RUINS"
         1 -> "THE ROOTBOUND MARSH"
         2 -> "THE SUNKEN LIBRARY"
         else -> "THE MOONLIT SPIRE"
