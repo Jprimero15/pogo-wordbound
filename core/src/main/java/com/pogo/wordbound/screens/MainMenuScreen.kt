@@ -127,7 +127,7 @@ class MainMenuScreen(
         // and hanging title sign. No static screen art is vector-drawn.
         batch.projectionMatrix = compositionProjection()
         batch.begin()
-        art.drawMenuCharacter(batch, elapsed)
+        art.drawMenuCharacter(batch, elapsed, offsetX, offsetY)
 
         // Match the battle materials: dark timber surfaces, a gilded title
         // sign, and the same locally bundled fantasy panels.
@@ -139,17 +139,17 @@ class MainMenuScreen(
             MenuSceneLayout.STATS_PANEL_WIDTH, MenuSceneLayout.STATS_PANEL_HEIGHT)
 
         drawCenteredFit("POGO", 240f, 423f, 350f, 2.45f, 1.75f, darkInk, displayFont)
-        drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.82f, 0.62f, darkInk, displayFont)
-        drawCenteredFit("WORD DUELS IN A WILD WORLD", 240f, 366f, 360f, 0.68f, 0.46f, darkInk)
+        drawCenteredFit("WORDBOUND", 240f, 392f, 350f, 0.98f, 0.72f, darkInk, displayFont)
+        drawCenteredFit("WORD DUELS IN A WILD WORLD", 240f, 366f, 360f, 0.84f, 0.60f, darkInk)
         drawCenteredFit(
             "BEST WAVE  ${progress.bestWave}     •     BEST SCORE  ${progress.bestScore}",
-            240f, 138f, 340f, 0.70f, 0.48f, darkInk
+            240f, 138f, 340f, 0.82f, 0.60f, darkInk
         )
         drawCenteredFit(
             "OFFLINE DICTIONARY  •  ${dictionarySize} WORDS",
-            240f, 116f, 340f, 0.62f, 0.42f, darkInk
+            240f, 116f, 340f, 0.78f, 0.56f, darkInk
         )
-        drawCenteredFit("TAP LETTERS  •  BUILD WORDS  •  DEFEAT FOES", 240f, 52f, 410f, 0.62f, 0.42f, parchment)
+        drawCenteredFit("TAP LETTERS  •  BUILD WORDS  •  DEFEAT FOES", 240f, 52f, 410f, 0.78f, 0.56f, parchment)
         batch.end()
 
         stage.act(frame)
