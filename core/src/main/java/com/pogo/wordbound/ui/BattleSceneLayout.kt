@@ -6,20 +6,15 @@ internal object BattleSceneLayout {
     const val HEADER_PANEL_Y = 790f
     const val HEADER_PANEL_WIDTH = 428f
     const val HEADER_PANEL_HEIGHT = 48f
+    // One framed area holds both the word tray and wide seven-column board.
     const val BOARD_PANEL_X = 23f
-    const val BOARD_PANEL_Y = 140f
+    const val BOARD_PANEL_Y = 214f
     const val BOARD_PANEL_WIDTH = 434f
-    const val BOARD_PANEL_HEIGHT = 440f
+    const val BOARD_PANEL_HEIGHT = 366f
     const val STATUS_PANEL_X = 68f
     const val STATUS_PANEL_Y = 116f
     const val STATUS_PANEL_WIDTH = 344f
     const val STATUS_PANEL_HEIGHT = 20f
-
-    const val SIDE_SLOT_Y = 146f
-    const val SIDE_SLOT_HEIGHT = 389f
-    const val SIDE_SLOT_WIDTH = 52f
-    const val LEFT_SIDE_SLOT_X = 31f
-    const val RIGHT_SIDE_SLOT_X = 397f
 
     const val FOOTER_PANEL_X = 18f
     const val FOOTER_PANEL_Y = 8f

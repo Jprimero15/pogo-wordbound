@@ -6,7 +6,7 @@ A portrait, offline-first word-powered fantasy RPG for Android, built with Kotli
 
 ## Game loop
 
-Pogo explores a sequence of forest-fantasy encounters. Each encounter is a 5 × 7 letter board and a creature duel. Tap any letters in any order to build an English word. Valid words deal damage based on length and build a combo; the creature retaliates after a surviving hit. After a word is used, only the tiles that formed it receive new random letters—the rest of the puzzle stays put. Defeating an enemy grants gold and experience, restores some health, and advances the adventure. Every fifth encounter is a boss.
+Pogo explores a sequence of forest-fantasy encounters. Each encounter is a 7 × 5 letter board and a creature duel. Tap any letters in any order to build an English word. Valid words deal damage based on length and build a combo; the creature retaliates after a surviving hit. After a word is used, only the tiles that formed it receive new random letters—the rest of the puzzle stays put. Defeating an enemy grants gold and experience, restores some health, and advances the adventure. Every fifth encounter is a boss.
 
 Every newly generated board embeds a dictionary-approved playable seed word. This prevents a randomized board from becoming unwinnable simply because its letters contain no valid word.
 
@@ -15,14 +15,14 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Offline SCOWL/ESDB US English word library; no network access is required.
 - Free-order letter selection, tap-to-remove, live word validation, and duplicate prevention per encounter.
 - Word-length damage, combo scaling, enemy counterattacks, bosses, XP, levels, gold, and encounter scaling.
-- Continue restores the exact 5 × 7 board, enemy health, used words, health, level, and encounter checkpoint. Existing 4 × 5 checkpoints preserve run progression and safely regenerate their incompatible board.
+- Continue restores the exact 7 × 5 board, enemy health, used words, health, level, and encounter checkpoint. Existing 4 × 5 checkpoints preserve run progression and safely regenerate their incompatible board.
 - Save schema version 4 migrates older checkpoints, removes obsolete tactical-resource values, and regenerates old 4 × 5 boards while retaining run progression.
 - Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the watercolor backdrop recalculates its cover crop for both extended viewport axes, eliminating exposed clear-colour bands without stretching the art.
 - A locally vendored CC0 watercolor forest-and-ruins backdrop, center-cropped for portrait screens without stretching, with Kenney high-resolution foreground trees and foliage.
-- Layered forest/ruins scenes with Kenney Retina foreground trees and animated Pixor foliage. Pogo's bundled Pixor directional sheet now drives tested idle, attack, hit and run presentation states. The opening Shadow Wolf is built from the bundled quadruped sprite sheet with a dark-purple tint, red eye glows, breathing, lunge and recoil motion; later encounters retain the Pixor frog/mushroom creature rotation.
+- Layered forest/ruins scenes with Kenney Retina foreground trees and animated Pixor foliage. Pogo's bundled Pixor directional sheet keeps the hero facing East during combat, with tested blink rows and lunge/recoil motion. The opening Shadow Wolf uses its own Pixor wolf sprite sheet, faces West, and adds dark-purple tint, red eye glows, breathing, walk frames and lunge/recoil motion; later encounters retain the Pixor frog/mushroom creature rotation.
 - Modern fantasy interface: 53-unit square beveled gold tiles, blue selected states, dark timber board and tray surfaces, gilded board trim, sword/shield HUD glyphs, raised ATTACK/menu controls, and a 15-letter word tray. All source assets are CC0 and locally bundled.
 - Responsive combat presentation: character lunge/recoil, uniform-scale idle breathing, ground-contact shadows, sprite-based slash/impact effects with expanding spark bursts, higher-contrast HUD text, and result cards that replace the hidden board.
-- Thirty-five square 5 × 7 letter cells with 128px rounded Kenney tile sources, three-unit gutters, a protected word-tray lane, soft offset shadows, center-origin selection pulses, and animated return flights when undoing a word.
+- Thirty-five square 7 × 5 letter cells with 128px rounded Kenney tile sources, three-unit gutters, a protected word-tray lane, soft offset shadows, center-origin selection pulses, and animated return flights when undoing a word.
 - Local CC0 audio cues for tile selection/undo, UI taps, invalid words, word attacks, and encounter results.
 - Offline-first art pipeline: every runtime PNG is bundled under `assets/images`; the game never downloads art at runtime. Original character artwork is documented separately from CC0 third-party packs and is not mislabelled as CC0.
 
@@ -44,7 +44,10 @@ The debug variant keeps the package name `com.pogo.wordbound.debug`, now uses ve
 
 ## Build
 
+Vendor the CC0 Wolf sprite before a local build; the running game remains offline.
+
 ~~~bash
+python3 scripts/vendor-pixor-wolf.py
 ./gradlew --no-daemon :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
 ~~~
 
@@ -75,7 +78,7 @@ Text uses the bundled open-source Roboto Condensed variable TTF through `gdx-fre
 ## Vendored art and licences
 
 - **Fantasy forest background:** CC0 OpenGameArt watercolor trees-and-ruins portrait backdrop, with its source and license recorded in `assets/images/forest/README.txt` and `assets/images/ui/POGO-VISUAL-REFRESH-SOURCES.txt`. Kenney Background Elements Redux remains bundled as a fallback; Kenney Retina trees and bushes add foreground depth.
-- **Pixor 2.5D sprites:** CC0 sprite sheets for Pogo, woodland enemies, birch trees, and bushes. Sources and file URLs are recorded in `assets/images/2.5d/README.txt`.
+- **Pixor 2.5D sprites:** CC0 sprite sheets for Pogo, the dedicated Shadow Wolf, woodland enemies, birch trees, and bushes. The Wolf sheet is vendored at build time and bundled locally; the app has no runtime art-download code. Sources and license details are recorded in `assets/images/2.5d/README.txt`.
 - **Kenney UI textures:** CC0 UI Pack depth-gradient controls and Adventure panels, with licence/provenance under `assets/images/ui/`.
 - **Kenney Particle Pack:** CC0 slash and star sprites under `assets/images/effects/`.
 - **Kenney audio:** CC0 Interface Sounds and Impact Sounds OGG clips under `assets/audio/sfx/`.

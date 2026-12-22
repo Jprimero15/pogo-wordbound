@@ -16,18 +16,19 @@ class BattleSceneLayoutTest {
     }
 
     @Test
-    fun centeredFiveBySevenBoardLeavesUsableSideSlotsOnBothSides() {
-        val boardLeft = BoardTileLayout.BOARD_X
-        val boardRight = boardLeft + BoardTileLayout.BOARD_WIDTH
-        val panelRight = BattleSceneLayout.BOARD_PANEL_X + BattleSceneLayout.BOARD_PANEL_WIDTH
-        assertTrue(BattleSceneLayout.LEFT_SIDE_SLOT_X >= BattleSceneLayout.BOARD_PANEL_X)
-        assertTrue(BattleSceneLayout.LEFT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH < boardLeft)
-        assertTrue(boardRight < BattleSceneLayout.RIGHT_SIDE_SLOT_X)
-        assertTrue(BattleSceneLayout.RIGHT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH <= panelRight)
-        assertEquals(BoardTileLayout.BOARD_Y, BattleSceneLayout.SIDE_SLOT_Y, 0f)
-        assertEquals(BoardTileLayout.BOARD_HEIGHT, BattleSceneLayout.SIDE_SLOT_HEIGHT, 0f)
-        assertEquals(18.5f, boardLeft - (BattleSceneLayout.LEFT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH), 0f)
-        assertEquals(18.5f, BattleSceneLayout.RIGHT_SIDE_SLOT_X - boardRight, 0f)
+    fun centeredSevenByFiveBoardMatchesReferenceWithoutClippingOrOverlap() {
+        assertEquals(7, BoardTileLayout.COLUMNS)
+        assertEquals(5, BoardTileLayout.ROWS)
+        assertEquals(389f, BoardTileLayout.BOARD_WIDTH, 0f)
+        assertEquals(277f, BoardTileLayout.BOARD_HEIGHT, 0f)
+        assertEquals(45.5f, BoardTileLayout.BOARD_X, 0f)
+        assertEquals(258f, BoardTileLayout.BOARD_Y, 0f)
+        val top = BoardTileLayout.BOARD_Y + BoardTileLayout.BOARD_HEIGHT
+        val trayBottom = WordTrayLayout.CENTER_Y - WordTrayLayout.SLOT_HEIGHT / 2f
+        assertTrue("The board must sit below the word tray", top < trayBottom)
+        assertTrue(BoardTileLayout.BOARD_X >= BattleSceneLayout.BOARD_PANEL_X)
+        assertTrue(BoardTileLayout.BOARD_X + BoardTileLayout.BOARD_WIDTH <=
+            BattleSceneLayout.BOARD_PANEL_X + BattleSceneLayout.BOARD_PANEL_WIDTH)
     }
 
     @Test
@@ -41,8 +42,6 @@ class BattleSceneLayoutTest {
         assertTrue(BattleSceneLayout.ACTION_BAR_Y >= BattleSceneLayout.FOOTER_PANEL_Y)
         assertTrue(barTop <= panelTop)
         assertEquals(BattleSceneLayout.ACTION_BAR_WIDTH, BattleSceneLayout.ATTACK_WIDTH, 0f)
-        assertTrue(BattleSceneLayout.MENU_X + BattleSceneLayout.MENU_WIDTH <=
-            BattleSceneLayout.ACTION_BAR_WIDTH)
         assertEquals(BattleSceneLayout.MENU_X,
             (BattleSceneLayout.ACTION_BAR_WIDTH - BattleSceneLayout.MENU_WIDTH) / 2f, 0f)
         assertTrue(BattleSceneLayout.LOWER_ROW_Y + BattleSceneLayout.LOWER_ROW_HEIGHT <

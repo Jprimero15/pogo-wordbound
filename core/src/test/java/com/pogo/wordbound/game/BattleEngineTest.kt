@@ -22,10 +22,10 @@ class BattleEngineTest {
     }
 
     @Test
-    fun boardShapeAndSelectionLimitAreStable() {
+    fun sevenColumnBoardShapeAndSelectionLimitAreStable() {
         val engine = BattleEngine(dictionary, Random(7))
-        assertEquals(5, BattleEngine.COLUMNS)
-        assertEquals(7, BattleEngine.ROWS)
+        assertEquals(7, BattleEngine.COLUMNS)
+        assertEquals(5, BattleEngine.ROWS)
         assertEquals(35, engine.tiles.size)
         assertEquals(35, engine.boardForSave().length)
         repeat(BattleEngine.MAX_WORD_LENGTH) { assertTrue(engine.selectTile(it)) }

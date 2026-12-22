@@ -71,6 +71,16 @@ for filename, expected in SPRITE_SHEETS.items():
         )
     print(f"Verified 2.5D sprite {filename}: {actual[0]}x{actual[1]} ({path.stat().st_size} bytes)")
 
+WOLF_SPRITE = SPRITES / "wolf-56.png"
+if not WOLF_SPRITE.is_file():
+    raise SystemExit("Missing vendored Pixor Wolf: assets/images/2.5d/wolf-56.png")
+wolf_dimensions = validate_png(WOLF_SPRITE)
+if wolf_dimensions[0] != 672 or wolf_dimensions[1] < 896 or wolf_dimensions[1] % 56 != 0:
+    raise SystemExit(f"Invalid Pixor Wolf frame grid: {wolf_dimensions}; expected 672px width and 56px cells")
+wolf_readme = (SPRITES / "README.txt").read_text(encoding="utf-8")
+if "wolf-56.png" not in wolf_readme or "CC0" not in wolf_readme:
+    raise SystemExit("Missing CC0 Pixor Wolf source/license provenance")
+
 forest_path = FOREST / FOREST_BACKGROUND
 if not forest_path.is_file():
     raise SystemExit(f"Missing vendored OGA forest/ruins background: {forest_path.relative_to(ROOT)}")
@@ -94,13 +104,17 @@ rendering_path = ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGa
 rendering_source = rendering_path.read_text(encoding="utf-8")
 if FOREST_BACKGROUND not in rendering_source or "ForestBackdropLayout.centerCrop" not in rendering_source:
     raise SystemExit("PixorGameArt must load and aspect-crop the vendored OGA forest background")
-if "CharacterAnimationLayout.heroRow" not in rendering_source:
-    raise SystemExit("Pogo's combat state must use the tested character animation layout")
-if "drawShadowWolf" not in rendering_source or "shadowWolfTint" not in rendering_source:
-    raise SystemExit("The opening Shadow Wolf must use the tinted animated quadruped renderer")
+if "CharacterAnimationLayout.heroFacingRow" not in rendering_source:
+    raise SystemExit("Pogo must retain its tested East-facing combat row")
+if ("drawShadowWolf" not in rendering_source or "shadowWolfTint" not in rendering_source or
+        "wolf-56.png" not in rendering_source or
+        "CharacterAnimationLayout.wolfFacingRow" not in rendering_source or
+        "drawShadowWolf(batch, frog" in rendering_source):
+    raise SystemExit("Shadow Wolf must use its own CC0 Pixor sprite sheet and tested West-facing rows")
 for filename in FOREST_PROPS:
     if filename not in rendering_source:
         raise SystemExit(f"PixorGameArt must load the bundled Kenney forest prop {filename}")
+print(f"Verified Pixor Wolf sprite wolf-56.png: {wolf_dimensions[0]}x{wolf_dimensions[1]} ({WOLF_SPRITE.stat().st_size} bytes)")
 print(f"Verified OGA forest/ruins background {FOREST_BACKGROUND}: {forest_dimensions[0]}x{forest_dimensions[1]} ({forest_path.stat().st_size} bytes)")
 
 for filename, expected in FOREST_PROPS.items():
@@ -236,10 +250,10 @@ if "characterShadow" not in effect_source or "heroBreath" not in effect_source:
 # Guard the mobile board's square-cell geometry and dedicated square tile art.
 board_layout_path = ROOT / "core/src/main/java/com/pogo/wordbound/ui/BoardTileLayout.kt"
 board_layout = board_layout_path.read_text(encoding="utf-8")
-if not re.search(r"const val COLUMNS = 5\s+const val ROWS = 7", board_layout):
-    raise SystemExit("The letter board must use a 5x7 layout")
-if "SIDE_SLOT_WIDTH" not in battle_layout or "centeredFiveBySevenBoardLeavesUsableSideSlotsOnBothSides" not in (ROOT / "core/src/test/java/com/pogo/wordbound/ui/BattleSceneLayoutTest.kt").read_text(encoding="utf-8"):
-    raise SystemExit("The 5x7 board must preserve tested side-widget space")
+if not re.search(r"const val COLUMNS = 7\s+const val ROWS = 5", board_layout):
+    raise SystemExit("The letter board must use the reference's seven-column by five-row layout")
+if "centeredSevenByFiveBoardMatchesReferenceWithoutClippingOrOverlap" not in (ROOT / "core/src/test/java/com/pogo/wordbound/ui/BattleSceneLayoutTest.kt").read_text(encoding="utf-8"):
+    raise SystemExit("The 7x5 board must preserve tested centered geometry and clear tray space")
 if not re.search(r"const val TILE_WIDTH = TILE_SIZE\s+const val TILE_HEIGHT = TILE_SIZE", board_layout):
     raise SystemExit("Board tile width and height must use one shared square size")
 if "TextureRegionDrawable(TextureRegion(goldTile))" not in theme or "TextureRegionDrawable(TextureRegion(blueTile))" not in theme:
@@ -287,6 +301,6 @@ if forest_dimensions[1] < 1024:
     raise SystemExit("Portrait forest backdrop must retain at least 1024px of source height")
 
 print(
-    f"Verified {len(SPRITE_SHEETS)} Pixor sprite sheets and {len(loaded_textures)} locally bundled UI textures. "
-    "Square board and tray geometry is enforced; all assets remain locally bundled."
+    f"Verified {len(SPRITE_SHEETS) + 1} Pixor sprite sheets and {len(loaded_textures)} locally bundled UI textures. "
+    "Seven-by-five square board and tray geometry is enforced; runtime art is packaged locally."
 )

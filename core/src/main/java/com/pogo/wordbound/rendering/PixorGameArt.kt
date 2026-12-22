@@ -12,9 +12,9 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * Bundled CC0 Pixor sprites. The source models are low-poly 3D renders exported
- * as three-quarter sprite sheets; the game uses the East/West rows so combatants
- * face one another. Assets are loaded once and shared by both screens.
+ * CC0 Pixor sprite sheets rendered from low-poly 3D models. Pogo and the opening
+ * Shadow Wolf use matching three-quarter directional art and face one another.
+ * Assets are loaded once and shared by both screens.
  */
 class PixorGameArt : Disposable {
     private data class Sheet(
@@ -31,10 +31,10 @@ class PixorGameArt : Disposable {
         }
     }
 
-    // Character sheets are locally bundled CC0 Pixor artwork. The first
-    // encounter uses a purple-tinted quadruped silhouette with glowing red eyes
-    // as the Shadow Wolf; later encounters retain the full creature rotation.
+    // The wolf image is fetched and validated at build time, then packaged with
+    // the game's internal assets. Runtime gameplay has no image-download path.
     private val hero = load("red-panda-villager-64.png", 64, 8, 16, smooth = true)
+    private val wolf = loadDirectional("wolf-56.png", 56, 12, 16, smooth = true)
     private val shadowWolfTint = Color(0.48f, 0.40f, 0.66f, 1f)
     private val wolfDamageTint = Color(1f, 0.58f, 0.48f, 1f)
     private val wolfEyeTint = Color(1f, 0.12f, 0.16f, 0.84f)
@@ -116,15 +116,46 @@ class PixorGameArt : Disposable {
         smooth: Boolean = false
     ): Sheet {
         val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
-        // The hero and enemy bodies use smooth sampling at battle scale.
-        // Smaller environmental sheets retain crisp nearest-neighbour edges.
-        val filter = if (smooth) Texture.TextureFilter.Linear else Texture.TextureFilter.Nearest
-        texture.setFilter(filter, filter)
-        check(texture.width == cell * columns && texture.height == cell * rows) {
-            "Invalid Pixor sprite sheet $file: ${texture.width}x${texture.height}; " +
-                "expected ${cell * columns}x${cell * rows}"
+        try {
+            check(texture.width == cell * columns && texture.height == cell * rows) {
+                "Invalid Pixor sprite sheet $file: ${texture.width}x${texture.height}; " +
+                    "expected ${cell * columns}x${cell * rows}"
+            }
+            val filter = if (smooth) Texture.TextureFilter.Linear else Texture.TextureFilter.Nearest
+            texture.setFilter(filter, filter)
+            return Sheet(texture, TextureRegion.split(texture, cell, cell), cell)
+        } catch (error: Throwable) {
+            texture.dispose()
+            throw error
         }
-        return Sheet(texture, TextureRegion.split(texture, cell, cell), cell)
+    }
+
+    /** Loads a directional sheet with a validated cell grid and enough facing rows. */
+    private fun loadDirectional(
+        file: String,
+        cell: Int,
+        columns: Int,
+        minimumRows: Int,
+        smooth: Boolean = false
+    ): Sheet {
+        val texture = Texture(Gdx.files.internal("images/2.5d/$file"))
+        try {
+            check(texture.width % cell == 0 && texture.height % cell == 0) {
+                "Invalid Pixor sprite grid $file: ${texture.width}x${texture.height} is not divisible by $cell"
+            }
+            val actualColumns = texture.width / cell
+            val actualRows = texture.height / cell
+            check(actualColumns == columns && actualRows >= minimumRows && actualRows % 8 == 0) {
+                "Invalid Pixor sprite grid $file: ${texture.width}x${texture.height}; " +
+                    "expected $columns columns and at least $minimumRows directional rows"
+            }
+            val filter = if (smooth) Texture.TextureFilter.Linear else Texture.TextureFilter.Nearest
+            texture.setFilter(filter, filter)
+            return Sheet(texture, TextureRegion.split(texture, cell, cell), cell)
+        } catch (error: Throwable) {
+            texture.dispose()
+            throw error
+        }
     }
 
     /** Main-menu Pogo, three-quarter East-facing idle animation. */
@@ -137,7 +168,7 @@ class PixorGameArt : Disposable {
         drawForestBackdrop(batch, menu = true, wave = 1, viewportBleedX = viewportBleedX, viewportBleedY = viewportBleedY)
         drawForestProps(batch, elapsed, menu = true)
         val blink = elapsed % 4.8f > 4.48f
-        val directionRow = CharacterAnimationLayout.IDLE_ROW + if (blink) 8 else 0
+        val directionRow = CharacterAnimationLayout.heroFacingRow(blink)
         val frame = CharacterAnimationLayout.frameAt(elapsed, 6f, hero.columns)
         val size = MenuSceneLayout.CHARACTER_SIZE
         val breath = 1f + kotlin.math.sin(elapsed * 2.5f).toFloat() * 0.012f
@@ -176,7 +207,8 @@ class PixorGameArt : Disposable {
         drawForestBackdrop(batch, menu = false, wave = wave, viewportBleedX = viewportBleedX, viewportBleedY = viewportBleedY)
         drawForestProps(batch, elapsed, menu = false)
 
-        val heroRow = CharacterAnimationLayout.heroRow(hit = heroHit, attacking = enemyHit)
+        val heroBlink = !heroHit && !enemyHit && elapsed % 5.1f > 4.78f
+        val heroRow = CharacterAnimationLayout.heroFacingRow(heroBlink)
         val heroFps = if (heroHit || enemyHit) 10f else 5f
         val heroFrame = CharacterAnimationLayout.frameAt(elapsed, heroFps, hero.columns)
         val heroBob = kotlin.math.sin(elapsed * 2.2f).toFloat() * 1.8f
@@ -207,7 +239,7 @@ class PixorGameArt : Disposable {
         )
 
         if (wave == 1) {
-            drawShadowWolf(batch, frog, elapsed, stageShake, enemyHit, heroHit)
+            drawShadowWolf(batch, wolf, elapsed, stageShake, enemyHit, heroHit)
         } else {
             val enemyUsesFrog = (wave - 1).mod(4) == 0 || (wave - 1).mod(4) == 2
             val enemyFrameCount = if (enemyUsesFrog) frog.columns else mushroom.columns
@@ -246,9 +278,9 @@ class PixorGameArt : Disposable {
     }
 
     /**
-     * First-encounter Shadow Wolf reuses a bundled quadruped sprite with a
-     * dark-purple tint and red eye glows. Lunge/recoil and idle breathing stay in the
-     * same logical stage as the hero so collision and hit feedback are stable.
+     * The opening Shadow Wolf uses its own Pixor quadruped sheet. Dark-purple tint,
+     * red eye glows, lunge/recoil and idle breathing reinforce its identity while
+     * preserving its West-facing direction toward Pogo.
      */
     private fun drawShadowWolf(
         batch: SpriteBatch,
@@ -258,8 +290,9 @@ class PixorGameArt : Disposable {
         enemyHit: Boolean,
         heroHit: Boolean
     ) {
+        val blink = !enemyHit && !heroHit && elapsed % 5.6f > 5.25f
         val frame = CharacterAnimationLayout.frameAt(elapsed, 7f, wolfSheet.columns)
-        val wolfFrame = wolfSheet.frame(WEST, frame)
+        val wolfFrame = wolfSheet.frame(CharacterAnimationLayout.wolfFacingRow(blink), frame)
         val bob = kotlin.math.sin(elapsed * 2.05f + 0.7f).toFloat() * 1.5f
         val breath = 1f + kotlin.math.sin(elapsed * 2.7f + 0.4f).toFloat() * 0.012f
         val baseSize = 216f * breath * if (enemyHit) 0.975f else 1f
@@ -461,7 +494,7 @@ class PixorGameArt : Disposable {
     }
 
     override fun dispose() {
-        listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture,
+        listOf(hero.texture, wolf.texture, mushroom.texture, frog.texture, birch.texture, bush.texture,
             forestTree, forestPine, forestBush, characterShadowTexture, forestBackground,
             slashEffectTexture, starEffectTexture)
             .forEach(Texture::dispose)

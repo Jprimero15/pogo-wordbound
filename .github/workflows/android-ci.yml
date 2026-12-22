@@ -43,6 +43,8 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Vendor the CC0 Pixor Wolf into the offline asset bundle
+        run: python3 scripts/vendor-pixor-wolf.py
       - name: Verify vendored CC0 2.5D artwork
         run: python3 scripts/verify-game-art-assets.py
       - name: Run tests, lint, and assemble
@@ -119,11 +121,11 @@ jobs:
           for ASSET in kenney-tree-retina.png kenney-tree-pine-retina.png kenney-bush-retina.png; do
             grep -Fq "assets/images/forest/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing Kenney Retina forest prop: $ASSET"; exit 1; }
           done
-          for ASSET in red-panda-villager-64.png mushroom-man-48.png frog-32.png birch-tree-112.png bush-56.png README.txt; do
+          for ASSET in red-panda-villager-64.png wolf-56.png mushroom-man-48.png frog-32.png birch-tree-112.png bush-56.png README.txt; do
             grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
           done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: launch contract, offline dictionary, fonts, 5x7 square tiles, dark-wood/gold board, HUD icons, OGA forest ruins, attack VFX, six OGG cues, and CC0 2.5D sprites are packaged."
+          echo "APK smoke test passed: launch contract, offline dictionary, fonts, 7x5 square tiles, dark-wood/gold board, HUD icons, OGA forest ruins, attack VFX, six OGG cues, and CC0 2.5D sprites are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7
