@@ -31,13 +31,14 @@ class PixorGameArt : Disposable {
         }
     }
 
-    // Original high-detail character art: four animation rows at 192px per cell.
-    // Both textures are bundled locally; no art is fetched during gameplay.
-    private val hero = load("pogo-hero-4x4.png", 128, 4, 4, smooth = true)
-    private val shadowWolfTexture = Texture(
-        Gdx.files.internal("images/characters/shadow-wolf.png")
+    // One locally bundled atlas contains Pogo's 4x4 animation grid above and
+    // the Shadow Wolf cutout below. A single GL texture reduces binding/memory overhead.
+    private val characterAtlas = Texture(
+        Gdx.files.internal("images/characters/wordbound-characters.png")
     ).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
-    private val shadowWolf = TextureRegion(shadowWolfTexture)
+    private val characterCells = TextureRegion.split(characterAtlas, 128, 128)
+    private val hero = Sheet(characterAtlas, characterCells.take(4).toTypedArray(), 128)
+    private val shadowWolf = TextureRegion(characterAtlas, 128, 512, 256, 256)
     private val wolfDamageTint = Color(1f, 0.58f, 0.48f, 1f)
     private val mushroom = load("mushroom-man-48.png", 48, 6, 16, smooth = true)
     private val frog = load("frog-32.png", 32, 6, 16, smooth = true)
@@ -448,7 +449,7 @@ class PixorGameArt : Disposable {
     }
 
     override fun dispose() {
-        listOf(hero.texture, shadowWolfTexture, mushroom.texture, frog.texture, birch.texture, bush.texture,
+        listOf(characterAtlas, mushroom.texture, frog.texture, birch.texture, bush.texture,
             forestTree, forestPine, forestBush, characterShadowTexture, forestBackground,
             slashEffectTexture, starEffectTexture)
             .forEach(Texture::dispose)
