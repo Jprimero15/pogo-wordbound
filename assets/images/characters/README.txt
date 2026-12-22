@@ -1,15 +1,15 @@
-Pogo: Wordbound — character art
-=================================
+Pogo: Wordbound — character animation pipeline
+================================================
 
-These two locally bundled PNGs are original AI-generated character artwork
-prepared specifically for this project; they are not downloaded third-party
-sprite packs and are not represented as CC0 assets.
+Runtime character sprites are loaded from the repository's locally bundled
+CC0 Pixor sheets in ../2.5d/:
+- red-panda-villager-64.png supplies Pogo's directional idle frames.
+- frog-32.png supplies the first encounter's quadruped silhouette, rendered as
+  a purple Shadow Wolf with red eye glows and lunge/recoil feedback.
+- mushroom-man-48.png and frog-32.png continue to provide later enemy variety.
 
-- wordbound-characters.png: 512x768 transparent PNG atlas. The upper 512x512
-  region contains Pogo's four columns by four rows of 128px square frames.
-  Rows are idle, sword attack, hit/recovery, and run. The 256x256 Shadow Wolf
-  cutout is centered at atlas pixel offset (128, 512).
-
-The sprite pipeline loads these files with LibGDX Texture/TextureRegion and
-uses linear filtering. No character art is fetched at runtime. Keep these
-provenance notes separate from the CC0 licences for the Kenney and Pixor packs.
+CharacterAnimationLayout maps tested animation states to existing directional
+rows. The renderer uses linear filtering for enlarged character sprites and
+reuses shared textures/effects; no new character art is downloaded at runtime.
+This file documents the rendering pipeline; the actual image data remains
+under ../2.5d/ with its CC0 provenance notes.
