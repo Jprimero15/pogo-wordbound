@@ -31,9 +31,14 @@ class PixorGameArt : Disposable {
         }
     }
 
-    // Smooth sampling softens the 64px character cells when enlarged into the
-    // duel stage. Environmental sprite sheets keep their crisp nearest filter.
-    private val hero = load("red-panda-villager-64.png", 64, 8, 16, smooth = true)
+    // Original high-detail character art: four animation rows at 192px per cell.
+    // Both textures are bundled locally; no art is fetched during gameplay.
+    private val hero = load("pogo-hero-4x4.png", 192, 4, 4, smooth = true)
+    private val shadowWolfTexture = Texture(
+        Gdx.files.internal("images/characters/shadow-wolf.png")
+    ).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+    private val shadowWolf = TextureRegion(shadowWolfTexture)
+    private val wolfDamageTint = Color(1f, 0.58f, 0.48f, 1f)
     private val mushroom = load("mushroom-man-48.png", 48, 6, 16, smooth = true)
     private val frog = load("frog-32.png", 32, 6, 16, smooth = true)
     private val birch = load("birch-tree-112.png", 112, 16, 8)
@@ -132,9 +137,7 @@ class PixorGameArt : Disposable {
     ) {
         drawForestBackdrop(batch, menu = true, wave = 1, viewportBleedX = viewportBleedX, viewportBleedY = viewportBleedY)
         drawForestProps(batch, elapsed, menu = true)
-        val blink = elapsed % 4.8f > 4.48f
-        val directionRow = EAST + if (blink) 8 else 0
-        val frame = floor(elapsed * 6f).toInt().mod(8)
+        val frame = CharacterAnimationLayout.frameAt(elapsed, 5f, hero.columns)
         val size = MenuSceneLayout.CHARACTER_SIZE
         val breath = 1f + kotlin.math.sin(elapsed * 2.5f).toFloat() * 0.012f
         val drawSize = size * breath
@@ -149,7 +152,7 @@ class PixorGameArt : Disposable {
         )
         batch.color = white
         batch.draw(
-            hero.frame(directionRow, frame),
+            hero.frame(CharacterAnimationLayout.IDLE_ROW, frame),
             MenuSceneLayout.CHARACTER_X + (size - drawSize) / 2f,
             MenuSceneLayout.CHARACTER_Y + (size - drawSize) / 2f,
             drawSize, drawSize
@@ -172,9 +175,9 @@ class PixorGameArt : Disposable {
         drawForestBackdrop(batch, menu = false, wave = wave, viewportBleedX = viewportBleedX, viewportBleedY = viewportBleedY)
         drawForestProps(batch, elapsed, menu = false)
 
-        val heroBlink = elapsed % 5.1f > 4.82f
-        val heroRow = EAST + if (heroBlink) 8 else 0
-        val heroFrame = floor(elapsed * 6f).toInt().mod(8)
+        val heroRow = CharacterAnimationLayout.heroRow(hit = heroHit, attacking = enemyHit)
+        val heroFps = if (heroHit || enemyHit) 10f else 5f
+        val heroFrame = CharacterAnimationLayout.frameAt(elapsed, heroFps, hero.columns)
         val heroBob = kotlin.math.sin(elapsed * 2.2f).toFloat() * 1.8f
         val stageShake = if (screenShake > 0f) kotlin.math.sin(elapsed * 72f) * screenShake * 4f else 0f
         val attackLunge = if (enemyHit) 12f else 0f
@@ -202,35 +205,84 @@ class PixorGameArt : Disposable {
             heroDrawSize
         )
 
-        val enemyUsesFrog = (wave - 1).mod(4) == 0 || (wave - 1).mod(4) == 2
-        val enemyFrameCount = if (enemyUsesFrog) frog.columns else mushroom.columns
-        val enemyFrame = floor(elapsed * if (enemyUsesFrog) 7f else 5f).toInt().mod(enemyFrameCount)
-        val enemySprite = if (enemyUsesFrog) frog.frame(WEST, enemyFrame) else mushroom.frame(WEST, enemyFrame)
-        val enemyTint = when {
-            isBoss -> bossTint
-            (wave - 1).mod(4) == 2 -> duskTint
-            (wave - 1).mod(4) == 1 -> mossTint
-            else -> white
+        if (wave == 1) {
+            drawShadowWolf(batch, elapsed, stageShake, enemyHit, heroHit)
+        } else {
+            val enemyUsesFrog = (wave - 1).mod(4) == 0 || (wave - 1).mod(4) == 2
+            val enemyFrameCount = if (enemyUsesFrog) frog.columns else mushroom.columns
+            val enemyFrame = floor(elapsed * if (enemyUsesFrog) 7f else 5f)
+                .toInt().mod(enemyFrameCount)
+            val enemySprite = if (enemyUsesFrog) frog.frame(WEST, enemyFrame)
+                else mushroom.frame(WEST, enemyFrame)
+            val enemyTint = when {
+                isBoss -> bossTint
+                (wave - 1).mod(4) == 2 -> duskTint
+                (wave - 1).mod(4) == 1 -> mossTint
+                else -> white
+            }
+            val enemySize = if (isBoss) 192f else if (enemyUsesFrog) 176f else 184f
+            val enemyDrawSize = enemySize * if (enemyHit) 1.045f else 1f
+            val enemyBob = kotlin.math.sin(elapsed * 2.1f + 0.8f).toFloat() * 1.6f
+            val enemyX = 354f - enemyDrawSize / 2f - stageShake + if (enemyHit) 9f else 0f
+            val enemyY = 558f + enemyBob
+            val enemyBreath = 1f + kotlin.math.sin(elapsed * 2.8f + 0.7f).toFloat() * 0.012f
+            val enemyFrameSize = enemyDrawSize * enemyBreath
+
+            shadowTint.a = if (enemyHit) 0.30f else 0.38f
+            batch.color = shadowTint
+            batch.draw(characterShadow, enemyX + 10f, 550f, enemySize - 20f, 24f)
+
+            batch.color = enemyTint
+            batch.draw(
+                enemySprite,
+                enemyX + (enemyDrawSize - enemyFrameSize) / 2f,
+                enemyY + (enemyDrawSize - enemyFrameSize) / 2f,
+                enemyFrameSize,
+                enemyFrameSize
+            )
+            batch.color = white
         }
-        val enemySize = if (isBoss) 192f else if (enemyUsesFrog) 176f else 184f
-        val enemyDrawSize = enemySize * if (enemyHit) 1.045f else 1f
-        val enemyBob = kotlin.math.sin(elapsed * 2.1f + 0.8f).toFloat() * 1.6f
-        val enemyX = 354f - enemyDrawSize / 2f - stageShake + if (enemyHit) 9f else 0f
-        val enemyY = 558f + enemyBob
-        val enemyBreath = 1f + kotlin.math.sin(elapsed * 2.8f + 0.7f).toFloat() * 0.012f
-        val enemyFrameSize = enemyDrawSize * enemyBreath
+    }
 
-        shadowTint.a = if (enemyHit) 0.30f else 0.38f
+    /**
+     * First-encounter Shadow Wolf uses its own cutout instead of a recoloured
+     * generic woodland sprite. The lunge/recoil and idle breathing stay in the
+     * same logical stage as the hero so collision and hit feedback are stable.
+     */
+    private fun drawShadowWolf(
+        batch: SpriteBatch,
+        elapsed: Float,
+        stageShake: Float,
+        enemyHit: Boolean,
+        heroHit: Boolean
+    ) {
+        val bob = kotlin.math.sin(elapsed * 2.05f + 0.7f).toFloat() * 1.5f
+        val breath = 1f + kotlin.math.sin(elapsed * 2.7f + 0.4f).toFloat() * 0.012f
+        val baseSize = 224f * breath * if (enemyHit) 0.975f else 1f
+        val x = 354f - baseSize / 2f - stageShake +
+            when {
+                heroHit -> -15f
+                enemyHit -> 12f
+                else -> 0f
+            }
+        val y = 539f + bob + if (heroHit) 2f else 0f
+
+        shadowTint.a = if (heroHit) 0.30f else 0.40f
         batch.color = shadowTint
-        batch.draw(characterShadow, enemyX + 10f, 550f, enemySize - 20f, 24f)
+        batch.draw(characterShadow, x + 22f, 547f, baseSize - 44f, 23f)
 
-        batch.color = enemyTint
+        batch.color = if (enemyHit) wolfDamageTint else white
+        val rotation = when {
+            enemyHit -> 2.5f
+            heroHit -> -3.5f
+            else -> kotlin.math.sin(elapsed * 1.6f).toFloat() * 0.7f
+        }
         batch.draw(
-            enemySprite,
-            enemyX + (enemyDrawSize - enemyFrameSize) / 2f,
-            enemyY + (enemyDrawSize - enemyFrameSize) / 2f,
-            enemyFrameSize,
-            enemyFrameSize
+            shadowWolf,
+            x, y,
+            baseSize / 2f, baseSize / 2f,
+            baseSize, baseSize,
+            1f, 1f, rotation
         )
         batch.color = white
     }
@@ -396,15 +448,15 @@ class PixorGameArt : Disposable {
     }
 
     override fun dispose() {
-        listOf(hero.texture, mushroom.texture, frog.texture, birch.texture, bush.texture,
+        listOf(hero.texture, shadowWolfTexture, mushroom.texture, frog.texture, birch.texture, bush.texture,
             forestTree, forestPine, forestBush, characterShadowTexture, forestBackground,
             slashEffectTexture, starEffectTexture)
             .forEach(Texture::dispose)
     }
 
     private companion object {
-        // Pixor sheet order: South, South-East, East, North-East, North,
-        // North-West, West, South-West. The next eight rows are blink variants.
+        // Pixor creature sheet order: South, South-East, East, North-East,
+        // North, North-West, West, South-West.
         const val EAST = 2
         const val WEST = 6
     }
