@@ -16,7 +16,7 @@ class BattleSceneLayoutTest {
     }
 
     @Test
-    fun centeredFourByFiveBoardLeavesUsableSideSlotsOnBothSides() {
+    fun centeredFiveBySevenBoardLeavesUsableSideSlotsOnBothSides() {
         val boardLeft = BoardTileLayout.BOARD_X
         val boardRight = boardLeft + BoardTileLayout.BOARD_WIDTH
         val panelRight = BattleSceneLayout.BOARD_PANEL_X + BattleSceneLayout.BOARD_PANEL_WIDTH
@@ -26,8 +26,8 @@ class BattleSceneLayoutTest {
         assertTrue(BattleSceneLayout.RIGHT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH <= panelRight)
         assertEquals(BoardTileLayout.BOARD_Y, BattleSceneLayout.SIDE_SLOT_Y, 0f)
         assertEquals(BoardTileLayout.BOARD_HEIGHT, BattleSceneLayout.SIDE_SLOT_HEIGHT, 0f)
-        assertEquals(15f, boardLeft - (BattleSceneLayout.LEFT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH), 0f)
-        assertEquals(15f, BattleSceneLayout.RIGHT_SIDE_SLOT_X - boardRight, 0f)
+        assertEquals(18.5f, boardLeft - (BattleSceneLayout.LEFT_SIDE_SLOT_X + BattleSceneLayout.SIDE_SLOT_WIDTH), 0f)
+        assertEquals(18.5f, BattleSceneLayout.RIGHT_SIDE_SLOT_X - boardRight, 0f)
     }
 
     @Test
