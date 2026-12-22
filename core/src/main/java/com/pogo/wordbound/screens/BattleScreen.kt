@@ -148,8 +148,8 @@ class BattleScreen(
     private fun drawArtPanels() {
         batch.begin()
         if (overlay == Overlay.NONE) {
-            // The 4×5 board sits on a dark timber well with a gilded fantasy
-            // frame. The larger 4×5 grid geometry and hit targets are unchanged.
+            // The 5×7 board sits on a dark timber well with a gilded fantasy
+            // frame. The larger 5×7 grid geometry and hit targets are unchanged.
             theme.drawWoodPanel(
                 batch, BattleSceneLayout.BOARD_PANEL_X, BattleSceneLayout.BOARD_PANEL_Y,
                 BattleSceneLayout.BOARD_PANEL_WIDTH, BattleSceneLayout.BOARD_PANEL_HEIGHT,
