@@ -139,7 +139,7 @@ class BattleScreen(
         batch.begin()
         art.drawBattleCharacters(
             batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f,
-            engine.enemy.isBoss, screenShake
+            engine.enemy.isBoss, screenShake, offsetX, offsetY
         )
         art.drawBattleEffects(batch, attackPulse, hitFlash)
         batch.end()
@@ -180,8 +180,8 @@ class BattleScreen(
         if (overlay == Overlay.NONE) {
             val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
             val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
-            theme.drawHealthBar(batch, 48f, 612f, 172f, 13f, heroRatio, enemy = false)
-            theme.drawHealthBar(batch, 260f, 612f, 172f, 13f, enemyRatio, enemy = true)
+            theme.drawHealthBar(batch, 48f, 744f, 172f, 13f, heroRatio, enemy = false)
+            theme.drawHealthBar(batch, 260f, 744f, 172f, 13f, enemyRatio, enemy = true)
         }
         batch.end()
     }
@@ -189,32 +189,32 @@ class BattleScreen(
     private fun drawHud() {
         batch.begin()
         // The top HUD now reads as three parts: hero, chapter, and enemy.
-        drawAtFit("POGO", 40f, 824f, 82f, 0.82f, 0.58f, parchmentBright, displayFont)
-        drawCenteredFit(chapterName(engine.wave), 240f, 824f, 230f, 0.88f, 0.58f, gold, displayFont)
-        drawAtFit("LV ${engine.level}", 390f, 824f, 58f, 0.70f, 0.48f, parchmentBright)
-        drawCenteredFit("WAVE ${engine.wave}  •  SCORE ${engine.score}", 240f, 804f, 244f, 0.66f, 0.46f, parchmentBright)
+        drawAtFit("POGO", 40f, 824f, 82f, 0.96f, 0.68f, parchmentBright, displayFont)
+        drawCenteredFit(chapterName(engine.wave), 240f, 824f, 230f, 0.98f, 0.68f, gold, displayFont)
+        drawAtFit("LV ${engine.level}", 390f, 824f, 58f, 0.84f, 0.58f, parchmentBright)
+        drawCenteredFit("WAVE ${engine.wave}  •  SCORE ${engine.score}  •  GOLD ${engine.gold}", 240f, 804f, 360f, 0.82f, 0.58f, parchmentBright)
 
         theme.drawShieldIcon(batch, 44f, 757f, 22f)
         theme.drawSwordIcon(batch, 404f, 757f, 22f)
-        drawCenteredFit("POGO", 139f, 766f, 150f, 0.98f, 0.78f, parchmentBright, displayFont)
-        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 188f, 0.82f, 0.52f, parchmentBright, displayFont)
-        drawCenteredFit("HP ${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 632f, 138f, 0.68f, 0.48f, parchmentBright)
-        drawCenteredFit("HP ${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 632f, 150f, 0.68f, 0.48f, parchmentBright)
-        drawCenteredFit("GOLD ${engine.gold}", 240f, 654f, 120f, 0.70f, 0.48f, gold)
+        drawCenteredFit("POGO", 139f, 766f, 150f, 1.08f, 0.82f, parchmentBright, displayFont)
+        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 188f, 0.98f, 0.68f, parchmentBright, displayFont)
+        drawCenteredFit("${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 746f, 150f, 0.82f, 0.62f, parchmentBright)
+        drawCenteredFit("${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 746f, 150f, 0.82f, 0.62f, parchmentBright)
+        
 
         if (engine.selectedWord.isEmpty() && overlay == Overlay.NONE) {
-            drawCenteredFit("BUILD YOUR WORD", 240f, 555f, 280f, 0.78f, 0.60f, ink)
+            drawCenteredFit("BUILD YOUR WORD", 240f, 555f, 280f, 0.90f, 0.66f, ink)
         }
-        drawCenteredFit(statusLine(), 240f, 145f, 326f, 0.72f, 0.42f, statusColor)
+        drawCenteredFit(statusLine(), 240f, 118f, 326f, 0.86f, 0.62f, statusColor)
         if (overlay == Overlay.VICTORY) {
-            drawCenteredFit("VICTORY!", 240f, 478f, 360f, 1.65f, 1.20f, ink, displayFont)
-            drawCenteredFit("$defeatedEnemy defeated", 240f, 445f, 350f, 0.88f, 0.58f, ink)
-            drawCenteredFit("REWARDS: +${lastRewardGold} GOLD  •  +${lastRewardXp} XP", 240f, 425f, 350f, 0.70f, 0.50f, ink)
-            if (lastLevelUps > 0) drawCenteredFit("LEVEL UP!  NOW LEVEL ${engine.level}", 240f, 402f, 350f, 0.76f, 0.52f, ink)
+            drawCenteredFit("VICTORY!", 240f, 478f, 360f, 1.65f, 1.20f, gold, displayFont)
+            drawCenteredFit("$defeatedEnemy defeated", 240f, 445f, 350f, 0.96f, 0.68f, parchmentBright)
+            drawCenteredFit("REWARDS: +${lastRewardGold} GOLD  •  +${lastRewardXp} XP", 240f, 425f, 350f, 0.82f, 0.60f, gold)
+            if (lastLevelUps > 0) drawCenteredFit("LEVEL UP!  NOW LEVEL ${engine.level}", 240f, 402f, 350f, 0.84f, 0.62f, gold)
         } else if (overlay == Overlay.DEFEAT) {
-            drawCenteredFit("THE JOURNEY ENDS", 240f, 478f, 360f, 1.36f, 0.94f, ink, displayFont)
-            drawCenteredFit("Pogo has fallen. Your discoveries remain.", 240f, 445f, 350f, 0.74f, 0.50f, ink)
-            drawCenteredFit("BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}", 240f, 423f, 350f, 0.68f, 0.48f, ink)
+            drawCenteredFit("THE JOURNEY ENDS", 240f, 478f, 360f, 1.36f, 0.94f, gold, displayFont)
+            drawCenteredFit("Pogo has fallen. Your discoveries remain.", 240f, 445f, 350f, 0.84f, 0.60f, parchmentBright)
+            drawCenteredFit("BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}", 240f, 423f, 350f, 0.82f, 0.60f, gold)
         }
         batch.end()
     }
@@ -241,7 +241,7 @@ class BattleScreen(
         // Explicit bounds keep the attack control from being stretched by a
         // spanning table cell when the viewport grows or shrinks.
         attackButton = button(
-            "SUBMIT WORD", theme.attackIdleStyle,
+            "ATTACK", theme.attackIdleStyle,
             BattleSceneLayout.ATTACK_X, BattleSceneLayout.ATTACK_Y,
             BattleSceneLayout.ATTACK_WIDTH, BattleSceneLayout.ATTACK_HEIGHT,
             parent = actionBar
@@ -301,7 +301,7 @@ class BattleScreen(
         val actor = TextButton(text, style).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, width - 18f, 1.10f)
+            GameFonts.fitLabel(label, width - 18f, if (text == "ATTACK") 1.35f else 1.10f)
             setBounds(x, y, width, height)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
