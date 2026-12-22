@@ -1,0 +1,35 @@
+package com.pogo.wordbound.rendering
+
+import kotlin.math.floor
+
+/**
+ * Animation contract for the locally bundled 4 × 4 hero sheet.
+ *
+ * Rows are authored as idle, attack, hit and run. Keeping frame selection here
+ * makes rendering deterministic and independently testable without a GL context.
+ */
+internal object CharacterAnimationLayout {
+    const val FRAME_COLUMNS = 4
+    const val IDLE_ROW = 0
+    const val ATTACK_ROW = 1
+    const val HIT_ROW = 2
+    const val RUN_ROW = 3
+    const val ROW_COUNT = 4
+
+    fun heroRow(hit: Boolean, attacking: Boolean, running: Boolean = false): Int = when {
+        hit -> HIT_ROW
+        attacking -> ATTACK_ROW
+        running -> RUN_ROW
+        else -> IDLE_ROW
+    }
+
+    fun frameAt(elapsed: Float, framesPerSecond: Float, frameCount: Int = FRAME_COLUMNS): Int {
+        require(elapsed.isFinite()) { "Animation time must be finite" }
+        require(framesPerSecond.isFinite() && framesPerSecond > 0f) {
+            "Animation frame rate must be finite and positive"
+        }
+        require(frameCount > 0) { "Animation frame count must be positive" }
+        val safeElapsed = elapsed.coerceAtLeast(0f)
+        return floor(safeElapsed * framesPerSecond).toInt().mod(frameCount)
+    }
+}
