@@ -12,7 +12,12 @@ UI = ART / "ui"
 EFFECTS = ART / "effects"
 AUDIO = ROOT / "assets" / "audio" / "sfx"
 FOREST = ART / "forest"
+CHARACTERS = ART / "characters"
 FOREST_BACKGROUND = "oga-trees-ruins-background.png"
+CHARACTER_SPRITES = {
+    "pogo-hero-4x4.png": (768, 768),
+    "shadow-wolf.png": (256, 256),
+}
 FOREST_BACKGROUND_DIMENSIONS = (768, 1024)
 FOREST_PROPS = {
     "kenney-tree-retina.png": (188, 408),
@@ -59,6 +64,25 @@ def validate_png(path: Path) -> tuple[int, int]:
         raise SystemExit(f"PNG has no IEND chunk: {path.relative_to(ROOT)}")
     return width, height
 
+for filename, expected in CHARACTER_SPRITES.items():
+    path = CHARACTERS / filename
+    if not path.is_file():
+        raise SystemExit(f"Missing original character sprite: {path.relative_to(ROOT)}")
+    actual = validate_png(path)
+    if actual != expected:
+        raise SystemExit(f"Wrong dimensions for {filename}: {actual}; expected {expected}")
+    if path.read_bytes()[25] not in (4, 6):
+        raise SystemExit(f"Character sprite must include an alpha channel: {filename}")
+    print(f"Verified original character sprite {filename}: {actual[0]}x{actual[1]} ({path.stat().st_size} bytes)")
+
+character_readme = CHARACTERS / "README.txt"
+if not character_readme.is_file():
+    raise SystemExit("Missing original character art provenance")
+character_provenance = character_readme.read_text(encoding="utf-8")
+for filename in CHARACTER_SPRITES:
+    if filename not in character_provenance:
+        raise SystemExit(f"Missing character asset provenance entry: {filename}")
+
 for filename, expected in SPRITE_SHEETS.items():
     path = SPRITES / filename
     if not path.is_file():
@@ -94,6 +118,13 @@ rendering_path = ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGa
 rendering_source = rendering_path.read_text(encoding="utf-8")
 if FOREST_BACKGROUND not in rendering_source or "ForestBackdropLayout.centerCrop" not in rendering_source:
     raise SystemExit("PixorGameArt must load and aspect-crop the vendored OGA forest background")
+for filename in CHARACTER_SPRITES:
+    if filename not in rendering_source:
+        raise SystemExit(f"PixorGameArt must load the bundled character sprite {filename}")
+if "CharacterAnimationLayout.heroRow" not in rendering_source:
+    raise SystemExit("Pogo's idle/attack/hit rows must use the tested animation layout")
+if "drawShadowWolf" not in rendering_source:
+    raise SystemExit("The opening Shadow Wolf must use its dedicated sprite renderer")
 for filename in FOREST_PROPS:
     if filename not in rendering_source:
         raise SystemExit(f"PixorGameArt must load the bundled Kenney forest prop {filename}")
@@ -283,6 +314,7 @@ if forest_dimensions[1] < 1024:
     raise SystemExit("Portrait forest backdrop must retain at least 1024px of source height")
 
 print(
-    f"Verified {len(SPRITE_SHEETS)} Pixor sprite sheets and {len(loaded_textures)} locally bundled UI textures. "
+    f"Verified {len(CHARACTER_SPRITES)} original character sprites, {len(SPRITE_SHEETS)} Pixor sprite sheets, "
+    f"and {len(loaded_textures)} locally bundled UI textures. "
     "Square board and tray geometry is enforced; all assets remain locally bundled."
 )
