@@ -15,6 +15,13 @@ class BattleEngineTest {
     )
 
     @Test
+    fun firstEncounterIntroducesShadowWolf() {
+        val engine = BattleEngine(dictionary, Random(6))
+        assertEquals("Shadow Wolf", engine.enemy.name)
+        assertTrue(engine.enemy.maxHealth > 0)
+    }
+
+    @Test
     fun boardShapeAndSelectionLimitAreStable() {
         val engine = BattleEngine(dictionary, Random(7))
         assertEquals(5, BattleEngine.COLUMNS)
