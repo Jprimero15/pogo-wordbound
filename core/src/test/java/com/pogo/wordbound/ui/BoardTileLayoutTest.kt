@@ -7,29 +7,29 @@ import org.junit.Test
 
 class BoardTileLayoutTest {
     @Test
-    fun boardUsesFourColumnsAndFiveRowsOfSquareTiles() {
-        assertEquals(4, BoardTileLayout.COLUMNS)
-        assertEquals(5, BoardTileLayout.ROWS)
-        assertEquals(68f, BoardTileLayout.TILE_SIZE, 0f)
+    fun boardUsesFiveColumnsAndSevenRowsOfSquareTiles() {
+        assertEquals(5, BoardTileLayout.COLUMNS)
+        assertEquals(7, BoardTileLayout.ROWS)
+        assertEquals(53f, BoardTileLayout.TILE_SIZE, 0f)
         assertEquals(BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT, 0f)
-        assertEquals(284f, BoardTileLayout.BOARD_WIDTH, 0f)
-        assertEquals(356f, BoardTileLayout.BOARD_HEIGHT, 0f)
+        assertEquals(277f, BoardTileLayout.BOARD_WIDTH, 0f)
+        assertEquals(389f, BoardTileLayout.BOARD_HEIGHT, 0f)
     }
 
     @Test
-    fun boardCellsUseExactFourUnitGuttersOnBothAxes() {
+    fun boardCellsUseExactThreeUnitGuttersOnBothAxes() {
         for (index in 0 until BoardTileLayout.TILE_COUNT) {
             if (index % BoardTileLayout.COLUMNS != BoardTileLayout.COLUMNS - 1) {
                 val horizontalGap = BoardTileLayout.tileX(index + 1) -
                     BoardTileLayout.tileX(index) - BoardTileLayout.TILE_WIDTH
-                assertEquals(4f, BoardTileLayout.GAP_X, 0f)
+                assertEquals(3f, BoardTileLayout.GAP_X, 0f)
                 assertEquals(BoardTileLayout.GAP_X, horizontalGap, 0f)
             }
             if (index + BoardTileLayout.COLUMNS < BoardTileLayout.TILE_COUNT) {
                 val verticalGap = BoardTileLayout.tileY(index) -
                     BoardTileLayout.tileY(index + BoardTileLayout.COLUMNS) -
                     BoardTileLayout.TILE_HEIGHT
-                assertEquals(4f, BoardTileLayout.GAP_Y, 0f)
+                assertEquals(3f, BoardTileLayout.GAP_Y, 0f)
                 assertEquals(BoardTileLayout.GAP_Y, verticalGap, 0f)
             }
         }
@@ -39,8 +39,8 @@ class BoardTileLayoutTest {
             BoardTileLayout.tileX(BoardTileLayout.COLUMNS - 1) + BoardTileLayout.TILE_WIDTH,
             0f
         )
-        assertEquals(98f, BoardTileLayout.BOARD_X, 0f)
-        assertEquals(179f, BoardTileLayout.BOARD_Y, 0f)
+        assertEquals(101.5f, BoardTileLayout.BOARD_X, 0f)
+        assertEquals(146f, BoardTileLayout.BOARD_Y, 0f)
     }
 
     @Test
