@@ -33,7 +33,7 @@ class PixorGameArt : Disposable {
 
     // Original high-detail character art: four animation rows at 192px per cell.
     // Both textures are bundled locally; no art is fetched during gameplay.
-    private val hero = load("pogo-hero-4x4.png", 192, 4, 4, smooth = true)
+    private val hero = load("pogo-hero-4x4.png", 128, 4, 4, smooth = true)
     private val shadowWolfTexture = Texture(
         Gdx.files.internal("images/characters/shadow-wolf.png")
     ).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
