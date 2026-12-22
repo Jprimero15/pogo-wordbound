@@ -9,12 +9,14 @@ import kotlin.math.floor
  * makes rendering deterministic and independently testable without a GL context.
  */
 internal object CharacterAnimationLayout {
-    const val FRAME_COLUMNS = 4
-    const val IDLE_ROW = 0
-    const val ATTACK_ROW = 1
-    const val HIT_ROW = 2
-    const val RUN_ROW = 3
-    const val ROW_COUNT = 4
+    const val FRAME_COLUMNS = 8
+    // Pixor rows: South, South-East, East, North-East, North, North-West,
+    // West, South-West. Use the four right-facing rows for combat states.
+    const val IDLE_ROW = 2
+    const val ATTACK_ROW = 3
+    const val HIT_ROW = 1
+    const val RUN_ROW = 1
+    const val ROW_COUNT = 8
 
     fun heroRow(hit: Boolean, attacking: Boolean, running: Boolean = false): Int = when {
         hit -> HIT_ROW
