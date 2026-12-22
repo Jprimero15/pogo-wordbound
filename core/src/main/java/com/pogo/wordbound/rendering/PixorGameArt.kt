@@ -246,8 +246,8 @@ class PixorGameArt : Disposable {
     }
 
     /**
-     * First-encounter Shadow Wolf uses its own cutout instead of a recoloured
-     * generic woodland sprite. The lunge/recoil and idle breathing stay in the
+     * First-encounter Shadow Wolf reuses a bundled quadruped sprite with a
+     * dark-purple tint and red eye glows. Lunge/recoil and idle breathing stay in the
      * same logical stage as the hero so collision and hit feedback are stable.
      */
     private fun drawShadowWolf(
@@ -313,7 +313,7 @@ class PixorGameArt : Disposable {
             batch.color = starTint
             val sparkSize = 38f + progress * 34f
             batch.draw(starEffect, 342f - sparkSize / 2f, 676f - sparkSize / 2f, sparkSize, sparkSize)
-            drawBurst(batch, 342f, 676f, progress, 4, 46f, 18f, progress * 210f)
+            drawBurst(batch, 342f, 676f, progress, 8, 54f, 14f, progress * 240f)
         }
         if (heroHit > 0f) {
             val progress = (1f - heroHit / 0.60f).coerceIn(0f, 1f)
