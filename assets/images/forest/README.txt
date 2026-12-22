@@ -8,7 +8,7 @@
 - Curated source mirror: https://github.com/Tiddybub/2d-assets/tree/main/fantasy/oga-fuzzy-portrait-backgrounds
 - License: CC0 (public domain equivalent; commercial use permitted).
 
-The game center-crops this portrait image to the 480 × 854 world aspect ratio.
+The game center-crops this portrait image to the active ExtendViewport aspect ratio, using the 480 × 854 world aspect ratio as its baseline. It fills extended width and height without stretching the source art.
 It is bundled locally and never downloaded at runtime.
 
 ## Retained Kenney forest assets
