@@ -174,8 +174,10 @@ class MainMenuScreen(
         }
         val drawX = cx - layout.width / 2f
         typeface.color = textShadow
+        layout.setText(typeface, text)
         typeface.draw(batch, layout, drawX + 1.1f, y - 1.1f)
         typeface.color = color
+        layout.setText(typeface, text)
         typeface.draw(batch, layout, drawX, y)
     }
 

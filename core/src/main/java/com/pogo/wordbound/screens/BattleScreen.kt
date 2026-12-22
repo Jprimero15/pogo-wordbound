@@ -522,6 +522,7 @@ class BattleScreen(
     }
 
     private fun statusLine(): String = when {
+        engine.selectedWordAlreadyUsed -> "WORD ALREADY USED THIS FIGHT."
         engine.canSubmitWord -> "VALID WORD — ATTACK READY!"
         engine.selectedWord.isNotEmpty() && engine.selectedWord.length < 3 -> "ADD AT LEAST THREE LETTERS."
         engine.selectedWord.isNotEmpty() -> "NOT IN THE WORD LIBRARY YET."
@@ -551,8 +552,10 @@ class BattleScreen(
             layout.setText(typeface, text)
         }
         typeface.color = textShadow
+        layout.setText(typeface, text)
         typeface.draw(batch, layout, x + 1.2f, y - 1.2f)
         typeface.color = color
+        layout.setText(typeface, text)
         typeface.draw(batch, layout, x, y)
     }
 
@@ -572,8 +575,10 @@ class BattleScreen(
         }
         val drawX = cx - layout.width / 2f
         typeface.color = textShadow
+        layout.setText(typeface, text)
         typeface.draw(batch, layout, drawX + 1.2f, y - 1.2f)
         typeface.color = color
+        layout.setText(typeface, text)
         typeface.draw(batch, layout, drawX, y)
     }
 

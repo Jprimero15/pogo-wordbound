@@ -44,6 +44,20 @@ class BattleEngineTest {
     }
 
     @Test
+    fun restoringAValidButUnplayableCheckpointRepairsAPlayableWord() {
+        val deadBoard = "B".repeat(BattleEngine.TILE_COUNT)
+        val restored = BattleEngine(dictionary, Random(68), initialBoard = deadBoard)
+        val counts = restored.boardForSave().groupingBy { it }.eachCount()
+        val hasPlayableSeed = listOf("CAT", "DOG", "SUN", "FOX", "MAP", "RUN", "RED", "WIN", "TREE", "PLAY")
+            .any { seed ->
+                seed.groupingBy { it }.eachCount().all { (letter, count) ->
+                    (counts[letter] ?: 0) >= count
+                }
+            }
+        assertTrue("A valid-shape checkpoint must not restore a soft-locked board", hasPlayableSeed)
+    }
+
+    @Test
     fun selectionUsesTapOrderAndAllowsRemovingEarlierLetters() {
         val engine = BattleEngine(dictionary, Random(8))
         putWord(engine, "CAT", intArrayOf(0, 9, 19))
@@ -146,6 +160,7 @@ class BattleEngineTest {
         assertEquals(WordResultKind.ATTACK, engine.submitWord().kind)
         putWord(engine, "CAT", intArrayOf(1, 10, 18))
         listOf(1, 10, 18).forEach(engine::selectTile)
+        assertTrue(engine.selectedWordAlreadyUsed)
         assertFalse(engine.canSubmitWord)
         assertEquals(WordResultKind.ALREADY_USED, engine.submitWord().kind)
     }

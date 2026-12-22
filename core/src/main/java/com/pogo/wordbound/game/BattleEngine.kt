@@ -66,8 +66,16 @@ class BattleEngine(
             "eeeeeeeeeeeeeeaaaaaaaaaaaaiiiiiiiiii" +
             "ooooooooonnnnnnrrrrrrrrttttttttllllll" +
             "ssssssssuuuuuuddddgggbbbccmmppffhhvvwwyykjxqz"
+        // A broad reserve keeps short-word refills from exhausting the same
+        // ten starter words during a long encounter.
         private val PLAYABLE_SEEDS = listOf(
-            "cat", "dog", "sun", "fox", "map", "run", "red", "win", "tree", "play"
+            "cat", "dog", "sun", "fox", "map", "run", "red", "win", "tree", "play",
+            "ant", "art", "age", "air", "act", "bat", "bed", "bee", "big", "bit",
+            "box", "boy", "bus", "car", "cup", "day", "eat", "egg", "fan", "far",
+            "fit", "fun", "hat", "hit", "ice", "jam", "job", "key", "kid", "leg",
+            "log", "man", "net", "pen", "pet", "pig", "pot", "rat", "row", "sea",
+            "set", "sit", "sky", "son", "tag", "tap", "tea", "ten", "toy", "use",
+            "van", "web", "yes", "zip"
         )
         private val ENEMIES = listOf(
             EnemyProfile("Shadow Wolf", "The red-eyed hunter of the Forgotten Ruins", 64, 6, 9),
@@ -139,10 +147,14 @@ class BattleEngine(
 
     private var enemyTurns = 0
 
+    val selectedWordAlreadyUsed: Boolean
+        get() = selectedWord.length in 3..MAX_WORD_LENGTH &&
+            selectedWord.lowercase(Locale.ROOT) in usedWords
+
     val canSubmitWord: Boolean
         get() = !isGameOver &&
             selectedWord.length in 3..MAX_WORD_LENGTH &&
-            selectedWord.lowercase(Locale.ROOT) !in usedWords &&
+            !selectedWordAlreadyUsed &&
             dictionary.contains(selectedWord)
 
     init {
@@ -153,6 +165,12 @@ class BattleEngine(
         }
         if (initialBoard != null && initialBoard.length == TILE_COUNT && initialBoard.all { it in 'A'..'Z' }) {
             initialBoard.forEachIndexed { index, letter -> tiles[index] = letter }
+            // A structurally valid save can still be unplayable (for example,
+            // after a partial write). Repair only the board when no unused
+            // dictionary-approved seed remains; preserve healthy checkpoints.
+            if (!hasPlayableSeed(excludedWord = null)) {
+                ensurePlayableSeed(tiles.indices.toList(), excludedWord = null)
+            }
         } else {
             generateBoard()
         }
