@@ -3,10 +3,11 @@ package com.pogo.wordbound.rendering
 import kotlin.math.floor
 
 /**
- * Animation contract for the locally bundled 4 × 4 hero sheet.
+ * State-to-pose contract for the locally bundled Pixor directional sheets.
  *
- * Rows are authored as idle, attack, hit and run. Keeping frame selection here
- * makes rendering deterministic and independently testable without a GL context.
+ * Combat states select right-facing directional rows and advance frames within
+ * those rows. The source pack does not contain separate attack/hit sheets, so
+ * lunge, recoil and impact VFX provide the action-specific motion.
  */
 internal object CharacterAnimationLayout {
     const val FRAME_COLUMNS = 8
