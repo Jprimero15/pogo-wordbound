@@ -175,6 +175,46 @@ class BattleEngineTest {
     }
 
     @Test
+    fun tileRefillRestoresAPlayableSeedWithoutChangingUntouchedCells() {
+        // Construct a deliberately dead board except for the word being played.
+        // A zero-valued RNG makes all three replacement letters identical before
+        // the seed safeguard runs, so this exercises the fallback deterministically.
+        val board = CharArray(BattleEngine.TILE_COUNT) { 'B' }
+        board[0] = 'C'
+        board[1] = 'A'
+        board[2] = 'T'
+        val engine = BattleEngine(
+            dictionary = dictionary,
+            random = object : Random() {
+                override fun nextBits(bitCount: Int): Int = 0
+            },
+            initialBoard = String(board)
+        )
+
+        listOf(0, 1, 2).forEach(engine::selectTile)
+        assertEquals(WordResultKind.ATTACK, engine.submitWord().kind)
+
+        val untouchedCellsStayedStable = engine.tiles.indices
+            .filter { it !in setOf(0, 1, 2) }
+            .all { engine.tiles[it] == 'B' }
+        assertTrue("Refilling must not alter cells outside the submitted word", untouchedCellsStayedStable)
+
+        val replacementCounts = listOf(0, 1, 2)
+            .map { engine.tiles[it] }
+            .groupingBy { it }
+            .eachCount()
+        val playableSeeds = listOf("DOG", "SUN", "FOX", "MAP", "RUN", "RED", "WIN")
+        assertTrue(
+            "A refill must leave a dictionary-approved playable seed in the consumed cells",
+            playableSeeds.any { seed ->
+                seed.groupingBy { it }.eachCount().all { (letter, count) ->
+                    (replacementCounts[letter] ?: 0) >= count
+                }
+            }
+        )
+    }
+
+    @Test
     fun boardAlwaysContainsAtLeastOnePlayableSeedWord() {
         val engine = BattleEngine(dictionary, Random(38))
         val counts = engine.boardForSave().groupingBy { it }.eachCount()
