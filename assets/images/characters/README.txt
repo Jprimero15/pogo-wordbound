@@ -5,12 +5,10 @@ These two locally bundled PNGs are original AI-generated character artwork
 prepared specifically for this project; they are not downloaded third-party
 sprite packs and are not represented as CC0 assets.
 
-- pogo-hero-4x4.png: 512x512 PNG, four columns by four rows, 128px square
-  frames. Rows are idle, sword attack, hit/recovery, and run. Character art
-  was downsampled and palette-optimized while preserving transparent pixels.
-- shadow-wolf.png: 256x256 PNG cutout for the first encounter. The source is an
-  original generated battle illustration aligned with the saved Pogo visual
-  reference; its background was removed for runtime sprite rendering.
+- wordbound-characters.png: 512x768 transparent PNG atlas. The upper 512x512
+  region contains Pogo's four columns by four rows of 128px square frames.
+  Rows are idle, sword attack, hit/recovery, and run. The 256x256 Shadow Wolf
+  cutout is centered at atlas pixel offset (128, 512).
 
 The sprite pipeline loads these files with LibGDX Texture/TextureRegion and
 uses linear filtering. No character art is fetched at runtime. Keep these
