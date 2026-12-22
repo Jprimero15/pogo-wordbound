@@ -70,7 +70,7 @@ class BattleEngine(
             "cat", "dog", "sun", "fox", "map", "run", "red", "win", "tree", "play"
         )
         private val ENEMIES = listOf(
-            EnemyProfile("Bramble Sprite", "A thorny woodland trickster", 58, 6, 9),
+            EnemyProfile("Shadow Wolf", "The red-eyed hunter of the Forgotten Ruins", 64, 6, 9),
             EnemyProfile("Mossback", "A guardian wrapped in living bark", 76, 7, 10),
             EnemyProfile("Duskwing", "A swift shadow of the canopy", 92, 8, 11),
             EnemyProfile("Thornroot", "The grove's stubborn champion", 112, 9, 12)
