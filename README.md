@@ -16,7 +16,7 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Free-order letter selection, tap-to-remove, live word validation, and duplicate prevention per encounter.
 - Word-length damage, combo scaling, enemy counterattacks, bosses, XP, levels, gold, and encounter scaling.
 - Continue restores the exact 5 × 7 board, enemy health, used words, health, level, and encounter checkpoint. Existing 4 × 5 checkpoints preserve run progression and safely regenerate their incompatible board.
-- Save schema version 3 migrates older checkpoints and discards the removed tactical-resource values.
+- Save schema version 4 migrates older checkpoints, removes obsolete tactical-resource values, and regenerates old 4 × 5 boards while retaining run progression.
 - Adaptive, full-screen portrait composition based on a 480 × 854 virtual stage and ExtendViewport; the watercolor backdrop recalculates its cover crop for both extended viewport axes, eliminating exposed clear-colour bands without stretching the art.
 - A locally vendored CC0 watercolor forest-and-ruins backdrop, center-cropped for portrait screens without stretching, with Kenney high-resolution foreground trees and foliage.
 - Layered forest/ruins scenes with Kenney Retina foreground trees and animated Pixor foliage, plus larger smoothly sampled Pogo and creature sprite renders facing one another.
