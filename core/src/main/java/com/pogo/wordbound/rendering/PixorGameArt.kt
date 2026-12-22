@@ -74,7 +74,7 @@ class PixorGameArt : Disposable {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
 
-    private val forestBackgroundRegion = TextureRegion(forestBackground)
+    private var forestBackgroundRegion = TextureRegion(forestBackground)
     private var forestBackgroundAspect = 0f
 
     /** Re-crop only when the viewport aspect changes; never allocate a region per frame. */
@@ -84,7 +84,7 @@ class PixorGameArt : Disposable {
         val crop = ForestBackdropLayout.centerCrop(
             forestBackground.width, forestBackground.height, aspect
         )
-        forestBackgroundRegion.setRegion(
+        forestBackgroundRegion = TextureRegion(
             forestBackground, crop.x, crop.y, crop.width, crop.height
         )
         forestBackgroundAspect = aspect
