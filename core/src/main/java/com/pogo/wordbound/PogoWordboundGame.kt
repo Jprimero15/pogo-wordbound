@@ -31,8 +31,9 @@ class PogoWordboundGame : Game() {
             check(dictionaryFile.exists()) { "Missing offline word library: data/dictionary/scowl-us-60.txt" }
             dictionary = WordDictionaryLoader.load(dictionaryFile)
             check(dictionary.size >= 1_000) { "The bundled word library appears incomplete (${dictionary.size} words)." }
-            progress = GameProgress(Gdx.app.getPreferences("pogo-wordbound-save-v1"))
-            audio = GameAudioSfx()
+            val preferences = Gdx.app.getPreferences("pogo-wordbound-save-v1")
+            progress = GameProgress(preferences)
+            audio = GameAudioSfx(preferences)
             fonts = SharedGameFonts()
             theme = GameUiTheme(fonts.bold)
             art = PixorGameArt(theme.characterShadowRegion)

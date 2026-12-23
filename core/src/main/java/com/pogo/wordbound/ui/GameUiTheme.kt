@@ -37,6 +37,7 @@ class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
     private val nameplateHero = texture("images/illustrated/ui/nameplate-hero.png")
     private val nameplateEnemy = texture("images/illustrated/ui/nameplate-enemy.png")
     private val chapterBadge = texture("images/illustrated/ui/chapter-badge.png")
+    private val chapterBadgePatch = NinePatch(chapterBadge, 36, 36, 18, 18)
     private val waveScorePill = texture("images/illustrated/ui/wave-score-pill.png")
     private val wordsCounterPanel = texture("images/illustrated/ui/words-counter-panel.png")
     private val hpTrack = texture("images/illustrated/ui/hp-bar-track.png")
@@ -124,8 +125,27 @@ class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
         batch.draw(wordTrayBar, x, y, width, height)
     }
 
-    fun drawModalPanel(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float) {
+    fun drawModalPanel(
+        batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, alpha: Float = 1f
+    ) {
+        val previous = batch.color.cpy()
+        batch.color = Color(1f, 1f, 1f, alpha.coerceIn(0f, 1f))
         modalPatch.draw(batch, x, y, width, height)
+        batch.color = previous
+    }
+
+    fun drawStatusBacking(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float) {
+        val previous = batch.color.cpy()
+        batch.color = Color(0.025f, 0.035f, 0.04f, 0.88f)
+        tileShadowDrawable.draw(batch, x, y, width, height)
+        batch.color = previous
+    }
+
+    fun drawOverlayDimmer(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, alpha: Float) {
+        val previous = batch.color.cpy()
+        batch.color = Color(0.015f, 0.02f, 0.025f, alpha.coerceIn(0f, 0.78f))
+        batch.draw(tileShadow, x, y, width, height)
+        batch.color = previous
     }
 
     fun drawHeroNameplate(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float) {
@@ -137,7 +157,7 @@ class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
     }
 
     fun drawChapterBadge(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float) {
-        batch.draw(chapterBadge, x, y, width, height)
+        chapterBadgePatch.draw(batch, x, y, width, height)
     }
 
     fun drawWaveScorePill(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float) {

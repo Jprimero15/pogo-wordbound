@@ -1,11 +1,12 @@
 package com.pogo.wordbound.audio
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.Preferences
 import com.badlogic.gdx.audio.Sound
 import com.badlogic.gdx.utils.Disposable
 
-/** Shared, locally bundled CC0 Kenney sound cues. Missing codecs never block gameplay. */
-class GameAudioSfx : Disposable {
+/** Shared, locally bundled CC0 Kenney sound cues with persisted player feedback settings. */
+class GameAudioSfx(private val preferences: Preferences) : Disposable {
     private val owned = ArrayList<Sound>()
     private val click = load("ui-click.ogg")
     private val select = load("ui-select.ogg")
@@ -13,6 +14,12 @@ class GameAudioSfx : Disposable {
     private val errorTone = load("ui-error.ogg")
     private val confirm = load("ui-confirm.ogg")
     private val punch = load("impact-punch.ogg")
+
+    var isMuted: Boolean = preferences.getBoolean(KEY_MUTED, false)
+        private set
+
+    var hapticsEnabled: Boolean = preferences.getBoolean(KEY_HAPTICS, false)
+        private set
 
     private fun load(file: String): Sound? = try {
         Gdx.audio.newSound(Gdx.files.internal("audio/sfx/$file")).also(owned::add)
@@ -22,20 +29,61 @@ class GameAudioSfx : Disposable {
     }
 
     private fun play(sound: Sound?, volume: Float) {
-        sound?.play(volume.coerceIn(0f, 1f))
+        if (!isMuted) sound?.play(volume.coerceIn(0f, 1f))
+    }
+
+    private fun pulse(durationMs: Long) {
+        if (hapticsEnabled) Gdx.input.vibrate(durationMs)
+    }
+
+    fun setMuted(muted: Boolean) {
+        if (isMuted == muted) return
+        isMuted = muted
+        preferences.putBoolean(KEY_MUTED, muted)
+        preferences.flush()
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        if (hapticsEnabled == enabled) return
+        hapticsEnabled = enabled
+        preferences.putBoolean(KEY_HAPTICS, enabled)
+        preferences.flush()
     }
 
     fun uiClick() = play(click, 0.34f)
-    fun selectTile() = play(select, 0.40f)
-    fun undoTile() = play(drop, 0.40f)
-    fun error() = play(errorTone, 0.46f)
-    fun victory() = play(confirm, 0.62f)
+    fun selectTile() {
+        play(select, 0.40f)
+        pulse(8L)
+    }
+    fun undoTile() {
+        play(drop, 0.40f)
+        pulse(6L)
+    }
+    fun error() {
+        play(errorTone, 0.46f)
+        pulse(10L)
+    }
+    fun victory() {
+        play(confirm, 0.62f)
+        pulse(18L)
+    }
     fun back() = play(drop, 0.40f)
-    fun attack() = play(punch, 0.62f)
-    fun defeat() = play(punch, 0.72f)
+    fun attack() {
+        play(punch, 0.62f)
+        pulse(14L)
+    }
+    fun defeat() {
+        play(punch, 0.72f)
+        pulse(24L)
+    }
 
     override fun dispose() {
         owned.forEach(Sound::dispose)
         owned.clear()
+    }
+
+    private companion object {
+        const val KEY_MUTED = "settingsMuted"
+        const val KEY_HAPTICS = "settingsHaptics"
     }
 }

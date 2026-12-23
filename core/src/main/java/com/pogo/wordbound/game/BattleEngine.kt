@@ -148,6 +148,10 @@ class BattleEngine(
     val enemyTurnsForSave: Int
         get() = enemyTurns % 3
 
+    /** True after the second enemy action, warning that the next counterattack is heavy. */
+    val heavyStrikeWarning: Boolean
+        get() = enemyTurns % 3 == 2
+
     val selectedWordAlreadyUsed: Boolean
         get() = selectedWord.length in 3..MAX_WORD_LENGTH &&
             selectedWord.lowercase(Locale.ROOT) in usedWords
