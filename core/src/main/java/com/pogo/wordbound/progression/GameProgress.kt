@@ -20,7 +20,7 @@ class GameProgress(private val preferences: Preferences) {
     val hasContinue: Boolean get() = preferences.getBoolean("hasContinue", false)
     val bestWave: Int get() = preferences.getInteger("bestWave", 1).coerceAtLeast(1)
     val bestScore: Int get() = preferences.getInteger("bestScore", 0).coerceAtLeast(0)
-    val continueWave: Int get() = preferences.getInteger("continueWave", 1).coerceAtLeast(1)
+    val continueWave: Int get() = preferences.getInteger("continueWave", 1).coerceIn(1, BattleEngine.MAX_WAVE)
     val continueScore: Int get() = preferences.getInteger("continueScore", 0).coerceAtLeast(0)
     val continueGold: Int get() = preferences.getInteger("continueGold", 0).coerceAtLeast(0)
     val continueHeroHealth: Int get() = preferences.getInteger("continueHeroHealth", BattleEngine.BASE_HEALTH)
@@ -33,7 +33,7 @@ class GameProgress(private val preferences: Preferences) {
         get() = preferences.getString("continueBoard", "").takeIf {
             it.length == BattleEngine.TILE_COUNT && it.all { letter -> letter in 'A'..'Z' }
         }
-    val continueLevel: Int get() = preferences.getInteger("continueLevel", 1).coerceIn(1, 100)
+    val continueLevel: Int get() = preferences.getInteger("continueLevel", 1).coerceIn(1, BattleEngine.MAX_LEVEL)
     val continueExperience: Int get() = preferences.getInteger("continueExperience", 0).coerceAtLeast(0)
     val continueCombo: Int get() = preferences.getInteger("continueCombo", 0).coerceIn(0, 8)
 

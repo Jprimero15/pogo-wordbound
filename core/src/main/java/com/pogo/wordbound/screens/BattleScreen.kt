@@ -94,6 +94,9 @@ class BattleScreen(
     private var lastAttackReady: Boolean? = null
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
+    private var pressedTileIndex = -1
+    private var pressedPointer = -1
+    private var lastPressedTileIndex = -1
 
     private data class TileReturnFlight(val startedAt: Float, val sourceX: Float, val sourceY: Float)
     private val tileFlights = HashMap<Int, Float>()
@@ -413,7 +416,8 @@ class BattleScreen(
             "CLEAR", theme.secondaryButtonStyle,
             BattleSceneLayout.CLEAR_X, BattleSceneLayout.CLEAR_Y,
             BattleSceneLayout.CLEAR_WIDTH, BattleSceneLayout.CLEAR_HEIGHT,
-            parent = actionBar
+            parent = actionBar,
+            playClick = false
         ) {
             clearSelectedWord()
         }.apply {
@@ -436,9 +440,14 @@ class BattleScreen(
             "ATTACK", theme.attackIdleStyle,
             BattleSceneLayout.ATTACK_X, BattleSceneLayout.ATTACK_Y,
             BattleSceneLayout.ATTACK_WIDTH, BattleSceneLayout.ATTACK_HEIGHT,
-            parent = actionBar
+            parent = actionBar,
+            playClick = false
         ) {
-            if (engine.canSubmitWord) showResult(engine.submitWord())
+            if (engine.canSubmitWord) {
+                showResult(engine.submitWord())
+            } else {
+                audio.error()
+            }
         }.apply {
             pad(0f, 44f, 0f, 12f)
             GameFonts.fitLabel(label, BattleSceneLayout.ATTACK_WIDTH - 88f, 1.48f)
@@ -462,6 +471,10 @@ class BattleScreen(
 
         continueButton = button("CONTINUE", theme.primaryButtonStyle, 98f, 322f, 284f, 62f) {
             overlay = Overlay.NONE
+            attackElapsed = -1f
+            heroHitDelay = -1f
+            heroHitElapsed = -1f
+            screenShake = 0f
             status = "THE NEXT FOE AWAITS!"
             statusColor = parchmentBright
         }
@@ -491,6 +504,7 @@ class BattleScreen(
         width: Float,
         height: Float,
         parent: Group = uiRoot,
+        playClick: Boolean = true,
         action: () -> Unit
     ): TextButton {
         val actor = TextButton(text, style).apply {
@@ -502,7 +516,7 @@ class BattleScreen(
             setBounds(x, y, width, height)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                    audio.uiClick()
+                    if (playClick) audio.uiClick()
                     action()
                 }
             })
@@ -535,15 +549,21 @@ class BattleScreen(
         val active = overlay == Overlay.NONE
         tileButtons.forEachIndexed { index, actor ->
             val selected = engine.isSelected(index)
+            val pressed = index == pressedTileIndex && !selected
             val letter = engine.tiles[index]
-            if (lastTileLetters[index] != letter || lastTileSelected[index] != selected) {
+            val pressedChanged = (index == pressedTileIndex) != (index == lastPressedTileIndex)
+            if (lastTileLetters[index] != letter || lastTileSelected[index] != selected || pressedChanged) {
                 actor.setText(if (selected) "" else letter.toString())
                 if (!selected) {
                     GameFonts.fitLabel(
                         actor.label, BoardTileLayout.LABEL_MAX_WIDTH, BoardTileLayout.LABEL_SCALE
                     )
                 }
-                actor.style = if (selected) theme.selectedTileStyle else theme.tileStyle
+                actor.style = when {
+                    selected -> theme.selectedTileStyle
+                    pressed -> theme.pressedTileStyle
+                    else -> theme.tileStyle
+                }
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
             }
@@ -553,6 +573,7 @@ class BattleScreen(
             val newScale = 1f + pulse
             if (abs(actor.scaleX - newScale) > 0.0005f) actor.setScale(newScale)
         }
+        lastPressedTileIndex = pressedTileIndex
 
         if (lastOverlayActive != active) {
             listOf(attackButton, clearButton, pauseButton).forEach {
@@ -805,14 +826,36 @@ class BattleScreen(
 
         val boardIndex = BoardTileLayout.hitTest(localX, localY)
         if (boardIndex != null) {
-            chooseTile(boardIndex)
+            pressedTileIndex = boardIndex
+            pressedPointer = pointer
             return true
         }
         return false
     }
 
-    override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int) = false
-    override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int) = false
+    override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        if (pointer != pressedPointer || pressedTileIndex < 0) return false
+        val targetIndex = pressedTileIndex
+        pressedTileIndex = -1
+        pressedPointer = -1
+        if (overlay != Overlay.NONE || engine.isGameOver) return false
+        touchPoint.set(screenX.toFloat(), screenY.toFloat())
+        viewport.unproject(touchPoint)
+        val localX = touchPoint.x - offsetX
+        val localY = touchPoint.y - offsetY
+        if (BoardTileLayout.hitTest(localX, localY) == targetIndex) {
+            chooseTile(targetIndex)
+        }
+        return true
+    }
+
+    override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        if (pointer == pressedPointer) {
+            pressedTileIndex = -1
+            pressedPointer = -1
+        }
+        return false
+    }
     override fun touchDragged(screenX: Int, screenY: Int, pointer: Int) = false
     override fun mouseMoved(screenX: Int, screenY: Int) = false
     override fun scrolled(amountX: Float, amountY: Float) = false

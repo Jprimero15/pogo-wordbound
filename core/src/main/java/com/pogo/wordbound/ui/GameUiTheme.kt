@@ -62,6 +62,7 @@ internal class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
     private val selectedLetterTileDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileGoldSelected))
 
     val tileStyle: TextButtonStyle
+    val pressedTileStyle: TextButtonStyle
     val selectedTileStyle: TextButtonStyle
     val primaryButtonStyle: TextButtonStyle
     val secondaryButtonStyle: TextButtonStyle
@@ -80,6 +81,7 @@ internal class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
         val blueDown = TextureRegionDrawable(TextureRegion(blueButtonPressed))
 
         tileStyle = style(tileUp, tileDown, Color(0.16f, 0.09f, 0.03f, 1f))
+        pressedTileStyle = style(tileDown, tileDown, Color(0.16f, 0.09f, 0.03f, 1f))
         selectedTileStyle = style(selectedUp, tileDown, Color(0.24f, 0.12f, 0.02f, 1f))
         primaryButtonStyle = style(greenUp, greenDown, Color.WHITE)
         secondaryButtonStyle = style(blueUp, blueDown, Color.WHITE)

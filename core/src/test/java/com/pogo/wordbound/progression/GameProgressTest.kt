@@ -128,4 +128,18 @@ class GameProgressTest {
         val progress = GameProgress(prefs)
         assertEquals(BattleEngine.BASE_HEALTH + 8, progress.continueHeroHealth)
     }
+
+    @Test
+    fun persistedWaveAndLevelClampToBattleEngineMaximums() {
+        val prefs = InMemoryPreferences(
+            mapOf(
+                "saveVersion" to 5,
+                "continueWave" to 9_999,
+                "continueLevel" to 999
+            )
+        )
+        val progress = GameProgress(prefs)
+        assertEquals(BattleEngine.MAX_WAVE, progress.continueWave)
+        assertEquals(BattleEngine.MAX_LEVEL, progress.continueLevel)
+    }
 }

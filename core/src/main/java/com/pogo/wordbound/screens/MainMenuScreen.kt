@@ -13,6 +13,7 @@ import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
@@ -86,6 +87,7 @@ class MainMenuScreen(
             label.setAlignment(Align.center)
             GameFonts.fitLabel(label, 336f, 1.06f)
             isDisabled = !progress.hasContinue
+            touchable = if (progress.hasContinue) Touchable.enabled else Touchable.disabled
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     if (progress.hasContinue) {
