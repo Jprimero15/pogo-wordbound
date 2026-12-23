@@ -1,0 +1,25 @@
+Illustrated fantasy assets for Pogo: Wordbound
+
+These runtime assets under assets/images/illustrated/ were generated and composed
+specifically for Pogo: Wordbound (original red-panda hero, Forgotten Ruins
+backdrop, enemy archetypes, cropped HUD portraits, ornate ivy-trimmed wood
+board frame, and supersampled RGBA UI controls). They are bundled locally so
+the game remains completely offline at runtime.
+
+Files:
+- backdrop-ruins.jpg (768x1365)
+- board-frame-ornate.png (503x640)
+- pogo-hero.png, portrait-pogo.png
+- enemy-shadow-wolf.png, portrait-shadow-wolf.png
+- enemy-mossback.png, portrait-mossback.png
+- enemy-duskwing.png, portrait-duskwing.png
+- enemy-thornroot.png, portrait-thornroot.png
+- ui/*.png (ivory/gold letter tiles, ornate word tray, green ATTACK pill,
+  blue bevel controls, circular pause button, nameplates, chapter badge,
+  wave/score pill, words counter panel, glossy HP bars, crossed swords,
+  refresh icon, word glow streak, and ornate modal panel)
+
+Third-party CC0 sound effects (assets/audio/sfx/), CC0 combat VFX
+(assets/images/effects/), SIL OFL Roboto Condensed font (assets/fonts/), and
+SCOWL/ESDB dictionary (assets/data/dictionary/) remain documented in their
+respective directories.

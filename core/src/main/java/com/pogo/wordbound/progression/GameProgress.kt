@@ -11,7 +11,6 @@ class GameProgress(private val preferences: Preferences) {
     companion object {
         private const val SAVE_VERSION = 5
         private const val KEY_VERSION = "saveVersion"
-        private const val SAVE_PREFIX = "continue"
     }
 
     init {

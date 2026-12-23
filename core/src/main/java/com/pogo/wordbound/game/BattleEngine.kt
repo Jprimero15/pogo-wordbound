@@ -61,6 +61,7 @@ class BattleEngine(
         const val BASE_HEALTH = 120
         const val MAX_LEVEL = 100
         const val MAX_WAVE = 500
+        const val WAVES_PER_CHAPTER = 5
 
         private const val LETTER_BAG =
             "eeeeeeeeeeeeeeaaaaaaaaaaaaiiiiiiiiii" +
@@ -156,6 +157,25 @@ class BattleEngine(
             selectedWord.length in 3..MAX_WORD_LENGTH &&
             !selectedWordAlreadyUsed &&
             dictionary.contains(selectedWord)
+
+    val currentChapter: Int
+        get() = (wave - 1) / WAVES_PER_CHAPTER + 1
+
+    val waveInChapter: Int
+        get() = (wave - 1) % WAVES_PER_CHAPTER + 1
+
+    val pendingDamage: Int
+        get() = if (selectedWord.length in 3..MAX_WORD_LENGTH) {
+            WordScoring.score(selectedWord) + (combo + 1).coerceAtMost(8) * 2
+        } else 0
+
+    val enemySpriteKey: String
+        get() = when (enemy.name) {
+            "Shadow Wolf", "Moonveil Warden" -> "shadow-wolf"
+            "Mossback", "Bog Matriarch" -> "mossback"
+            "Duskwing", "The Archivore" -> "duskwing"
+            else -> "thornroot"
+        }
 
     init {
         usedWords.addAll(initialUsedWords.map { it.lowercase(Locale.ROOT) }.filter { it.length in 3..MAX_WORD_LENGTH })
@@ -327,19 +347,41 @@ class BattleEngine(
     private fun replaceUsedTiles(indices: List<Int>, usedWord: String) {
         val usedIndices = indices.distinct().filter { it in tiles.indices }
         if (usedIndices.isEmpty()) return
+        val previousByIndex = HashMap<Int, Char>(usedIndices.size)
         usedIndices.forEach { index ->
             val previous = tiles[index]
-            val alternatives = LETTER_BAG.filter { it.uppercaseChar() != previous }
-            tiles[index] = alternatives[random.nextInt(alternatives.length)].uppercaseChar()
+            previousByIndex[index] = previous
+            var replacement = previous
+            repeat(8) {
+                if (replacement == previous) {
+                    replacement = LETTER_BAG[random.nextInt(LETTER_BAG.length)].uppercaseChar()
+                }
+            }
+            if (replacement == previous) {
+                // Deterministic fallback if 8 draws all matched.
+                val start = random.nextInt(LETTER_BAG.length)
+                for (offset in LETTER_BAG.indices) {
+                    val candidate = LETTER_BAG[(start + offset) % LETTER_BAG.length].uppercaseChar()
+                    if (candidate != previous) {
+                        replacement = candidate
+                        break
+                    }
+                }
+            }
+            tiles[index] = replacement
         }
-        ensurePlayableSeed(usedIndices, excludedWord = usedWord)
+        ensurePlayableSeed(usedIndices, excludedWord = usedWord, previousLetters = previousByIndex)
     }
 
     /**
      * Keep an unused playable seed available without touching cells outside
      * the replacement set. This avoids random refills soft-locking the board.
      */
-    private fun ensurePlayableSeed(replacementIndices: List<Int>, excludedWord: String?) {
+    private fun ensurePlayableSeed(
+        replacementIndices: List<Int>,
+        excludedWord: String?,
+        previousLetters: Map<Int, Char> = emptyMap()
+    ) {
         if (hasPlayableSeed(excludedWord)) return
         val candidates = PLAYABLE_SEEDS
             .filter { dictionary.contains(it) && it != excludedWord &&
@@ -347,11 +389,22 @@ class BattleEngine(
             .shuffled(random)
         for (seed in candidates) {
             val positions = replacementIndices.shuffled(random).take(seed.length)
-            if (positions.indices.any { tiles[positions[it]] == seed[it].uppercaseChar() }) continue
+            if (positions.indices.any { posIdx ->
+                    val prev = previousLetters[positions[posIdx]] ?: tiles[positions[posIdx]]
+                    prev == seed[posIdx].uppercaseChar()
+                }
+            ) continue
             seed.forEachIndexed { letterIndex, letter ->
                 tiles[positions[letterIndex]] = letter.uppercaseChar()
             }
             return
+        }
+        // If every candidate conflicted with a previous letter, still place a valid
+        // unused seed so the board can never soft-lock.
+        val fallback = candidates.firstOrNull() ?: return
+        val fallbackPositions = replacementIndices.shuffled(random).take(fallback.length)
+        fallback.forEachIndexed { letterIndex, letter ->
+            tiles[fallbackPositions[letterIndex]] = letter.uppercaseChar()
         }
     }
 

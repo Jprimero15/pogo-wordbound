@@ -3,8 +3,8 @@ package com.pogo.wordbound.ui
 import com.pogo.wordbound.config.GameConfig
 
 /**
- * Four-column by five-row portrait puzzle board.
- * Larger square cells give every letter room to read clearly.
+ * Four-column by five-row portrait puzzle board centered cleanly inside
+ * the ornate gilded wood frame.
  */
 internal object BoardTileLayout {
     const val COLUMNS = GameConfig.BOARD_COLUMNS
@@ -13,14 +13,14 @@ internal object BoardTileLayout {
     const val TILE_SIZE = 64f
     const val TILE_WIDTH = TILE_SIZE
     const val TILE_HEIGHT = TILE_SIZE
-    const val LABEL_MAX_WIDTH = TILE_SIZE - 18f
-    const val LABEL_SCALE = 1.22f
+    const val LABEL_MAX_WIDTH = TILE_SIZE - 16f
+    const val LABEL_SCALE = 1.48f
     const val GAP_X = 6f
     const val GAP_Y = 6f
     const val BOARD_WIDTH = COLUMNS * TILE_SIZE + (COLUMNS - 1) * GAP_X
     const val BOARD_HEIGHT = ROWS * TILE_SIZE + (ROWS - 1) * GAP_Y
     const val BOARD_X = 103f
-    const val BOARD_Y = 183f
+    const val BOARD_Y = 160f
 
     fun tileX(index: Int): Float {
         require(index in 0 until TILE_COUNT) { "Tile index out of range: $index" }

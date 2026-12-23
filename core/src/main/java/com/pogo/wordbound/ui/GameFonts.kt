@@ -5,10 +5,26 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
-import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
+import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.utils.Disposable
 import com.pogo.wordbound.config.GameConfig
 import kotlin.math.ceil
+
+/**
+ * Shared pair of supersampled font atlases owned by the Game instance so
+ * screen transitions never regenerate FreeType textures.
+ */
+class SharedGameFonts : Disposable {
+    val regular: BitmapFont = GameFonts.createRegular()
+    val bold: BitmapFont = GameFonts.createBold()
+
+    override fun dispose() {
+        regular.dispose()
+        bold.dispose()
+    }
+}
 
 /**
  * Roboto Condensed keeps interface copy compact and consistent.
@@ -18,9 +34,9 @@ import kotlin.math.ceil
 internal object GameFonts {
     private const val SUPERSAMPLE = 4f
     private const val BASE_WORLD_SIZE = 16f
-    // Reused on the LibGDX render thread; fitting dozens of tile labels no
-    // longer allocates a GlyphLayout for every refresh.
     private val labelMeasure = GlyphLayout()
+    private val drawLayout = GlyphLayout()
+    private val defaultShadow = Color(0.06f, 0.03f, 0.01f, 0.78f)
 
     private val pixelScale: Float by lazy {
         minOf(
@@ -46,12 +62,6 @@ internal object GameFonts {
 
     /**
      * Fit Scene2D labels using the same raster scale as direct BitmapFont draws.
-     *
-     * Label.setFontScale is an absolute scale override. Passing only the desired
-     * UI multiplier here discards the supersampling compensation configured on
-     * the generated BitmapFont, making every button label several times too big.
-     * Reset to the base raster scale before measuring as Scene2D may have left
-     * the shared font at the previous label's scale after the last Stage.draw().
      */
     fun fitLabel(label: Label, availableWidth: Float, preferredScale: Float = 1f) {
         val font = label.style.font
@@ -69,6 +79,42 @@ internal object GameFonts {
         label.setFontScale(fittedScale, fittedScale)
     }
 
+    /**
+     * Draw text horizontally centered at [centerX] and vertically centered around
+     * [centerY] (compensating for LibGDX BitmapFont's top-aligned Y anchor).
+     */
+    fun drawMidlineCentered(
+        batch: SpriteBatch,
+        font: BitmapFont,
+        text: String,
+        centerX: Float,
+        centerY: Float,
+        maxWidth: Float,
+        preferredScale: Float,
+        color: Color,
+        shadowColor: Color = defaultShadow,
+        shadowOffset: Float = 1.3f
+    ) {
+        var scale = preferredScale
+        applyScale(font, scale)
+        drawLayout.setText(font, text)
+        if (drawLayout.width > maxWidth && drawLayout.width > 0f) {
+            scale = (scale * maxWidth / drawLayout.width).coerceAtLeast(0.01f)
+            applyScale(font, scale)
+            drawLayout.setText(font, text)
+        }
+        val drawX = centerX - drawLayout.width / 2f
+        val drawY = centerY + drawLayout.height / 2f
+        if (shadowOffset > 0f) {
+            font.color = shadowColor
+            drawLayout.setText(font, text)
+            font.draw(batch, drawLayout, drawX + shadowOffset, drawY - shadowOffset)
+        }
+        font.color = color
+        drawLayout.setText(font, text)
+        font.draw(batch, drawLayout, drawX, drawY)
+    }
+
     private fun create(bold: Boolean): BitmapFont {
         val generator = FreeTypeFontGenerator(Gdx.files.internal("fonts/RobotoCondensed[wght].ttf"))
         return try {
@@ -78,9 +124,7 @@ internal object GameFonts {
                 kerning = true
                 genMipMaps = false
                 color = Color.WHITE
-                // The previous bold font was generated identically to regular.
-                // A modest same-colour stroke gives headings/buttons a firmer weight.
-                borderWidth = if (bold) 2.0f else 0f
+                borderWidth = if (bold) 2.1f else 0f
                 borderColor = Color.WHITE
                 borderStraight = true
                 minFilter = Texture.TextureFilter.Linear

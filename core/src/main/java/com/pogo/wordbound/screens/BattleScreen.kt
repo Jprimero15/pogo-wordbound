@@ -2,20 +2,19 @@ package com.pogo.wordbound.screens
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
-import com.badlogic.gdx.InputProcessor
 import com.badlogic.gdx.InputMultiplexer
+import com.badlogic.gdx.InputProcessor
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.math.Vector2
-import com.badlogic.gdx.graphics.g2d.BitmapFont
-import com.badlogic.gdx.graphics.g2d.GlyphLayout
-import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
@@ -28,35 +27,36 @@ import com.pogo.wordbound.game.WordResult
 import com.pogo.wordbound.game.WordResultKind
 import com.pogo.wordbound.progression.GameProgress
 import com.pogo.wordbound.rendering.PixorGameArt
-import com.pogo.wordbound.ui.GameFonts
-import com.pogo.wordbound.ui.BoardTileLayout
 import com.pogo.wordbound.ui.BattleSceneLayout
+import com.pogo.wordbound.ui.BoardTileLayout
+import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.GameUiTheme
+import com.pogo.wordbound.ui.SharedGameFonts
 import com.pogo.wordbound.ui.WordTrayLayout
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
-import java.util.Locale
 
-/** Entire battle presentation. All decisions remain in BattleEngine; this class only renders and routes input. */
+/** Entire battle presentation. All rules live in BattleEngine; this class only renders and routes input. */
 class BattleScreen(
     private val engine: BattleEngine,
     private val progress: GameProgress,
     private val onMenu: () -> Unit,
     private val onNewAdventure: () -> Unit,
     private val art: PixorGameArt,
-    private val audio: GameAudioSfx
+    private val audio: GameAudioSfx,
+    fonts: SharedGameFonts
 ) : ScreenAdapter(), InputProcessor {
     private enum class Overlay { NONE, VICTORY, DEFEAT }
 
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
     private val batch = SpriteBatch()
-    private val font = GameFonts.createRegular()
-    private val displayFont = GameFonts.createBold()
-    private val layout = GlyphLayout()
+    private val font = fonts.regular
+    private val displayFont = fonts.bold
     private val compositionMatrix = Matrix4()
-    private val theme = GameUiTheme()
+    private val theme = GameUiTheme(fonts.bold)
     private val stage = Stage(viewport)
     private val uiRoot = Group()
     private val actionBar = Group()
@@ -64,39 +64,52 @@ class BattleScreen(
     private val touchPoint = Vector2()
     private var offsetX = 0f
     private var offsetY = 0f
+
     private val tileButtons = ArrayList<TextButton>(BattleEngine.TILE_COUNT)
     private lateinit var attackButton: TextButton
-    private lateinit var menuButton: TextButton
+    private lateinit var attackIcon: Image
+    private lateinit var clearButton: TextButton
+    private lateinit var clearIcon: Image
+    private lateinit var pauseButton: TextButton
     private lateinit var continueButton: TextButton
     private lateinit var retryButton: TextButton
     private lateinit var overlayMenuButton: TextButton
 
-
-    private val forest = Color(0.025f, 0.075f, 0.065f, 1f)
-    private val parchmentBright = Color(0.99f, 0.96f, 0.85f, 1f)
-    private val ink = Color(0.17f, 0.18f, 0.13f, 1f)
-    private val muted = Color(0.98f, 0.84f, 0.60f, 1f)
-    private val gold = Color(1.00f, 0.78f, 0.36f, 1f)
-    private val green = Color(0.48f, 0.94f, 0.62f, 1f)
-    private val red = Color(1.00f, 0.48f, 0.42f, 1f)
-    private val letterInk = Color(0.19f, 0.14f, 0.09f, 1f)
-    private val textShadow = Color(0.015f, 0.010f, 0.006f, 0.68f)
+    private val forest = Color(0.03f, 0.06f, 0.07f, 1f)
+    private val parchmentBright = Color(1.00f, 0.97f, 0.88f, 1f)
+    private val pureWhite = Color(1f, 1f, 1f, 1f)
+    private val gold = Color(1.00f, 0.82f, 0.36f, 1f)
+    private val goldBright = Color(1.00f, 0.92f, 0.56f, 1f)
+    private val green = Color(0.54f, 0.98f, 0.62f, 1f)
+    private val red = Color(1.00f, 0.50f, 0.44f, 1f)
+    private val letterInk = Color(0.16f, 0.09f, 0.03f, 1f)
+    private val textShadow = Color(0.03f, 0.015f, 0.008f, 0.82f)
+    private val lightShadow = Color(0.05f, 0.03f, 0.01f, 0.25f)
 
     private var overlay = Overlay.NONE
     private var elapsed = 0f
-    private var status = "TAP A PICKED TILE TO UNDO IT + LATER PICKS."
-    private var statusColor = gold
+    private var status = "TAP LETTERS TO BUILD A WORD"
+    private var statusColor = parchmentBright
     private var lastOverlayActive: Boolean? = null
     private var lastAttackReady: Boolean? = null
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
+
     private data class TileReturnFlight(val startedAt: Float, val sourceX: Float, val sourceY: Float)
     private val tileFlights = HashMap<Int, Float>()
     private val tileReturnFlights = HashMap<Int, TileReturnFlight>()
-    private var hitFlash = 0f
-    private var attackPulse = 0f
+
+    // Independent combat animation timelines so Pogo lunges cleanly before enemy retaliates.
+    private var attackElapsed = -1f
+    private var heroHitDelay = -1f
+    private var heroHitElapsed = -1f
+    private val attackDuration = 0.36f
+    private val heroHitDuration = 0.36f
     private var screenShake = 0f
     private var defeatedEnemy = ""
+    private var lastRewardGold = 0
+    private var lastRewardXp = 0
+    private var lastLevelUps = 0
 
     init {
         viewport.update(Gdx.graphics.width.coerceAtLeast(1), Gdx.graphics.height.coerceAtLeast(1), true)
@@ -114,9 +127,24 @@ class BattleScreen(
     override fun render(delta: Float) {
         val frame = delta.coerceIn(0f, 0.05f)
         elapsed += frame
-        hitFlash = (hitFlash - frame).coerceAtLeast(0f)
-        attackPulse = (attackPulse - frame).coerceAtLeast(0f)
         screenShake = (screenShake - frame).coerceAtLeast(0f)
+
+        if (attackElapsed >= 0f) {
+            attackElapsed += frame
+            if (attackElapsed >= attackDuration) attackElapsed = -1f
+        }
+        if (heroHitDelay > 0f) {
+            heroHitDelay -= frame
+            if (heroHitDelay <= 0f) {
+                heroHitDelay = -1f
+                heroHitElapsed = 0f
+                screenShake = maxOf(screenShake, 0.16f)
+            }
+        }
+        if (heroHitElapsed >= 0f) {
+            heroHitElapsed += frame
+            if (heroHitElapsed >= heroHitDuration) heroHitElapsed = -1f
+        }
 
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
@@ -124,10 +152,12 @@ class BattleScreen(
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         viewport.apply()
 
-        // Static artwork is drawn only from vendored textures and sprites.
         batch.projectionMatrix = compositionProjection()
 
-        drawWorld()
+        val attackProg = if (attackElapsed >= 0f) (attackElapsed / attackDuration).coerceIn(0f, 1f) else 0f
+        val heroHitProg = if (heroHitElapsed >= 0f) (heroHitElapsed / heroHitDuration).coerceIn(0f, 1f) else 0f
+
+        drawWorld(attackProg, heroHitProg)
         drawArtPanels()
         drawHud()
         stage.act(frame)
@@ -136,107 +166,221 @@ class BattleScreen(
         drawSelectionFlights()
     }
 
-    private fun drawWorld() {
+    private fun drawWorld(attackProg: Float, heroHitProg: Float) {
         batch.begin()
         art.drawBattleCharacters(
-            batch, elapsed, engine.wave, hitFlash > 0f, attackPulse > 0f,
-            engine.enemy.isBoss, screenShake, offsetX, offsetY
+            batch, elapsed, engine.wave, engine.enemySpriteKey,
+            attackProg, heroHitProg, engine.enemy.isBoss, screenShake, offsetX, offsetY
         )
-        art.drawBattleEffects(batch, attackPulse, hitFlash)
+        art.drawBattleEffects(batch, attackProg, heroHitProg)
         batch.end()
     }
 
     private fun drawArtPanels() {
         batch.begin()
-        if (overlay == Overlay.NONE) {
-            // A narrower four-column grid leaves room for larger square cells.
-            // The timber well and NinePatch gold frame make the board feel inset.
-            theme.drawWoodPanel(
-                batch, BattleSceneLayout.BOARD_PANEL_X, BattleSceneLayout.BOARD_PANEL_Y,
-                BattleSceneLayout.BOARD_PANEL_WIDTH, BattleSceneLayout.BOARD_PANEL_HEIGHT,
-                ornate = true
-            )
-            // The word tray is a separate inset plank with room for 15 letters.
-            theme.drawWoodPanel(
-                batch,
-                BattleSceneLayout.WORD_TRAY_PANEL_X,
-                BattleSceneLayout.WORD_TRAY_PANEL_Y,
-                BattleSceneLayout.WORD_TRAY_PANEL_WIDTH,
-                BattleSceneLayout.WORD_TRAY_PANEL_HEIGHT
-            )
-            theme.drawWoodPanel(
-                batch, BattleSceneLayout.FOOTER_PANEL_X, BattleSceneLayout.FOOTER_PANEL_Y,
-                BattleSceneLayout.FOOTER_PANEL_WIDTH, BattleSceneLayout.FOOTER_PANEL_HEIGHT
-            )
-            theme.drawBoardTileShadows(batch)
-        } else {
-            theme.drawWoodPanel(batch, 39f, 309f, 402f, 246f, ornate = true)
-        }
-        theme.drawWoodPanel(
-            batch, BattleSceneLayout.HEADER_PANEL_X, BattleSceneLayout.HEADER_PANEL_Y,
+        // Top HUD nameplates, HP bars, portraits (drawn so portraits overlap banner edges cleanly)
+        theme.drawHeroNameplate(
+            batch,
+            BattleSceneLayout.HERO_NAMEPLATE_X, BattleSceneLayout.HERO_NAMEPLATE_Y,
+            BattleSceneLayout.HERO_NAMEPLATE_WIDTH, BattleSceneLayout.HERO_NAMEPLATE_HEIGHT
+        )
+        theme.drawEnemyNameplate(
+            batch,
+            BattleSceneLayout.ENEMY_NAMEPLATE_X, BattleSceneLayout.ENEMY_NAMEPLATE_Y,
+            BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH, BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT
+        )
+        val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
+        val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
+        theme.drawHealthBar(
+            batch,
+            BattleSceneLayout.HERO_HP_X, BattleSceneLayout.HERO_HP_Y,
+            BattleSceneLayout.HERO_HP_WIDTH, BattleSceneLayout.HERO_HP_HEIGHT,
+            heroRatio, enemy = false
+        )
+        theme.drawHealthBar(
+            batch,
+            BattleSceneLayout.ENEMY_HP_X, BattleSceneLayout.ENEMY_HP_Y,
+            BattleSceneLayout.ENEMY_HP_WIDTH, BattleSceneLayout.ENEMY_HP_HEIGHT,
+            enemyRatio, enemy = true
+        )
+        batch.draw(
+            art.pogoPortrait,
+            BattleSceneLayout.HERO_PORTRAIT_X, BattleSceneLayout.HERO_PORTRAIT_Y,
+            BattleSceneLayout.HERO_PORTRAIT_SIZE, BattleSceneLayout.HERO_PORTRAIT_SIZE
+        )
+        batch.draw(
+            art.enemyPortrait(engine.enemySpriteKey),
+            BattleSceneLayout.ENEMY_PORTRAIT_X, BattleSceneLayout.ENEMY_PORTRAIT_Y,
+            BattleSceneLayout.ENEMY_PORTRAIT_SIZE, BattleSceneLayout.ENEMY_PORTRAIT_SIZE
+        )
+        theme.drawChapterBadge(
+            batch,
+            BattleSceneLayout.HEADER_PANEL_X, BattleSceneLayout.HEADER_PANEL_Y,
             BattleSceneLayout.HEADER_PANEL_WIDTH, BattleSceneLayout.HEADER_PANEL_HEIGHT
         )
-        theme.drawWoodPanel(
-            batch, BattleSceneLayout.STATUS_PANEL_X, BattleSceneLayout.STATUS_PANEL_Y,
-            BattleSceneLayout.STATUS_PANEL_WIDTH, BattleSceneLayout.STATUS_PANEL_HEIGHT
+        theme.drawWaveScorePill(
+            batch,
+            BattleSceneLayout.WAVE_PILL_X, BattleSceneLayout.WAVE_PILL_Y,
+            BattleSceneLayout.WAVE_PILL_WIDTH, BattleSceneLayout.WAVE_PILL_HEIGHT
         )
 
         if (overlay == Overlay.NONE) {
-            // Dark nameplates keep labels readable over the watercolor clearing
-            // without obscuring Pogo's or the enemy's 2.5D character art.
-            theme.drawWoodPanel(
-                batch, BattleSceneLayout.HERO_NAMEPLATE_X, BattleSceneLayout.HERO_NAMEPLATE_Y,
-                BattleSceneLayout.HERO_NAMEPLATE_WIDTH, BattleSceneLayout.HERO_NAMEPLATE_HEIGHT
+            theme.drawWordTrayBar(
+                batch,
+                BattleSceneLayout.WORD_TRAY_PANEL_X, BattleSceneLayout.WORD_TRAY_PANEL_Y,
+                BattleSceneLayout.WORD_TRAY_PANEL_WIDTH, BattleSceneLayout.WORD_TRAY_PANEL_HEIGHT
             )
-            theme.drawWoodPanel(
-                batch, BattleSceneLayout.ENEMY_NAMEPLATE_X, BattleSceneLayout.ENEMY_NAMEPLATE_Y,
-                BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH, BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT
+            theme.drawOrnateBoardFrame(
+                batch,
+                BattleSceneLayout.BOARD_PANEL_X, BattleSceneLayout.BOARD_PANEL_Y,
+                BattleSceneLayout.BOARD_PANEL_WIDTH, BattleSceneLayout.BOARD_PANEL_HEIGHT
             )
-            val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
-            val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
-            theme.drawHealthBar(batch, 48f, 744f, 172f, 13f, heroRatio, enemy = false)
-            theme.drawHealthBar(batch, 260f, 744f, 172f, 13f, enemyRatio, enemy = true)
+            theme.drawBoardTileShadows(batch)
+
+            // Radiant golden energy streak behind status when word is ready
+            if (engine.canSubmitWord) {
+                val pulse = 0.72f + sin(elapsed * 6f).toFloat() * 0.22f
+                theme.drawWordGlowStreak(batch, 30f, 88f, 420f, 58f, pulse)
+                theme.drawAttackGlow(
+                    batch,
+                    BattleSceneLayout.ACTION_BAR_X + BattleSceneLayout.ATTACK_X - 18f,
+                    BattleSceneLayout.ACTION_BAR_Y + BattleSceneLayout.ATTACK_Y - 14f,
+                    BattleSceneLayout.ATTACK_WIDTH + 36f,
+                    BattleSceneLayout.ATTACK_HEIGHT + 28f,
+                    pulse * 0.90f
+                )
+            }
+
+            // Bottom-right Words counter badge
+            theme.drawWordsCounterPanel(
+                batch,
+                BattleSceneLayout.WORDS_PANEL_X, BattleSceneLayout.WORDS_PANEL_Y,
+                BattleSceneLayout.WORDS_PANEL_WIDTH, BattleSceneLayout.WORDS_PANEL_HEIGHT
+            )
+        } else {
+            theme.drawModalPanel(batch, 42f, 290f, 396f, 248f)
         }
         batch.end()
     }
 
     private fun drawHud() {
         batch.begin()
-        // The header separates identity, chapter and progression into a clear
-        // hierarchy. Each combatant name sits on its own dark timber plate.
-        drawAtFit("POGO", 40f, 824f, 82f, 1.02f, 0.82f, parchmentBright, displayFont)
-        drawCenteredFit(chapterName(engine.wave), 240f, 824f, 230f, 1.08f, 0.86f, gold, displayFont)
-        drawAtFit("LV ${engine.level}", 390f, 824f, 58f, 0.94f, 0.76f, parchmentBright)
-        drawCenteredFit("WAVE ${engine.wave}  •  SCORE ${engine.score}  •  GOLD ${engine.gold}", 240f, 804f, 370f, 0.94f, 0.78f, parchmentBright)
+        // Top HUD text — mathematically vertically centered inside each badge/bar
+        GameFonts.drawMidlineCentered(
+            batch, displayFont, "POGO",
+            BattleSceneLayout.HERO_NAMEPLATE_X + BattleSceneLayout.HERO_NAMEPLATE_WIDTH / 2f + 3f,
+            BattleSceneLayout.HERO_NAMEPLATE_Y + BattleSceneLayout.HERO_NAMEPLATE_HEIGHT / 2f,
+            BattleSceneLayout.HERO_NAMEPLATE_WIDTH - 18f, 1.02f, pureWhite, textShadow
+        )
+        GameFonts.drawMidlineCentered(
+            batch, displayFont, engine.enemy.name.uppercase(Locale.ROOT),
+            BattleSceneLayout.ENEMY_NAMEPLATE_X + BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH / 2f - 3f,
+            BattleSceneLayout.ENEMY_NAMEPLATE_Y + BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT / 2f,
+            BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH - 16f, 0.88f, pureWhite, textShadow
+        )
+        GameFonts.drawMidlineCentered(
+            batch, displayFont, "${engine.heroHealth} / ${engine.heroMaxHealth}",
+            BattleSceneLayout.HERO_HP_X + BattleSceneLayout.HERO_HP_WIDTH / 2f + 2f,
+            BattleSceneLayout.HERO_HP_Y + BattleSceneLayout.HERO_HP_HEIGHT / 2f,
+            BattleSceneLayout.HERO_HP_WIDTH - 14f, 0.78f, pureWhite, textShadow
+        )
+        GameFonts.drawMidlineCentered(
+            batch, displayFont, "${engine.enemyHealth} / ${engine.enemyMaxHealth}",
+            BattleSceneLayout.ENEMY_HP_X + BattleSceneLayout.ENEMY_HP_WIDTH / 2f - 2f,
+            BattleSceneLayout.ENEMY_HP_Y + BattleSceneLayout.ENEMY_HP_HEIGHT / 2f,
+            BattleSceneLayout.ENEMY_HP_WIDTH - 14f, 0.78f, pureWhite, textShadow
+        )
 
-        theme.drawShieldIcon(batch, 44f, 761f, 22f)
-        theme.drawSwordIcon(batch, 404f, 761f, 22f)
-        drawCenteredFit("POGO", 139f, 766f, 150f, 1.20f, 1.00f, parchmentBright, displayFont)
-        drawCenteredFit(engine.enemy.name.uppercase(Locale.ROOT), 342f, 766f, 176f, 1.12f, 0.92f, parchmentBright, displayFont)
-        drawCenteredFit("${engine.heroHealth}/${engine.heroMaxHealth}", 133f, 746f, 150f, 0.94f, 0.78f, parchmentBright)
-        drawCenteredFit("${engine.enemyHealth}/${engine.enemyMaxHealth}", 347f, 746f, 150f, 0.94f, 0.78f, parchmentBright)
+        val headerCx = BattleSceneLayout.HEADER_PANEL_X + BattleSceneLayout.HEADER_PANEL_WIDTH / 2f
+        GameFonts.drawMidlineCentered(
+            batch, displayFont, "Chapter ${engine.currentChapter}-${engine.waveInChapter}",
+            headerCx, BattleSceneLayout.HEADER_PANEL_Y + 31f,
+            BattleSceneLayout.HEADER_PANEL_WIDTH - 18f, 0.86f, goldBright, textShadow
+        )
+        GameFonts.drawMidlineCentered(
+            batch, font, chapterName(engine.wave),
+            headerCx, BattleSceneLayout.HEADER_PANEL_Y + 15f,
+            BattleSceneLayout.HEADER_PANEL_WIDTH - 18f, 0.62f, parchmentBright, textShadow
+        )
 
-        if (engine.selectedWord.isEmpty() && overlay == Overlay.NONE) {
-            drawCenteredFit("BUILD YOUR WORD", 240f, 550f, 340f, 1.04f, 0.84f, gold, displayFont)
-        }
-        drawCenteredFit(statusLine(), 240f, 122f, 384f, 1.00f, 0.80f, statusColor)
+        val waveCx = BattleSceneLayout.WAVE_PILL_X + BattleSceneLayout.WAVE_PILL_WIDTH / 2f
+        GameFonts.drawMidlineCentered(
+            batch, displayFont, "Wave ${engine.waveInChapter} / ${BattleEngine.WAVES_PER_CHAPTER}",
+            waveCx, BattleSceneLayout.WAVE_PILL_Y + 28f,
+            BattleSceneLayout.WAVE_PILL_WIDTH - 14f, 0.70f, pureWhite, textShadow
+        )
+        GameFonts.drawMidlineCentered(
+            batch, font, "Score: ${engine.score}",
+            waveCx, BattleSceneLayout.WAVE_PILL_Y + 13f,
+            BattleSceneLayout.WAVE_PILL_WIDTH - 14f, 0.68f, gold, textShadow
+        )
 
-        if (overlay == Overlay.VICTORY) {
-            drawCenteredFit("VICTORY!", 240f, 478f, 360f, 1.65f, 1.20f, gold, displayFont)
-            drawCenteredFit("$defeatedEnemy defeated", 240f, 445f, 350f, 0.96f, 0.68f, parchmentBright)
-            drawCenteredFit("REWARDS: +${lastRewardGold} GOLD  •  +${lastRewardXp} XP", 240f, 425f, 350f, 0.82f, 0.60f, gold)
-            if (lastLevelUps > 0) drawCenteredFit("LEVEL UP!  NOW LEVEL ${engine.level}", 240f, 402f, 350f, 0.84f, 0.62f, gold)
+        if (overlay == Overlay.NONE) {
+            if (engine.selectedWord.isEmpty()) {
+                GameFonts.drawMidlineCentered(
+                    batch, displayFont, "BUILD YOUR WORD",
+                    240f, WordTrayLayout.CENTER_Y, 310f, 0.90f, gold, textShadow
+                )
+            }
+
+            // Status / valid word glow readout below board
+            val statusText = statusLine()
+            val statusCol = statusDisplayColor()
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, statusText,
+                240f, BattleSceneLayout.STATUS_PANEL_Y + BattleSceneLayout.STATUS_PANEL_HEIGHT / 2f,
+                BattleSceneLayout.STATUS_PANEL_WIDTH - 12f,
+                if (engine.canSubmitWord) 1.06f else 0.82f,
+                statusCol, textShadow, 1.5f
+            )
+
+            // Words counter badge text
+            val wordsCx = BattleSceneLayout.WORDS_PANEL_X + BattleSceneLayout.WORDS_PANEL_WIDTH / 2f
+            GameFonts.drawMidlineCentered(
+                batch, font, "WORDS",
+                wordsCx, BattleSceneLayout.WORDS_PANEL_Y + 45f,
+                BattleSceneLayout.WORDS_PANEL_WIDTH - 14f, 0.72f, parchmentBright, textShadow
+            )
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, "${engine.wordsPlayed}",
+                wordsCx, BattleSceneLayout.WORDS_PANEL_Y + 22f,
+                BattleSceneLayout.WORDS_PANEL_WIDTH - 14f, 1.28f, goldBright, textShadow
+            )
+        } else if (overlay == Overlay.VICTORY) {
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, "VICTORY!",
+                240f, 486f, 340f, 1.72f, goldBright, textShadow
+            )
+            GameFonts.drawMidlineCentered(
+                batch, font, "$defeatedEnemy defeated",
+                240f, 448f, 340f, 0.98f, parchmentBright, textShadow
+            )
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, "REWARDS: +$lastRewardGold GOLD  •  +$lastRewardXp XP",
+                240f, 421f, 340f, 0.82f, gold, textShadow
+            )
+            if (lastLevelUps > 0) {
+                GameFonts.drawMidlineCentered(
+                    batch, displayFont, "LEVEL UP! NOW LV ${engine.level}",
+                    240f, 397f, 340f, 0.86f, green, textShadow
+                )
+            }
         } else if (overlay == Overlay.DEFEAT) {
-            drawCenteredFit("THE JOURNEY ENDS", 240f, 478f, 360f, 1.36f, 0.94f, gold, displayFont)
-            drawCenteredFit("Pogo has fallen. Your discoveries remain.", 240f, 445f, 350f, 0.84f, 0.60f, parchmentBright)
-            drawCenteredFit("BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}", 240f, 423f, 350f, 0.82f, 0.60f, gold)
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, "THE JOURNEY ENDS",
+                240f, 486f, 340f, 1.32f, goldBright, textShadow
+            )
+            GameFonts.drawMidlineCentered(
+                batch, font, "Pogo has fallen. Your discoveries remain.",
+                240f, 446f, 340f, 0.86f, parchmentBright, textShadow
+            )
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, "BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}",
+                240f, 418f, 340f, 0.84f, gold, textShadow
+            )
         }
         batch.end()
     }
-
-    private var lastRewardGold = 0
-    private var lastRewardXp = 0
-    private var lastLevelUps = 0
 
     private fun buildControls() {
         repeat(BattleEngine.TILE_COUNT) { index ->
@@ -244,6 +388,7 @@ class BattleScreen(
             val y = BoardTileLayout.tileY(index)
             val button = TextButton(engine.tiles[index].toString(), theme.tileStyle).apply {
                 pad(0f)
+                padBottom(4f)
                 label.setAlignment(Align.center)
                 GameFonts.fitLabel(label, BoardTileLayout.LABEL_MAX_WIDTH, BoardTileLayout.LABEL_SCALE)
                 setOrigin(Align.center)
@@ -253,8 +398,40 @@ class BattleScreen(
             uiRoot.addActor(button)
         }
 
-        // Explicit bounds keep the attack control from being stretched by a
-        // spanning table cell when the viewport grows or shrinks.
+        // Circular Pause/Menu button on the left stone ruin wall
+        pauseButton = button(
+            "", theme.pauseButtonStyle,
+            BattleSceneLayout.PAUSE_X, BattleSceneLayout.PAUSE_Y,
+            BattleSceneLayout.PAUSE_SIZE, BattleSceneLayout.PAUSE_SIZE
+        ) {
+            progress.saveCheckpoint(engine)
+            onMenu()
+        }
+
+        // Bottom-left CLEAR button (returns selected tiles cleanly)
+        clearButton = button(
+            "CLEAR", theme.secondaryButtonStyle,
+            BattleSceneLayout.CLEAR_X, BattleSceneLayout.CLEAR_Y,
+            BattleSceneLayout.CLEAR_WIDTH, BattleSceneLayout.CLEAR_HEIGHT,
+            parent = actionBar
+        ) {
+            clearSelectedWord()
+        }.apply {
+            pad(20f, 0f, 0f, 0f)
+            GameFonts.fitLabel(label, BattleSceneLayout.CLEAR_WIDTH - 14f, 0.82f)
+        }
+        clearIcon = Image(theme.refreshIconDrawable).apply {
+            // Disabled touchable so tapping the icon always triggers CLEAR.
+            touchable = Touchable.disabled
+            setBounds(
+                BattleSceneLayout.CLEAR_X + (BattleSceneLayout.CLEAR_WIDTH - 24f) / 2f,
+                BattleSceneLayout.CLEAR_Y + 30f,
+                24f, 24f
+            )
+        }
+        actionBar.addActor(clearIcon)
+
+        // Center ornate emerald ATTACK button with crossed swords icon
         attackButton = button(
             "ATTACK", theme.attackIdleStyle,
             BattleSceneLayout.ATTACK_X, BattleSceneLayout.ATTACK_Y,
@@ -262,22 +439,20 @@ class BattleScreen(
             parent = actionBar
         ) {
             if (engine.canSubmitWord) showResult(engine.submitWord())
+        }.apply {
+            pad(0f, 44f, 0f, 12f)
+            GameFonts.fitLabel(label, BattleSceneLayout.ATTACK_WIDTH - 88f, 1.48f)
         }
-        val attackIcon = Image(theme.swordIconDrawable).apply {
-            color = Color(1f, 0.84f, 0.48f, 1f)
-            setBounds(26f, BattleSceneLayout.ATTACK_Y + 6f, 32f, 32f)
+        attackIcon = Image(theme.swordIconDrawable).apply {
+            // Bug fix: disable touch on sibling icon so taps always reach attackButton.
+            touchable = Touchable.disabled
+            setBounds(
+                BattleSceneLayout.ATTACK_X + 38f,
+                BattleSceneLayout.ATTACK_Y + (BattleSceneLayout.ATTACK_HEIGHT - 42f) / 2f,
+                42f, 42f
+            )
         }
         actionBar.addActor(attackIcon)
-
-        menuButton = button(
-            "MENU", theme.secondaryButtonStyle,
-            BattleSceneLayout.MENU_X, BattleSceneLayout.LOWER_ROW_Y,
-            BattleSceneLayout.MENU_WIDTH, BattleSceneLayout.LOWER_ROW_HEIGHT,
-            parent = actionBar
-        ) {
-            progress.saveCheckpoint(engine)
-            onMenu()
-        }
 
         actionBar.setBounds(
             BattleSceneLayout.ACTION_BAR_X, BattleSceneLayout.ACTION_BAR_Y,
@@ -285,21 +460,26 @@ class BattleScreen(
         )
         uiRoot.addActor(actionBar)
 
-        continueButton = button("CONTINUE", theme.primaryButtonStyle, 93f, 350f, 294f, 58f) {
+        continueButton = button("CONTINUE", theme.primaryButtonStyle, 98f, 322f, 284f, 62f) {
             overlay = Overlay.NONE
-            status = "THE NEXT FOE AWAITS."
-            statusColor = muted
+            status = "THE NEXT FOE AWAITS!"
+            statusColor = parchmentBright
         }
-        retryButton = button("RETRY", theme.primaryButtonStyle, 60f, 350f, 165f, 58f) {
+        retryButton = button("RETRY", theme.primaryButtonStyle, 66f, 322f, 162f, 60f) {
             onNewAdventure()
+        }.apply {
+            pad(0f, 28f, 0f, 6f)
+            GameFonts.fitLabel(label, 118f, 1.10f)
         }
         val retryIcon = Image(theme.refreshIconDrawable).apply {
-            color = Color(1f, 0.88f, 0.56f, 1f)
-            setBounds(8f, 12f, 34f, 34f)
+            touchable = Touchable.disabled
+            setBounds(22f, 16f, 28f, 28f)
         }
         retryButton.addActor(retryIcon)
-        overlayMenuButton = button("MAIN MENU", theme.secondaryButtonStyle, 255f, 350f, 165f, 58f) {
+        overlayMenuButton = button("MAIN MENU", theme.secondaryButtonStyle, 252f, 322f, 162f, 60f) {
             onMenu()
+        }.apply {
+            GameFonts.fitLabel(label, 140f, 0.98f)
         }
     }
 
@@ -316,7 +496,9 @@ class BattleScreen(
         val actor = TextButton(text, style).apply {
             pad(0f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, width - 18f, if (text == "ATTACK") 1.48f else 1.20f)
+            if (text.isNotEmpty()) {
+                GameFonts.fitLabel(label, width - 22f, if (text == "ATTACK") 1.48f else 1.08f)
+            }
             setBounds(x, y, width, height)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
@@ -326,10 +508,27 @@ class BattleScreen(
             })
             if (text == "CONTINUE" || text == "RETRY" || text == "MAIN MENU") isVisible = false
         }
-        // Keep the receiver explicit: inside Actor.apply, "stage" resolves to
-        // Actor.stage (null until attached), not this BattleScreen's Stage.
         parent.addActor(actor)
         return actor
+    }
+
+    private fun clearSelectedWord() {
+        if (overlay != Overlay.NONE || engine.selectedIndices.isEmpty()) return
+        val previousPicks = engine.selectedIndices.toList()
+        val trayStart = WordTrayLayout.startX(previousPicks.size)
+        previousPicks.forEachIndexed { order, boardIndex ->
+            tileFlights.remove(boardIndex)
+            tileReturnFlights[boardIndex] = TileReturnFlight(
+                elapsed,
+                trayStart + order * (WordTrayLayout.SLOT_WIDTH + WordTrayLayout.SLOT_GAP) +
+                    WordTrayLayout.SLOT_WIDTH / 2f,
+                WordTrayLayout.CENTER_Y
+            )
+        }
+        engine.clearSelection()
+        audio.undoTile()
+        status = "SELECTION CLEARED"
+        statusColor = parchmentBright
     }
 
     private fun syncControls() {
@@ -339,26 +538,29 @@ class BattleScreen(
             val letter = engine.tiles[index]
             if (lastTileLetters[index] != letter || lastTileSelected[index] != selected) {
                 actor.setText(if (selected) "" else letter.toString())
-                if (!selected) GameFonts.fitLabel(
-                    actor.label, BoardTileLayout.LABEL_MAX_WIDTH, BoardTileLayout.LABEL_SCALE
-                )
+                if (!selected) {
+                    GameFonts.fitLabel(
+                        actor.label, BoardTileLayout.LABEL_MAX_WIDTH, BoardTileLayout.LABEL_SCALE
+                    )
+                }
                 actor.style = if (selected) theme.selectedTileStyle else theme.tileStyle
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
             }
-            // Keep the empty selected tile visible and tappable so it can be removed.
             actor.isVisible = active && index !in tileReturnFlights
             actor.isDisabled = !active
-            val pulse = if (selected) sin(elapsed * 7f + index) * 0.012f else 0f
+            val pulse = if (selected) sin(elapsed * 7f + index) * 0.015f else 0f
             val newScale = 1f + pulse
             if (abs(actor.scaleX - newScale) > 0.0005f) actor.setScale(newScale)
         }
 
         if (lastOverlayActive != active) {
-            listOf(attackButton, menuButton).forEach {
+            listOf(attackButton, clearButton, pauseButton).forEach {
                 it.isVisible = active
                 it.isDisabled = !active
             }
+            attackIcon.isVisible = active
+            clearIcon.isVisible = active
             continueButton.isVisible = overlay == Overlay.VICTORY
             retryButton.isVisible = overlay == Overlay.DEFEAT
             overlayMenuButton.isVisible = overlay == Overlay.DEFEAT
@@ -381,7 +583,6 @@ class BattleScreen(
         if (engine.selectTile(index)) {
             if (pickedOrder >= 0) {
                 audio.undoTile()
-                // The tapped tile and every later pick are returned to the board.
                 val trayStart = WordTrayLayout.startX(previousPicks.size)
                 previousPicks.drop(pickedOrder).forEachIndexed { offset, removedIndex ->
                     val order = pickedOrder + offset
@@ -393,14 +594,14 @@ class BattleScreen(
                         WordTrayLayout.CENTER_Y
                     )
                 }
-                status = "TILE + LATER PICKS UNDONE."
+                status = "TILE UNDONE"
             } else {
                 audio.selectTile()
                 tileReturnFlights.remove(index)
                 tileFlights[index] = elapsed
-                status = "TAP A PICKED TILE TO UNDO IT + LATER PICKS."
+                status = "TAP A PICKED TILE TO UNDO"
             }
-            statusColor = muted
+            statusColor = parchmentBright
         }
     }
 
@@ -410,28 +611,27 @@ class BattleScreen(
         when (result.kind) {
             WordResultKind.TOO_SHORT -> {
                 audio.error()
-                status = "USE AT LEAST 3 LETTERS."
+                status = "USE AT LEAST 3 LETTERS"
                 statusColor = red
             }
             WordResultKind.NOT_A_WORD -> {
                 audio.error()
-                status = "${result.word} ISN'T IN THE WORD LIST."
+                status = "${result.word} ISN'T IN THE DICTIONARY"
                 statusColor = red
             }
             WordResultKind.ALREADY_USED -> {
                 audio.error()
-                status = "WORD ALREADY USED THIS FIGHT."
+                status = "WORD ALREADY USED THIS FIGHT"
                 statusColor = red
             }
             WordResultKind.ATTACK -> {
                 audio.attack()
-                status = "${result.word} HIT FOR ${result.damage}."
+                status = "${result.word} HIT FOR ${result.damage}!  (-${result.enemyDamage} HP)"
                 statusColor = green
-                // A word hit damages both sides: the enemy reacts to the
-                // player's word, then Pogo reacts to the counterattack.
-                attackPulse = 0.32f
-                hitFlash = if (result.enemyDamage > 0) 0.28f else 0f
-                screenShake = 0.18f
+                attackElapsed = 0f
+                // Stagger enemy counterattack so Pogo's lunge reads cleanly first.
+                heroHitDelay = if (result.enemyDamage > 0) 0.28f else -1f
+                screenShake = 0.16f
                 progress.saveCheckpoint(engine)
             }
             WordResultKind.VICTORY -> {
@@ -442,17 +642,19 @@ class BattleScreen(
                 lastLevelUps = result.levelUps
                 status = "${result.enemyName.uppercase(Locale.ROOT)} DEFEATED!"
                 statusColor = green
-                attackPulse = 0.6f
-                screenShake = 0.28f
+                attackElapsed = 0f
+                heroHitDelay = -1f
+                screenShake = 0.24f
                 progress.saveCheckpoint(engine)
                 overlay = Overlay.VICTORY
                 lastOverlayActive = null
             }
             WordResultKind.DEFEAT -> {
                 audio.defeat()
-                status = "POGO HAS FALLEN."
+                status = "POGO HAS FALLEN"
                 statusColor = red
-                hitFlash = 0.6f
+                attackElapsed = 0f
+                heroHitDelay = 0.22f
                 screenShake = 0.28f
                 progress.finishRun(engine)
                 overlay = Overlay.DEFEAT
@@ -472,17 +674,15 @@ class BattleScreen(
         val trayStart = WordTrayLayout.startX(selected.size)
         val trayY = WordTrayLayout.CENTER_Y
 
-        // Both the settled word and flying letters use the same Kenney button
-        // texture as the board. No procedural rounded rectangles are mixed in.
         batch.begin()
         selected.forEachIndexed { order, index ->
             val sourceX = BoardTileLayout.tileX(index) + BoardTileLayout.TILE_WIDTH / 2f
             val sourceY = BoardTileLayout.tileY(index) + BoardTileLayout.TILE_HEIGHT / 2f
             val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
             val start = tileFlights[index] ?: (elapsed - 0.5f)
-            val t = ((elapsed - start) / 0.34f).coerceIn(0f, 1f)
+            val t = ((elapsed - start) / 0.30f).coerceIn(0f, 1f)
             val eased = 1f - (1f - t) * (1f - t) * (1f - t)
-            val arc = sin(t * PI).toFloat() * 38f
+            val arc = sin(t * PI).toFloat() * 34f
             val drawX = sourceX + (targetX - sourceX) * eased
             val drawY = sourceY + (trayY - sourceY) * eased + arc
 
@@ -491,109 +691,73 @@ class BattleScreen(
                 slotWidth, slotHeight, selected = false
             )
             if (t < 1f) {
-                // Interpolate a single side length so a flying tile never
-                // squashes or stretches as it settles into the word tray.
                 val drawSize = BoardTileLayout.TILE_SIZE +
                     (slotWidth - BoardTileLayout.TILE_SIZE) * eased
                 theme.drawWordTile(
                     batch, drawX - drawSize / 2f, drawY - drawSize / 2f,
                     drawSize, drawSize, selected = false
                 )
-            }
-
-            val letter = engine.tiles[index].toString()
-            if (t < 1f) {
-                drawCenteredFit(
-                    letter, drawX, drawY + 3f,
-                    BoardTileLayout.TILE_WIDTH * (1f - 0.64f * eased) * 0.82f,
-                    1.0f - 0.28f * eased, 0.55f, letterInk
+                GameFonts.drawMidlineCentered(
+                    batch, displayFont, engine.tiles[index].toString(),
+                    drawX, drawY + 1.5f, drawSize * 0.78f,
+                    1.22f - 0.42f * eased, letterInk, lightShadow, 0.5f
                 )
             } else {
-                drawCenteredFit(letter, targetX, trayY + 3f, slotWidth - 7f, 0.88f, 0.62f, letterInk)
+                GameFonts.drawMidlineCentered(
+                    batch, displayFont, engine.tiles[index].toString(),
+                    targetX, trayY + 1.2f, slotWidth - 4f,
+                    0.80f, letterInk, lightShadow, 0.4f
+                )
             }
         }
 
-        // Undo returns the tapped letter and every later pick to their exact
-        // board cells. Destination actors stay hidden until the flight lands.
         val returnIterator = tileReturnFlights.entries.iterator()
         while (returnIterator.hasNext()) {
             val (index, flight) = returnIterator.next()
-            val t = ((elapsed - flight.startedAt) / 0.24f).coerceIn(0f, 1f)
+            val t = ((elapsed - flight.startedAt) / 0.22f).coerceIn(0f, 1f)
             val eased = 1f - (1f - t) * (1f - t) * (1f - t)
             val targetX = BoardTileLayout.tileX(index) + BoardTileLayout.TILE_SIZE / 2f
             val targetY = BoardTileLayout.tileY(index) + BoardTileLayout.TILE_SIZE / 2f
             val drawX = flight.sourceX + (targetX - flight.sourceX) * eased
-            val drawY = flight.sourceY + (targetY - flight.sourceY) * eased - sin(t * PI).toFloat() * 13f
+            val drawY = flight.sourceY + (targetY - flight.sourceY) * eased - sin(t * PI).toFloat() * 12f
             val drawSize = WordTrayLayout.SLOT_WIDTH +
                 (BoardTileLayout.TILE_SIZE - WordTrayLayout.SLOT_WIDTH) * eased
-            theme.drawWordTile(batch, drawX - drawSize / 2f, drawY - drawSize / 2f,
-                drawSize, drawSize, selected = false)
-            drawCenteredFit(engine.tiles[index].toString(), drawX, drawY + 3f,
-                drawSize - 8f, 0.92f, 0.45f, letterInk)
+            theme.drawWordTile(
+                batch, drawX - drawSize / 2f, drawY - drawSize / 2f,
+                drawSize, drawSize, selected = false
+            )
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, engine.tiles[index].toString(),
+                drawX, drawY + 1.5f, drawSize * 0.78f,
+                0.80f + 0.45f * eased, letterInk, lightShadow, 0.5f
+            )
             if (t >= 1f) returnIterator.remove()
         }
         batch.end()
     }
 
     private fun statusLine(): String = when {
-        engine.selectedWordAlreadyUsed -> "WORD ALREADY USED THIS FIGHT."
-        engine.canSubmitWord -> "VALID WORD — ATTACK READY!"
-        engine.selectedWord.isNotEmpty() && engine.selectedWord.length < 3 -> "ADD AT LEAST THREE LETTERS."
-        engine.selectedWord.isNotEmpty() -> "NOT IN THE WORD LIBRARY YET."
+        engine.selectedWordAlreadyUsed -> "ALREADY USED THIS FIGHT"
+        engine.canSubmitWord -> "${engine.selectedWord}  •  ${engine.pendingDamage} DMG!"
+        engine.selectedWord.isNotEmpty() && engine.selectedWord.length < 3 -> "ADD ${3 - engine.selectedWord.length} MORE LETTER${if (3 - engine.selectedWord.length == 1) "" else "S"}"
+        engine.selectedWord.isNotEmpty() -> "NOT IN WORD LIST"
+        engine.combo > 0 -> "COMBO x${engine.combo}  •  $status"
         else -> status
     }
 
-    private fun chapterName(wave: Int): String = when ((wave - 1) / 5) {
-        0 -> "THE FORGOTTEN RUINS"
-        1 -> "THE ROOTBOUND MARSH"
-        2 -> "THE SUNKEN LIBRARY"
-        else -> "THE MOONLIT SPIRE"
+    private fun statusDisplayColor(): Color = when {
+        engine.selectedWordAlreadyUsed -> red
+        engine.canSubmitWord -> goldBright
+        engine.selectedWord.isNotEmpty() && engine.selectedWord.length < 3 -> parchmentBright
+        engine.selectedWord.isNotEmpty() -> red
+        else -> statusColor
     }
 
-    private fun drawAtFit(
-        text: String, x: Float, y: Float, maxWidth: Float, preferredScale: Float,
-        @Suppress("UNUSED_PARAMETER") minScale: Float,
-        color: Color, typeface: BitmapFont = font
-    ) {
-        var scale = preferredScale
-        typeface.color = color
-        GameFonts.applyScale(typeface, scale)
-        layout.setText(typeface, text)
-        if (layout.width > maxWidth && layout.width > 0f) {
-            // Fit always wins over a preferred minimum: never let long copy overflow.
-            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.01f)
-            GameFonts.applyScale(typeface, scale)
-            layout.setText(typeface, text)
-        }
-        typeface.color = textShadow
-        layout.setText(typeface, text)
-        typeface.draw(batch, layout, x + 1.2f, y - 1.2f)
-        typeface.color = color
-        layout.setText(typeface, text)
-        typeface.draw(batch, layout, x, y)
-    }
-
-    private fun drawCenteredFit(
-        text: String, cx: Float, y: Float, maxWidth: Float, preferredScale: Float,
-        @Suppress("UNUSED_PARAMETER") minScale: Float,
-        color: Color, typeface: BitmapFont = font
-    ) {
-        var scale = preferredScale
-        typeface.color = color
-        GameFonts.applyScale(typeface, scale)
-        layout.setText(typeface, text)
-        if (layout.width > maxWidth && layout.width > 0f) {
-            scale = (scale * maxWidth / layout.width).coerceAtLeast(0.01f)
-            GameFonts.applyScale(typeface, scale)
-            layout.setText(typeface, text)
-        }
-        val drawX = cx - layout.width / 2f
-        typeface.color = textShadow
-        layout.setText(typeface, text)
-        typeface.draw(batch, layout, drawX + 1.2f, y - 1.2f)
-        typeface.color = color
-        layout.setText(typeface, text)
-        typeface.draw(batch, layout, drawX, y)
+    private fun chapterName(wave: Int): String = when ((wave - 1) / BattleEngine.WAVES_PER_CHAPTER) {
+        0 -> "Forgotten Ruins"
+        1 -> "Rootbound Marsh"
+        2 -> "Sunken Library"
+        else -> "Moonlit Spire"
     }
 
     private fun updateCompositionLayout() {
@@ -621,8 +785,10 @@ class BattleScreen(
         onMenu()
         return true
     }
+
     override fun keyUp(keycode: Int) = false
     override fun keyTyped(character: Char) = false
+
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
         if (overlay != Overlay.NONE || engine.isGameOver) return false
         touchPoint.set(screenX.toFloat(), screenY.toFloat())
@@ -630,9 +796,6 @@ class BattleScreen(
         val localX = touchPoint.x - offsetX
         val localY = touchPoint.y - offsetY
 
-        // Undo is performed on the assembled word tray. Its slot order maps
-        // back to the original board index, so tapping a letter removes that
-        // pick and every later pick while preserving the earlier prefix.
         val selected = engine.selectedIndices
         val trayOrder = WordTrayLayout.hitTest(localX, localY, selected.size)
         if (trayOrder != null) {
@@ -640,9 +803,6 @@ class BattleScreen(
             return true
         }
 
-        // Board cells and the assembled tray both expose undo targets.
-        // A selected cell maps back to its original engine index, allowing
-        // chooseTile() to undo that pick and every later pick.
         val boardIndex = BoardTileLayout.hitTest(localX, localY)
         if (boardIndex != null) {
             chooseTile(boardIndex)
@@ -650,6 +810,7 @@ class BattleScreen(
         }
         return false
     }
+
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int) = false
     override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int) = false
     override fun touchDragged(screenX: Int, screenY: Int, pointer: Int) = false
@@ -660,8 +821,6 @@ class BattleScreen(
         stage.dispose()
         theme.dispose()
         batch.dispose()
-        font.dispose()
-        displayFont.dispose()
         if (Gdx.input.inputProcessor === input) Gdx.input.inputProcessor = null
     }
 }

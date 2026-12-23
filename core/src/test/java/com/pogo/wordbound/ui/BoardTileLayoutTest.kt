@@ -13,7 +13,7 @@ class BoardTileLayoutTest {
         assertEquals(20, BoardTileLayout.TILE_COUNT)
         assertEquals(64f, BoardTileLayout.TILE_SIZE, 0f)
         assertEquals(BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT, 0f)
-        assertEquals(46f, BoardTileLayout.LABEL_MAX_WIDTH, 0f)
+        assertEquals(48f, BoardTileLayout.LABEL_MAX_WIDTH, 0f)
         assertTrue(BoardTileLayout.LABEL_MAX_WIDTH < BoardTileLayout.TILE_WIDTH)
         assertEquals(274f, BoardTileLayout.BOARD_WIDTH, 0f)
         assertEquals(344f, BoardTileLayout.BOARD_HEIGHT, 0f)
@@ -35,7 +35,7 @@ class BoardTileLayoutTest {
             }
         }
         assertEquals(103f, BoardTileLayout.BOARD_X, 0f)
-        assertEquals(183f, BoardTileLayout.BOARD_Y, 0f)
+        assertEquals(160f, BoardTileLayout.BOARD_Y, 0f)
     }
 
     @Test

@@ -23,7 +23,7 @@ class BattleSceneLayoutTest {
         assertEquals(274f, BoardTileLayout.BOARD_WIDTH, 0f)
         assertEquals(344f, BoardTileLayout.BOARD_HEIGHT, 0f)
         assertEquals(103f, BoardTileLayout.BOARD_X, 0f)
-        assertEquals(183f, BoardTileLayout.BOARD_Y, 0f)
+        assertEquals(160f, BoardTileLayout.BOARD_Y, 0f)
         val top = BoardTileLayout.BOARD_Y + BoardTileLayout.BOARD_HEIGHT
         val trayBottom = WordTrayLayout.CENTER_Y - WordTrayLayout.SLOT_HEIGHT / 2f
         assertTrue("The board must sit below the word tray", top < trayBottom)
@@ -43,38 +43,44 @@ class BattleSceneLayoutTest {
     }
 
     @Test
-    fun footerContainsOnlyThePrimaryWordActionAndCenteredMenuControl() {
-        val panelRight = BattleSceneLayout.FOOTER_PANEL_X + BattleSceneLayout.FOOTER_PANEL_WIDTH
-        val panelTop = BattleSceneLayout.FOOTER_PANEL_Y + BattleSceneLayout.FOOTER_PANEL_HEIGHT
-        val barRight = BattleSceneLayout.ACTION_BAR_X + BattleSceneLayout.ACTION_BAR_WIDTH
-        val barTop = BattleSceneLayout.ACTION_BAR_Y + BattleSceneLayout.ACTION_BAR_HEIGHT
-        assertTrue(BattleSceneLayout.ACTION_BAR_X >= BattleSceneLayout.FOOTER_PANEL_X)
-        assertTrue(barRight <= panelRight)
-        assertTrue(BattleSceneLayout.ACTION_BAR_Y >= BattleSceneLayout.FOOTER_PANEL_Y)
-        assertTrue(barTop <= panelTop)
-        assertEquals(BattleSceneLayout.ACTION_BAR_WIDTH, BattleSceneLayout.ATTACK_WIDTH, 0f)
-        assertEquals(BattleSceneLayout.MENU_X,
-            (BattleSceneLayout.ACTION_BAR_WIDTH - BattleSceneLayout.MENU_WIDTH) / 2f, 0f)
-        assertTrue(BattleSceneLayout.LOWER_ROW_Y + BattleSceneLayout.LOWER_ROW_HEIGHT <
-            BattleSceneLayout.ATTACK_Y)
+    fun footerPlacesClearAttackAndWordsCounterCleanlyWithoutOverlap() {
+        val clearLeft = BattleSceneLayout.ACTION_BAR_X + BattleSceneLayout.CLEAR_X
+        val clearRight = clearLeft + BattleSceneLayout.CLEAR_WIDTH
+        val attackLeft = BattleSceneLayout.ACTION_BAR_X + BattleSceneLayout.ATTACK_X
+        val attackRight = attackLeft + BattleSceneLayout.ATTACK_WIDTH
+        val wordsLeft = BattleSceneLayout.WORDS_PANEL_X
+        val wordsRight = wordsLeft + BattleSceneLayout.WORDS_PANEL_WIDTH
+        assertTrue(clearLeft >= 0f)
+        assertTrue(clearRight < attackLeft)
+        assertTrue(attackRight < wordsLeft)
+        assertTrue(wordsRight <= 480f)
+        assertTrue(BattleSceneLayout.ACTION_BAR_Y >= 0f)
     }
 
     @Test
     fun statusStripSeparatesTheFooterAndLetterBoard() {
         val footerTop = BattleSceneLayout.FOOTER_PANEL_Y + BattleSceneLayout.FOOTER_PANEL_HEIGHT
-        val statusBottom = BattleSceneLayout.STATUS_PANEL_Y + BattleSceneLayout.STATUS_PANEL_HEIGHT
+        val statusTop = BattleSceneLayout.STATUS_PANEL_Y + BattleSceneLayout.STATUS_PANEL_HEIGHT
         assertTrue(footerTop < BattleSceneLayout.STATUS_PANEL_Y)
-        assertTrue(statusBottom < BattleSceneLayout.BOARD_PANEL_Y)
+        assertTrue(statusTop < BattleSceneLayout.BOARD_PANEL_Y)
     }
 
     @Test
-    fun nameplatesStayBelowTheTopHeader() {
-        val heroTop = BattleSceneLayout.HERO_NAMEPLATE_Y + BattleSceneLayout.HERO_NAMEPLATE_HEIGHT
-        val enemyTop = BattleSceneLayout.ENEMY_NAMEPLATE_Y + BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT
-        assertTrue(heroTop < BattleSceneLayout.HEADER_PANEL_Y)
-        assertTrue(enemyTop < BattleSceneLayout.HEADER_PANEL_Y)
-        assertTrue(BattleSceneLayout.HERO_NAMEPLATE_X >= 0f)
-        assertTrue(BattleSceneLayout.ENEMY_NAMEPLATE_X + BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH <= 480f)
+    fun pauseButtonClearsTheLeftBoardEdge() {
+        assertTrue(BattleSceneLayout.PAUSE_X >= 0f)
+        assertTrue(BattleSceneLayout.PAUSE_X + BattleSceneLayout.PAUSE_SIZE < BattleSceneLayout.BOARD_PANEL_X)
+    }
+
+    @Test
+    fun nameplatesAndPortraitsStaySideBySideWithCenterBadge() {
+        val badgeLeft = BattleSceneLayout.HEADER_PANEL_X
+        val badgeRight = badgeLeft + BattleSceneLayout.HEADER_PANEL_WIDTH
+        assertTrue(BattleSceneLayout.HERO_PORTRAIT_X >= 0f)
+        assertTrue(BattleSceneLayout.HERO_NAMEPLATE_X + BattleSceneLayout.HERO_NAMEPLATE_WIDTH < badgeLeft)
+        assertTrue(BattleSceneLayout.ENEMY_NAMEPLATE_X > badgeRight)
+        assertTrue(BattleSceneLayout.ENEMY_PORTRAIT_X + BattleSceneLayout.ENEMY_PORTRAIT_SIZE <= 480f)
+        assertTrue(BattleSceneLayout.HERO_HP_Y + BattleSceneLayout.HERO_HP_HEIGHT <= BattleSceneLayout.HERO_NAMEPLATE_Y)
+        assertTrue(BattleSceneLayout.ENEMY_HP_Y + BattleSceneLayout.ENEMY_HP_HEIGHT <= BattleSceneLayout.ENEMY_NAMEPLATE_Y)
     }
 
     @Test

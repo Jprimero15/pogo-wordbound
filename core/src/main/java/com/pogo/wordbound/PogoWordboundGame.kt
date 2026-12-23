@@ -12,6 +12,7 @@ import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.screens.BattleScreen
 import com.pogo.wordbound.screens.MainMenuScreen
 import com.pogo.wordbound.screens.StartupErrorScreen
+import com.pogo.wordbound.ui.SharedGameFonts
 
 /** Loads shared game data once and owns screen transitions on the LibGDX thread. */
 class PogoWordboundGame : Game() {
@@ -19,6 +20,7 @@ class PogoWordboundGame : Game() {
     private lateinit var progress: GameProgress
     private lateinit var art: PixorGameArt
     private lateinit var audio: GameAudioSfx
+    private lateinit var fonts: SharedGameFonts
     private var transitionQueued = false
 
     override fun create() {
@@ -29,6 +31,7 @@ class PogoWordboundGame : Game() {
             check(dictionary.size >= 1_000) { "The bundled word library appears incomplete (${dictionary.size} words)." }
             progress = GameProgress(Gdx.app.getPreferences("pogo-wordbound-save-v1"))
             audio = GameAudioSfx()
+            fonts = SharedGameFonts()
             art = PixorGameArt()
             Gdx.app.log("PogoWordbound", "Ready. Loaded ${dictionary.size} offline words.")
             replaceScreen(createMainMenu())
@@ -49,8 +52,10 @@ class PogoWordboundGame : Game() {
     fun startNewAdventure() {
         queueTransition {
             progress.startNewRun()
-            openBattle(1, 0, 0, BattleEngine.BASE_HEALTH, null, 0, emptyList(),
-                1, 0, 0, null)
+            openBattle(
+                1, 0, 0, BattleEngine.BASE_HEALTH, null, 0, emptyList(),
+                1, 0, 0, null
+            )
         }
     }
 
@@ -58,8 +63,10 @@ class PogoWordboundGame : Game() {
         queueTransition {
             if (!progress.hasContinue) {
                 progress.startNewRun()
-                openBattle(1, 0, 0, BattleEngine.BASE_HEALTH, null, 0, emptyList(),
-                    1, 0, 0, null)
+                openBattle(
+                    1, 0, 0, BattleEngine.BASE_HEALTH, null, 0, emptyList(),
+                    1, 0, 0, null
+                )
             } else {
                 openBattle(
                     progress.continueWave, progress.continueScore, progress.continueGold,
@@ -77,7 +84,7 @@ class PogoWordboundGame : Game() {
     }
 
     private fun createMainMenu(): ScreenAdapter =
-        MainMenuScreen(this, progress, dictionary.size, art, audio)
+        MainMenuScreen(this, progress, dictionary.size, art, audio, fonts)
 
     private fun queueTransition(transition: () -> Unit) {
         if (transitionQueued) return
@@ -111,16 +118,13 @@ class PogoWordboundGame : Game() {
             initialCombo = combo,
             initialBoard = board
         )
-        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio))
+        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio, fonts))
     }
 
     private fun replaceScreen(next: ScreenAdapter) {
         val previous = screen
         if (previous === next) return
 
-        // Match LibGDX Game.setScreen(): a newly selected screen must receive
-        // show() before resize(). Our screens install their Scene2D input in show(),
-        // so skipping this lifecycle callback makes every visible button inert.
         previous?.hide()
         screen = next
         Gdx.app.log("PogoWordbound", "Active screen: ${next.javaClass.simpleName}")
@@ -133,6 +137,7 @@ class PogoWordboundGame : Game() {
         super.dispose()
         if (::art.isInitialized) art.dispose()
         if (::audio.isInitialized) audio.dispose()
+        if (::fonts.isInitialized) fonts.dispose()
     }
 
     private fun showStartupError(error: Exception) {

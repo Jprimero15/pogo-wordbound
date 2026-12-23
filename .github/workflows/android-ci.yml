@@ -43,9 +43,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.5.0
-      - name: Vendor the CC0 Pixor Wolf into the offline asset bundle
-        run: python3 scripts/vendor-pixor-wolf.py
-      - name: Verify vendored CC0 2.5D artwork
+      - name: Verify bundled illustrated artwork and invariants
         run: python3 scripts/verify-game-art-assets.py
       - name: Run tests, lint, and assemble
         run: ./gradlew --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
@@ -94,14 +92,11 @@ jobs:
           APK_CONTENTS="$(unzip -l "$APK")"
           grep -q 'assets/data/dictionary/scowl-us-60.txt' <<< "$APK_CONTENTS"
           grep -Fq 'assets/fonts/RobotoCondensed[wght].ttf' <<< "$APK_CONTENTS"
-          for ASSET in button_brown.png button_grey.png button_red.png panel_brown.png panel_border_brown.png round_brown.png round_brown_dark.png round_damaged_brown.png banner_hanging.png barGreen_horizontalLeft.png barGreen_horizontalMid.png barGreen_horizontalRight.png barRed_horizontalLeft.png barRed_horizontalMid.png barRed_horizontalRight.png barBack_horizontalLeft.png barBack_horizontalMid.png barBack_horizontalRight.png; do
-            grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing UI texture: $ASSET"; exit 1; }
+          for ASSET in backdrop-ruins.jpg board-frame-ornate.png pogo-hero.png enemy-shadow-wolf.png enemy-mossback.png enemy-duskwing.png enemy-thornroot.png portrait-pogo.png portrait-shadow-wolf.png portrait-mossback.png portrait-duskwing.png portrait-thornroot.png README.txt; do
+            grep -Fq "assets/images/illustrated/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing illustrated asset: $ASSET"; exit 1; }
           done
-          grep -Fq 'assets/images/ui/KENNEY-UI-PACK-ADVENTURE-LICENSE.txt' <<< "$APK_CONTENTS"
-          grep -Fq 'assets/images/ui/KENNEY-UI-PACK-RPG-EXPANSION-LICENSE.txt' <<< "$APK_CONTENTS"
-          grep -Fq 'assets/images/ui/KENNEY-UI-PACK-DEPTH-GRADIENT-LICENSE.txt' <<< "$APK_CONTENTS"
-          for ASSET in depth-gold-rectangle.png depth-gold-rectangle-flat.png depth-green-rectangle.png depth-green-rectangle-flat.png depth-blue-rectangle.png depth-blue-rectangle-flat.png depth-grey-rectangle.png depth-grey-rectangle-flat.png depth-gold-square.png depth-blue-square.png panel-grey-blue.png round_brown.png round_brown_dark.png; do
-            grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D UI texture: $ASSET"; exit 1; }
+          for ASSET in tile-ivory.png tile-ivory-pressed.png tile-gold-selected.png tile-tray.png word-tray-bar.png btn-attack-green.png btn-attack-green-pressed.png btn-attack-ready-glow.png btn-blue-bevel.png btn-blue-bevel-pressed.png btn-pause-round.png nameplate-hero.png nameplate-enemy.png chapter-badge.png wave-score-pill.png words-counter-panel.png hp-bar-track.png hp-bar-green.png hp-bar-red.png icon-crossed-swords.png icon-refresh.png word-glow-streak.png panel-modal-ornate.png; do
+            grep -Fq "assets/images/illustrated/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing illustrated UI texture: $ASSET"; exit 1; }
           done
           for ASSET in slash-01.png star-01.png; do
             grep -Fq "assets/images/effects/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing combat VFX sprite: $ASSET"; exit 1; }
@@ -109,23 +104,8 @@ jobs:
           for ASSET in ui-click.ogg ui-select.ogg ui-drop.ogg ui-error.ogg ui-confirm.ogg impact-punch.ogg; do
             grep -Fq "assets/audio/sfx/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing audio cue: $ASSET"; exit 1; }
           done
-          grep -Fq 'assets/images/forest/kenney-background-elements-redux-forest.png' <<< "$APK_CONTENTS" || { echo "Missing retained Kenney forest fallback"; exit 1; }
-          grep -Fq 'assets/images/forest/oga-trees-ruins-background.png' <<< "$APK_CONTENTS" || { echo "Missing active OGA forest/ruins background"; exit 1; }
-          grep -Fq 'assets/images/ui/oga-dark-wood-board.jpg' <<< "$APK_CONTENTS" || { echo "Missing dark wood board texture"; exit 1; }
-          for ASSET in oga-golden-border.png kenney-sword.png kenney-shield.png kenney-refresh.png POGO-VISUAL-REFRESH-SOURCES.txt; do
-            grep -Fq "assets/images/ui/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing fantasy HUD/UI asset: $ASSET"; exit 1; }
-          done
-          grep -Fq 'assets/images/forest/KENNEY-BACKGROUND-ELEMENTS-REDUX-LICENSE.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest background licence"; exit 1; }
-          grep -Fq 'assets/images/forest/README.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney forest source note"; exit 1; }
-          grep -Fq 'assets/images/forest/KENNEY-BACKGROUND-ELEMENTS-REMASTERED-LICENSE.txt' <<< "$APK_CONTENTS" || { echo "Missing Kenney Retina forest prop licence"; exit 1; }
-          for ASSET in kenney-tree-retina.png kenney-tree-pine-retina.png kenney-bush-retina.png; do
-            grep -Fq "assets/images/forest/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing Kenney Retina forest prop: $ASSET"; exit 1; }
-          done
-          for ASSET in red-panda-villager-64.png wolf-56.png mushroom-man-48.png frog-32.png birch-tree-112.png bush-56.png README.txt; do
-            grep -Fq "assets/images/2.5d/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing 2.5D art asset: $ASSET"; exit 1; }
-          done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: launch contract, offline dictionary, fonts, 4x5 square tiles, dark-wood/gold board, HUD icons, OGA forest ruins, attack VFX, six OGG cues, and CC0 2.5D sprites are packaged."
+          echo "APK smoke test passed: launch contract, offline dictionary, fonts, illustrated ruins/characters/portraits/board/UI, VFX, and six OGG cues are packaged."
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v7

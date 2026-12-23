@@ -368,6 +368,28 @@ class BattleEngineTest {
         }
     }
 
+    @Test
+    fun shadowWolfKeepsItsDedicatedSpriteKeyOnLaterWaves() {
+        val waveOne = BattleEngine(dictionary = SetWordDictionary(listOf("cat")), random = Random(1), initialWave = 1)
+        val waveNine = BattleEngine(dictionary = SetWordDictionary(listOf("cat")), random = Random(1), initialWave = 9)
+        assertEquals("Shadow Wolf", waveOne.enemy.name)
+        assertEquals("Shadow Wolf", waveNine.enemy.name)
+        assertEquals("shadow-wolf", waveOne.enemySpriteKey)
+        assertEquals("shadow-wolf", waveNine.enemySpriteKey)
+        assertEquals(1, waveOne.currentChapter)
+        assertEquals(1, waveOne.waveInChapter)
+        assertEquals(2, waveNine.currentChapter)
+        assertEquals(4, waveNine.waveInChapter)
+    }
+
+    @Test
+    fun pendingDamageMatchesScoringFormulaWithNextComboBonus() {
+        val engine = BattleEngine(dictionary = SetWordDictionary(listOf("play")), random = Random(1), initialCombo = 2)
+        putWord(engine, "PLAY", intArrayOf(0, 1, 2, 3))
+        intArrayOf(0, 1, 2, 3).forEach(engine::selectTile)
+        assertEquals(WordScoring.score("PLAY") + 3 * 2, engine.pendingDamage)
+    }
+
     private fun putWord(engine: BattleEngine, word: String, indices: IntArray) {
         word.forEachIndexed { index, character -> engine.tiles[indices[index]] = character }
     }
