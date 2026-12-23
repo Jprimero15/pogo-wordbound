@@ -104,8 +104,13 @@ class BattleScreen(
     private val pressedTilesByPointer = HashMap<Int, Int>()
 
     private data class TileReturnFlight(val startedAt: Float, val sourceX: Float, val sourceY: Float)
+    private data class FloatingDamage(
+        val text: String, val x: Float, val y: Float, val startedAt: Float, val color: Color
+    )
     private val tileFlights = HashMap<Int, Float>()
     private val tileReturnFlights = HashMap<Int, TileReturnFlight>()
+    private val tileRefillStarts = HashMap<Int, Float>()
+    private val floatingDamage = ArrayList<FloatingDamage>()
 
     // Independent combat animation timelines so Pogo lunges cleanly before enemy retaliates.
     private var attackElapsed = -1f
@@ -148,8 +153,6 @@ class BattleScreen(
             shownEnemyHealth += (engine.enemyHealth - shownEnemyHealth) *
                 (1f - kotlin.math.exp(-12f * frame))
             screenShake = (screenShake - frame).coerceAtLeast(0f)
-        } else {
-            overlayElapsed += frame
 
             if (attackElapsed >= 0f) {
                 attackElapsed += frame
@@ -177,6 +180,7 @@ class BattleScreen(
                         if (terminalElapsed >= attackDuration + deathDuration) {
                             overlay = Overlay.VICTORY
                             terminalAnimation = null
+                            overlayElapsed = 0f
                             lastOverlayActive = null
                         }
                     }
@@ -187,12 +191,15 @@ class BattleScreen(
                         if (terminalElapsed >= deathStart + deathDuration) {
                             overlay = Overlay.DEFEAT
                             terminalAnimation = null
+                            overlayElapsed = 0f
                             lastOverlayActive = null
                         }
                     }
                     else -> Unit
                 }
             }
+        } else {
+            overlayElapsed += frame
         }
 
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
@@ -210,6 +217,7 @@ class BattleScreen(
         drawWorld(attackProg, heroHitProg)
         drawArtPanels()
         drawHud()
+        drawFloatingDamage()
         batch.end()
         stage.act(frame)
         syncControls()
@@ -522,7 +530,7 @@ class BattleScreen(
             playClick = false
         ) {
             if (engine.canSubmitWord) {
-                showResult(engine.submitWord())
+                submitSelectedWord()
             } else {
                 audio.error()
             }
@@ -678,6 +686,14 @@ class BattleScreen(
             }
             actor.isVisible = active && index !in tileReturnFlights
             actor.isDisabled = !active
+            val refillStart = tileRefillStarts[index]
+            val refillProgress = if (refillStart == null) 1f
+                else ((elapsed - refillStart) / 0.30f).coerceIn(0f, 1f)
+            val refillEase = 1f - (1f - refillProgress) * (1f - refillProgress)
+            val dropOffset = if (refillStart == null) 0f
+                else (1f - refillEase) * 30f - sin(refillProgress * PI).toFloat() * 5f
+            actor.y = BoardTileLayout.tileY(index) + dropOffset
+            if (refillStart != null && refillProgress >= 1f) tileRefillStarts.remove(index)
             val pulse = if (selected) sin(elapsed * 7f + index) * 0.015f else 0f
             val newScale = 1f + pulse
             if (abs(actor.scaleX - newScale) > 0.0005f) actor.setScale(newScale)
@@ -741,6 +757,15 @@ class BattleScreen(
         }
     }
 
+    private fun submitSelectedWord() {
+        val consumedIndices = engine.selectedIndices.toList()
+        val result = engine.submitWord()
+        if (result.kind == WordResultKind.ATTACK || result.kind == WordResultKind.VICTORY) {
+            consumedIndices.forEach { tileRefillStarts[it] = elapsed }
+        }
+        showResult(result)
+    }
+
     private fun showResult(result: WordResult) {
         tileFlights.clear()
         tileReturnFlights.clear()
@@ -762,6 +787,10 @@ class BattleScreen(
             }
             WordResultKind.ATTACK -> {
                 audio.attack()
+                floatingDamage += FloatingDamage("-${result.damage}", 354f, 680f, elapsed, goldBright.cpy())
+                if (result.enemyDamage > 0) {
+                    floatingDamage += FloatingDamage("-${result.enemyDamage}", 128f, 670f, elapsed, red.cpy())
+                }
                 status = "${result.word} HIT FOR ${result.damage}!  (-${result.enemyDamage} HP)"
                 statusColor = green
                 attackElapsed = 0f
@@ -772,6 +801,7 @@ class BattleScreen(
             }
             WordResultKind.VICTORY -> {
                 audio.victory()
+                floatingDamage += FloatingDamage("-${result.damage}", 354f, 680f, elapsed, goldBright.cpy())
                 defeatedEnemy = result.enemyName
                 lastRewardGold = result.rewardGold
                 lastRewardXp = result.rewardXp
@@ -878,6 +908,24 @@ class BattleScreen(
             if (t >= 1f) returnIterator.remove()
         }
         batch.end()
+    }
+
+    private fun drawFloatingDamage() {
+        val iterator = floatingDamage.iterator()
+        while (iterator.hasNext()) {
+            val item = iterator.next()
+            val progress = ((elapsed - item.startedAt) / 0.72f).coerceIn(0f, 1f)
+            if (progress >= 1f) {
+                iterator.remove()
+                continue
+            }
+            val tint = item.color.cpy()
+            tint.a *= 1f - progress
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, item.text, item.x,
+                item.y + progress * 48f, 112f, 1.05f, tint, textShadow, 1f
+            )
+        }
     }
 
     private fun statusLine(): String = when {
