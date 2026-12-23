@@ -93,6 +93,11 @@ class BattleScreen(
     private var statusColor = parchmentBright
     private var lastOverlayActive: Boolean? = null
     private var lastAttackReady: Boolean? = null
+    private var overlayElapsed = 0f
+    private var shownHeroHealth = engine.heroHealth.toFloat()
+    private var shownEnemyHealth = engine.enemyHealth.toFloat()
+    private lateinit var pauseSoundButton: TextButton
+    private lateinit var pauseHapticsButton: TextButton
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
     private val lastTilePressed = BooleanArray(BattleEngine.TILE_COUNT)
@@ -137,7 +142,14 @@ class BattleScreen(
         val frame = delta.coerceIn(0f, 0.05f)
         if (overlay != Overlay.PAUSE) {
             elapsed += frame
+            if (overlay != Overlay.NONE) overlayElapsed += frame
+            shownHeroHealth += (engine.heroHealth - shownHeroHealth) *
+                (1f - kotlin.math.exp(-12f * frame))
+            shownEnemyHealth += (engine.enemyHealth - shownEnemyHealth) *
+                (1f - kotlin.math.exp(-12f * frame))
             screenShake = (screenShake - frame).coerceAtLeast(0f)
+        } else {
+            overlayElapsed += frame
 
             if (attackElapsed >= 0f) {
                 attackElapsed += frame
@@ -229,8 +241,8 @@ class BattleScreen(
             BattleSceneLayout.ENEMY_NAMEPLATE_X, BattleSceneLayout.ENEMY_NAMEPLATE_Y + topLift,
             BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH, BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT
         )
-        val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
-        val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
+        val heroRatio = shownHeroHealth / engine.heroMaxHealth.coerceAtLeast(1)
+        val enemyRatio = shownEnemyHealth / engine.enemyMaxHealth.coerceAtLeast(1)
         theme.drawHealthBar(
             batch,
             BattleSceneLayout.HERO_HP_X, BattleSceneLayout.HERO_HP_Y + topLift,
@@ -298,7 +310,17 @@ class BattleScreen(
                 BattleSceneLayout.WORDS_PANEL_WIDTH, BattleSceneLayout.WORDS_PANEL_HEIGHT
             )
         } else {
-            theme.drawModalPanel(batch, 42f, 290f, 396f, 248f)
+            val progress = (overlayElapsed / 0.20f).coerceIn(0f, 1f)
+            theme.drawOverlayDimmer(
+                batch, 0f, 0f, GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT,
+                0.68f * progress
+            )
+            val scale = 0.94f + progress * 0.06f
+            val width = 396f * scale
+            val height = 248f * scale
+            theme.drawModalPanel(
+                batch, 240f - width / 2f, 414f - height / 2f, width, height, progress
+            )
         }
     }
 
@@ -318,13 +340,13 @@ class BattleScreen(
             BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH - 14f, 0.88f, pureWhite, textShadow
         )
         GameFonts.drawMidlineCentered(
-            batch, displayFont, "${engine.heroHealth} / ${engine.heroMaxHealth}",
+            batch, displayFont, "${shownHeroHealth.toInt().coerceAtLeast(0)} / ${engine.heroMaxHealth}",
             BattleSceneLayout.HERO_HP_X + BattleSceneLayout.HERO_HP_WIDTH / 2f + 2f,
             BattleSceneLayout.HERO_HP_Y + topLift + BattleSceneLayout.HERO_HP_HEIGHT / 2f,
             BattleSceneLayout.HERO_HP_WIDTH - 14f, 0.82f, pureWhite, textShadow
         )
         GameFonts.drawMidlineCentered(
-            batch, displayFont, "${engine.enemyHealth} / ${engine.enemyMaxHealth}",
+            batch, displayFont, "${shownEnemyHealth.toInt().coerceAtLeast(0)} / ${engine.enemyMaxHealth}",
             BattleSceneLayout.ENEMY_HP_X + BattleSceneLayout.ENEMY_HP_WIDTH / 2f - 2f,
             BattleSceneLayout.ENEMY_HP_Y + topLift + BattleSceneLayout.ENEMY_HP_HEIGHT / 2f,
             BattleSceneLayout.ENEMY_HP_WIDTH - 14f, 0.82f, pureWhite, textShadow
@@ -349,9 +371,9 @@ class BattleScreen(
             BattleSceneLayout.WAVE_PILL_WIDTH - 12f, 0.72f, pureWhite, textShadow
         )
         GameFonts.drawMidlineCentered(
-            batch, font, "Score: ${engine.score}",
+            batch, font, "S ${engine.score}  •  G ${engine.gold}",
             waveCx, BattleSceneLayout.WAVE_PILL_Y + topLift + 14f,
-            BattleSceneLayout.WAVE_PILL_WIDTH - 12f, 0.70f, gold, textShadow
+            BattleSceneLayout.WAVE_PILL_WIDTH - 10f, 0.58f, gold, textShadow
         )
 
         if (overlay == Overlay.NONE) {
@@ -362,6 +384,11 @@ class BattleScreen(
                 )
             }
 
+            // Status backing keeps gameplay feedback legible over busy ruins artwork.
+            theme.drawStatusBacking(
+                batch, BattleSceneLayout.STATUS_PANEL_X, BattleSceneLayout.STATUS_PANEL_Y,
+                BattleSceneLayout.STATUS_PANEL_WIDTH, BattleSceneLayout.STATUS_PANEL_HEIGHT
+            )
             // Status / valid word glow readout below board
             val statusText = statusLine()
             val statusCol = statusDisplayColor()
@@ -446,13 +473,19 @@ class BattleScreen(
         }
 
         // Circular Pause/Menu button on the left stone ruin wall
+        val pauseTouchSize = maxOf(
+            BattleSceneLayout.PAUSE_SIZE,
+            48f * Gdx.graphics.density * viewport.worldWidth / viewport.screenWidth.coerceAtLeast(1)
+        )
         pauseButton = button(
             "", theme.pauseButtonStyle,
             BattleSceneLayout.PAUSE_X, BattleSceneLayout.PAUSE_Y,
-            BattleSceneLayout.PAUSE_SIZE, BattleSceneLayout.PAUSE_SIZE
+            pauseTouchSize, pauseTouchSize
         ) {
             progress.saveCheckpoint(engine)
             overlay = Overlay.PAUSE
+            overlayElapsed = 0f
+            pressedTilesByPointer.clear()
             lastOverlayActive = null
         }
 
@@ -531,9 +564,24 @@ class BattleScreen(
                 lastOverlayActive = null
             }
         }
-        pauseResumeButton = button("RESUME", theme.primaryButtonStyle, 66f, 322f, 162f, 60f) {
+        pauseResumeButton = button("RESUME", theme.primaryButtonStyle, 98f, 322f, 284f, 60f) {
             overlay = Overlay.NONE
+            overlayElapsed = 0f
             lastOverlayActive = null
+        }
+        pauseSoundButton = button(
+            if (audio.isMuted) "SOUND: OFF" else "SOUND: ON",
+            theme.secondaryButtonStyle, 66f, 242f, 162f, 56f
+        ) {
+            audio.setMuted(!audio.isMuted)
+            pauseSoundButton.setText(if (audio.isMuted) "SOUND: OFF" else "SOUND: ON")
+        }
+        pauseHapticsButton = button(
+            if (audio.hapticsEnabled) "HAPTICS: ON" else "HAPTICS: OFF",
+            theme.secondaryButtonStyle, 252f, 242f, 162f, 56f
+        ) {
+            audio.setHapticsEnabled(!audio.hapticsEnabled)
+            pauseHapticsButton.setText(if (audio.hapticsEnabled) "HAPTICS: ON" else "HAPTICS: OFF")
         }
         retryButton = button("RETRY", theme.primaryButtonStyle, 66f, 322f, 162f, 60f) {
             onNewAdventure()
@@ -578,7 +626,9 @@ class BattleScreen(
                     action()
                 }
             })
-            if (text == "CONTINUE" || text == "RESUME" || text == "RETRY" || text == "MAIN MENU") isVisible = false
+            if (text == "CONTINUE" || text == "RESUME" ||
+                text.startsWith("SOUND:") || text.startsWith("HAPTICS:") ||
+                text == "RETRY" || text == "MAIN MENU") isVisible = false
         }
         parent.addActor(actor)
         return actor
@@ -641,8 +691,15 @@ class BattleScreen(
             clearIcon.isVisible = active
             continueButton.isVisible = overlay == Overlay.VICTORY
             pauseResumeButton.isVisible = overlay == Overlay.PAUSE
+            pauseSoundButton.isVisible = overlay == Overlay.PAUSE
+            pauseHapticsButton.isVisible = overlay == Overlay.PAUSE
             retryButton.isVisible = overlay == Overlay.DEFEAT
             overlayMenuButton.isVisible = overlay == Overlay.DEFEAT || overlay == Overlay.PAUSE
+            if (overlay == Overlay.PAUSE) {
+                overlayMenuButton.setBounds(98f, 166f, 284f, 56f)
+            } else {
+                overlayMenuButton.setBounds(252f, 322f, 162f, 60f)
+            }
             lastOverlayActive = active
             lastAttackReady = null
         }
@@ -824,6 +881,7 @@ class BattleScreen(
     }
 
     private fun statusLine(): String = when {
+        engine.heavyStrikeWarning && engine.selectedWord.isEmpty() -> "WARNING: HEAVY STRIKE NEXT TURN"
         engine.selectedWordAlreadyUsed -> "ALREADY USED THIS FIGHT"
         engine.canSubmitWord -> "${engine.selectedWord}  •  ${engine.pendingDamage} DMG!"
         engine.selectedWord.isNotEmpty() && engine.selectedWord.length < 3 -> "ADD ${3 - engine.selectedWord.length} MORE LETTER${if (3 - engine.selectedWord.length == 1) "" else "S"}"
@@ -833,6 +891,7 @@ class BattleScreen(
     }
 
     private fun statusDisplayColor(): Color = when {
+        engine.heavyStrikeWarning && engine.selectedWord.isEmpty() -> red
         engine.selectedWordAlreadyUsed -> red
         engine.canSubmitWord -> goldBright
         engine.selectedWord.isNotEmpty() && engine.selectedWord.length < 3 -> parchmentBright
@@ -848,8 +907,15 @@ class BattleScreen(
     }
 
     private fun updateCompositionLayout() {
-        offsetX = ((viewport.worldWidth - GameConfig.WORLD_WIDTH) / 2f).coerceAtLeast(0f)
-        offsetY = ((viewport.worldHeight - GameConfig.WORLD_HEIGHT) / 2f).coerceAtLeast(0f)
+        val safe = SafeAreaComposition.calculate(
+            viewport.worldWidth, viewport.worldHeight,
+            viewport.screenWidth, viewport.screenHeight,
+            GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT,
+            Gdx.graphics.safeInsetLeft, Gdx.graphics.safeInsetTop,
+            Gdx.graphics.safeInsetRight, Gdx.graphics.safeInsetBottom
+        )
+        offsetX = safe.x
+        offsetY = safe.y
         uiRoot.setPosition(offsetX, offsetY)
     }
 
@@ -873,10 +939,12 @@ class BattleScreen(
                 if (!engine.isGameOver) progress.saveCheckpoint(engine)
                 pressedTilesByPointer.clear()
                 overlay = Overlay.PAUSE
+                overlayElapsed = 0f
                 lastOverlayActive = null
             }
             Overlay.PAUSE -> {
                 overlay = Overlay.NONE
+                overlayElapsed = 0f
                 lastOverlayActive = null
             }
             Overlay.VICTORY, Overlay.DEFEAT -> {

@@ -246,8 +246,15 @@ class MainMenuScreen(
     }
 
     private fun updateCompositionLayout() {
-        offsetX = ((viewport.worldWidth - GameConfig.WORLD_WIDTH) / 2f).coerceAtLeast(0f)
-        offsetY = ((viewport.worldHeight - GameConfig.WORLD_HEIGHT) / 2f).coerceAtLeast(0f)
+        val safe = SafeAreaComposition.calculate(
+            viewport.worldWidth, viewport.worldHeight,
+            viewport.screenWidth, viewport.screenHeight,
+            GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT,
+            Gdx.graphics.safeInsetLeft, Gdx.graphics.safeInsetTop,
+            Gdx.graphics.safeInsetRight, Gdx.graphics.safeInsetBottom
+        )
+        offsetX = safe.x
+        offsetY = safe.y
         uiRoot.setPosition(offsetX, offsetY)
     }
 
