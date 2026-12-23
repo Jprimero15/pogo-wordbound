@@ -89,9 +89,4 @@ internal object BattleSceneLayout {
     const val WORDS_PANEL_Y = 20f
     const val WORDS_PANEL_WIDTH = 86f
     const val WORDS_PANEL_HEIGHT = 62f
-
-    const val LOWER_ROW_Y = 0f
-    const val LOWER_ROW_HEIGHT = 48f
-    const val MENU_X = 132f
-    const val MENU_WIDTH = 168f
 }

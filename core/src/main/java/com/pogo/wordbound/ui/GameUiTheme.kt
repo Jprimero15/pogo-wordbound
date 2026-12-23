@@ -57,11 +57,9 @@ internal class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
 
     val swordIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(crossedSwords))
     val refreshIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(refreshIcon))
-    val pauseDrawable: Drawable = TextureRegionDrawable(TextureRegion(pauseRound))
-    val letterTileDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileIvory))
-    val trayTileDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileTray))
-    val selectedLetterTileDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileGoldSelected))
-    val titleBannerDrawable: Drawable = TextureRegionDrawable(TextureRegion(chapterBadge))
+    private val pauseDrawable: Drawable = TextureRegionDrawable(TextureRegion(pauseRound))
+    private val trayTileDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileTray))
+    private val selectedLetterTileDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileGoldSelected))
 
     val tileStyle: TextButtonStyle
     val selectedTileStyle: TextButtonStyle
