@@ -41,7 +41,6 @@ class BattleSceneLayoutTest {
         val width = count * WordTrayLayout.SLOT_WIDTH + (count - 1) * WordTrayLayout.SLOT_GAP
         assertEquals(358f, width, 0f)
         val start = WordTrayLayout.startX(count)
-        val width = count * WordTrayLayout.SLOT_WIDTH + (count - 1) * WordTrayLayout.SLOT_GAP
         assertTrue(start >= BattleSceneLayout.WORD_TRAY_PANEL_X)
         assertTrue(start + width <= BattleSceneLayout.WORD_TRAY_PANEL_X +
             BattleSceneLayout.WORD_TRAY_PANEL_WIDTH)
