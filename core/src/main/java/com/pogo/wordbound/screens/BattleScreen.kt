@@ -3,14 +3,12 @@ package com.pogo.wordbound.screens
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputMultiplexer
-import com.badlogic.gdx.InputProcessor
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.math.Matrix4
-import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
@@ -49,7 +47,7 @@ class BattleScreen(
     fonts: SharedGameFonts,
     private val theme: GameUiTheme,
     private val batch: SpriteBatch
-) : ScreenAdapter(), InputProcessor {
+) : ScreenAdapter() {
     private enum class Overlay { NONE, VICTORY, DEFEAT, PAUSE }
 
     private val camera = OrthographicCamera()
@@ -60,10 +58,18 @@ class BattleScreen(
     private val stage = Stage(viewport, batch)
     private val uiRoot = Group()
     private val actionBar = Group()
-    private val input = InputMultiplexer(this, stage)
-    private val touchPoint = Vector2()
     private var offsetX = 0f
     private var offsetY = 0f
+    private val inputController = BattleInputController(
+        engine = engine,
+        viewport = viewport,
+        offsetX = { offsetX },
+        offsetY = { offsetY },
+        inputEnabled = { overlay == Overlay.NONE && terminalAnimation == null },
+        chooseTile = ::chooseTile,
+        onBack = ::handleBackKey
+    )
+    private val input = InputMultiplexer(inputController, stage)
 
     private val tileButtons = ArrayList<TextButton>(BattleEngine.TILE_COUNT)
     private lateinit var attackButton: TextButton
@@ -101,7 +107,6 @@ class BattleScreen(
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
     private val lastTilePressed = BooleanArray(BattleEngine.TILE_COUNT)
-    private val pressedTilesByPointer = HashMap<Int, Int>()
 
     private data class TileReturnFlight(val startedAt: Float, val sourceX: Float, val sourceY: Float)
     private data class FloatingDamage(
@@ -494,7 +499,7 @@ class BattleScreen(
             progress.saveCheckpoint(engine)
             overlay = Overlay.PAUSE
             overlayElapsed = 0f
-            pressedTilesByPointer.clear()
+            inputController.clearPressedTiles()
             lastOverlayActive = null
         }
 
@@ -666,7 +671,7 @@ class BattleScreen(
         val active = overlay == Overlay.NONE && terminalAnimation == null
         tileButtons.forEachIndexed { index, actor ->
             val selected = engine.isSelected(index)
-            val pressed = !selected && pressedTilesByPointer.values.any { it == index }
+            val pressed = !selected && inputController.isTilePressed(index)
             val letter = engine.tiles[index]
             val pressedChanged = lastTilePressed[index] != pressed
             if (lastTileLetters[index] != letter || lastTileSelected[index] != selected || pressedChanged) {
@@ -980,13 +985,12 @@ class BattleScreen(
         updateCompositionLayout()
     }
 
-    override fun keyDown(keycode: Int): Boolean {
-        if (keycode != Input.Keys.BACK) return false
+    private fun handleBackKey() {
         audio.back()
         when (overlay) {
             Overlay.NONE -> {
                 if (!engine.isGameOver) progress.saveCheckpoint(engine)
-                pressedTilesByPointer.clear()
+                inputController.clearPressedTiles()
                 overlay = Overlay.PAUSE
                 overlayElapsed = 0f
                 lastOverlayActive = null
@@ -1001,54 +1005,7 @@ class BattleScreen(
                 onMenu()
             }
         }
-        return true
     }
-
-    override fun keyUp(keycode: Int) = false
-    override fun keyTyped(character: Char) = false
-
-    override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        if (overlay != Overlay.NONE || terminalAnimation != null || engine.isGameOver) return false
-        touchPoint.set(screenX.toFloat(), screenY.toFloat())
-        viewport.unproject(touchPoint)
-        val localX = touchPoint.x - offsetX
-        val localY = touchPoint.y - offsetY
-
-        val selected = engine.selectedIndices
-        val trayOrder = WordTrayLayout.hitTest(localX, localY, selected.size)
-        if (trayOrder != null) {
-            chooseTile(selected[trayOrder])
-            return true
-        }
-
-        val boardIndex = BoardTileLayout.hitTest(localX, localY)
-        if (boardIndex != null) {
-            pressedTilesByPointer[pointer] = boardIndex
-            return true
-        }
-        return false
-    }
-
-    override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        val targetIndex = pressedTilesByPointer.remove(pointer) ?: return false
-        if (overlay != Overlay.NONE || terminalAnimation != null || engine.isGameOver) return false
-        touchPoint.set(screenX.toFloat(), screenY.toFloat())
-        viewport.unproject(touchPoint)
-        val localX = touchPoint.x - offsetX
-        val localY = touchPoint.y - offsetY
-        if (BoardTileLayout.hitTest(localX, localY) == targetIndex) {
-            chooseTile(targetIndex)
-        }
-        return true
-    }
-
-    override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        pressedTilesByPointer.remove(pointer)
-        return false
-    }
-    override fun touchDragged(screenX: Int, screenY: Int, pointer: Int) = false
-    override fun mouseMoved(screenX: Int, screenY: Int) = false
-    override fun scrolled(amountX: Float, amountY: Float) = false
 
     override fun dispose() {
         stage.dispose()
