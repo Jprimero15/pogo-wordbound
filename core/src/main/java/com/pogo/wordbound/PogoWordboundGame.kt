@@ -3,6 +3,7 @@ package com.pogo.wordbound
 import com.badlogic.gdx.Game
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.ScreenAdapter
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.pogo.wordbound.audio.GameAudioSfx
 import com.pogo.wordbound.dictionary.WordDictionary
 import com.pogo.wordbound.dictionary.WordDictionaryLoader
@@ -23,10 +24,12 @@ class PogoWordboundGame : Game() {
     private lateinit var audio: GameAudioSfx
     private lateinit var fonts: SharedGameFonts
     private lateinit var theme: GameUiTheme
+    private lateinit var sharedBatch: SpriteBatch
     private var transitionQueued = false
 
     override fun create() {
         try {
+            sharedBatch = SpriteBatch()
             val dictionaryFile = Gdx.files.internal("data/dictionary/scowl-us-60.txt")
             check(dictionaryFile.exists()) { "Missing offline word library: data/dictionary/scowl-us-60.txt" }
             dictionary = WordDictionaryLoader.load(dictionaryFile)
@@ -89,7 +92,7 @@ class PogoWordboundGame : Game() {
     }
 
     private fun createMainMenu(): ScreenAdapter =
-        MainMenuScreen(this, progress, dictionary.size, art, audio, fonts, theme)
+        MainMenuScreen(this, progress, dictionary.size, art, audio, fonts, theme, sharedBatch)
 
     private fun queueTransition(transition: () -> Unit) {
         if (transitionQueued) return
@@ -124,7 +127,7 @@ class PogoWordboundGame : Game() {
             initialBoard = board,
             initialEnemyTurns = enemyTurns
         )
-        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio, fonts, theme))
+        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio, fonts, theme, sharedBatch))
     }
 
     private fun replaceScreen(next: ScreenAdapter) {
@@ -145,6 +148,7 @@ class PogoWordboundGame : Game() {
         if (::theme.isInitialized) theme.dispose()
         if (::audio.isInitialized) audio.dispose()
         if (::fonts.isInitialized) fonts.dispose()
+        if (::sharedBatch.isInitialized) sharedBatch.dispose()
     }
 
     private fun showStartupError(error: Exception) {

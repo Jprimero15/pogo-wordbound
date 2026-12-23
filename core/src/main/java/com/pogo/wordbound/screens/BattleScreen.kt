@@ -47,17 +47,17 @@ class BattleScreen(
     private val art: PixorGameArt,
     private val audio: GameAudioSfx,
     fonts: SharedGameFonts,
-    private val theme: GameUiTheme
+    private val theme: GameUiTheme,
+    private val batch: SpriteBatch
 ) : ScreenAdapter(), InputProcessor {
     private enum class Overlay { NONE, VICTORY, DEFEAT, PAUSE }
 
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
-    private val batch = SpriteBatch()
     private val font = fonts.regular
     private val displayFont = fonts.bold
     private val compositionMatrix = Matrix4()
-    private val stage = Stage(viewport)
+    private val stage = Stage(viewport, batch)
     private val uiRoot = Group()
     private val actionBar = Group()
     private val input = InputMultiplexer(this, stage)
@@ -222,6 +222,7 @@ class BattleScreen(
         stage.act(frame)
         syncControls()
         stage.draw()
+        batch.projectionMatrix = compositionProjection()
         drawSelectionFlights()
     }
 
@@ -1051,7 +1052,6 @@ class BattleScreen(
 
     override fun dispose() {
         stage.dispose()
-        batch.dispose()
         if (Gdx.input.inputProcessor === input) Gdx.input.inputProcessor = null
     }
 }
