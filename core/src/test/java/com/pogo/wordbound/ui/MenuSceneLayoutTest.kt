@@ -29,6 +29,8 @@ class MenuSceneLayoutTest {
     fun statisticsPanelJoinsTheMainContentWithoutClipping() {
         assertTrue(MenuSceneLayout.STATS_PANEL_X >= 0f)
         assertTrue(MenuSceneLayout.STATS_PANEL_X + MenuSceneLayout.STATS_PANEL_WIDTH <= 480f)
+        assertTrue("Stats panel must fit 48px top and bottom NinePatch borders",
+            MenuSceneLayout.STATS_PANEL_HEIGHT >= 96f)
         assertEquals(MenuSceneLayout.CONTENT_PANEL_Y,
             MenuSceneLayout.STATS_PANEL_Y + MenuSceneLayout.STATS_PANEL_HEIGHT, 0f)
     }

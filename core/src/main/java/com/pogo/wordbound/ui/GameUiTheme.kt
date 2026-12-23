@@ -56,6 +56,9 @@ class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
     private val hpRedPatch = NinePatch(hpRed, 22, 22, 8, 8)
     private val modalPatch: Drawable = NinePatchDrawable(NinePatch(modalPanel, 48, 48, 48, 48))
 
+    val modalPanelDrawable: Drawable
+        get() = modalPatch
+
     val swordIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(crossedSwords))
     val refreshIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(refreshIcon))
     private val pauseDrawable: Drawable = TextureRegionDrawable(TextureRegion(pauseRound))
@@ -163,10 +166,15 @@ class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
         hpTrackPatch.draw(batch, x, y, width, height)
         val clamped = ratio.coerceIn(0f, 1f)
         if (clamped <= 0f) return
-        val minFill = minOf(width, height)
-        val fillWidth = (width * clamped).coerceAtLeast(if (clamped > 0.01f) minFill * 0.72f else 0f)
+        val fillWidth = width * clamped
         if (fillWidth <= 1f) return
-        (if (enemy) hpRedPatch else hpGreenPatch).draw(batch, x, y, fillWidth, height)
+        // The 22px NinePatch side caps overlap when the remaining fill is
+        // narrower than 44px, so use a plain texture draw at low health.
+        if (fillWidth < 44f) {
+            batch.draw(if (enemy) hpRed else hpGreen, x, y, fillWidth, height)
+        } else {
+            (if (enemy) hpRedPatch else hpGreenPatch).draw(batch, x, y, fillWidth, height)
+        }
     }
 
     /** Soft offset shadow beneath each square letter cell; drawn before Scene2D actors. */

@@ -49,6 +49,8 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
     private val heroFlashTint = Color(1f, 0.62f, 0.56f, 1f)
     private val bossAuraTint = Color(1f, 0.82f, 0.32f, 0.55f)
     private val bossTint = Color(1f, 0.92f, 0.74f, 1f)
+    private val heroDeathTint = Color.WHITE.cpy()
+    private val enemyDeathTint = Color.WHITE.cpy()
 
     // Subtle atmospheric tint per chapter while keeping the sunlit ruins crisp.
     private val ruinsChapterTint = Color(1f, 1f, 1f, 1f)
@@ -145,7 +147,9 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
         isBoss: Boolean,
         screenShake: Float = 0f,
         viewportBleedX: Float = 0f,
-        viewportBleedY: Float = 0f
+        viewportBleedY: Float = 0f,
+        heroDeathProgress: Float = 0f,
+        enemyDeathProgress: Float = 0f
     ) {
         drawBackdrop(batch, wave = wave, viewportBleedX = viewportBleedX, viewportBleedY = viewportBleedY, menu = false)
 
@@ -165,11 +169,16 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
         val heroX = 48f + stageShake + lungeOffset - recoilOffset
         val heroY = terraceY + sin(elapsed * 2.8f).toFloat() * 1.4f
 
-        shadowTint.a = 0.42f
+        val heroAlpha = 1f - heroDeathProgress.coerceIn(0f, 1f)
+        shadowTint.a = 0.42f * heroAlpha
         batch.color = shadowTint
         batch.draw(characterShadow, heroX + heroW * 0.14f, terraceY - 9f, heroW * 0.72f, 20f)
-        batch.color = if (heroHurting && heroHitProgress < 0.55f) heroFlashTint else white
-        batch.draw(pogoSprite, heroX, heroY, heroW, heroH)
+        heroDeathTint.set(if (heroHurting && heroHitProgress < 0.55f) heroFlashTint else white)
+        heroDeathTint.a *= heroAlpha
+        batch.color = heroDeathTint
+        val heroDeathScale = 1f - heroDeathProgress.coerceIn(0f, 1f) * 0.18f
+        batch.draw(pogoSprite, heroX, heroY, heroW, heroH * heroDeathScale)
+        batch.color = white
 
         // --- Enemy ---
         val enemyTex = enemyTexture(enemySpriteKey)
@@ -194,8 +203,9 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
         val enemyY = terraceY + hoverBob + (if (!isHovering) sin(elapsed * 2.5f + 0.8f).toFloat() * 1.2f else 0f)
 
         // Ground shadow
+        val enemyAlpha = 1f - enemyDeathProgress.coerceIn(0f, 1f)
         val shadowScale = if (isHovering) 0.72f else 1f
-        shadowTint.a = if (isHovering) 0.28f else 0.42f
+        shadowTint.a = (if (isHovering) 0.28f else 0.42f) * enemyAlpha
         batch.color = shadowTint
         batch.draw(
             characterShadow,
@@ -207,7 +217,7 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
 
         // Golden pulsing aura for boss waves
         if (isBoss) {
-            bossAuraTint.a = 0.42f + sin(elapsed * 3.2f).toFloat() * 0.14f
+            bossAuraTint.a = (0.42f + sin(elapsed * 3.2f).toFloat() * 0.14f) * enemyAlpha
             batch.color = bossAuraTint
             val auraSize = maxOf(enemyW, enemyH) * 1.15f
             batch.draw(
@@ -220,12 +230,15 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
             )
         }
 
-        batch.color = when {
+        enemyDeathTint.set(when {
             heroAttacking && attackProgress > 0.18f && attackProgress < 0.75f -> enemyFlashTint
             isBoss -> bossTint
             else -> white
-        }
-        batch.draw(enemyTex, enemyX, enemyY, enemyW, enemyH)
+        })
+        enemyDeathTint.a *= enemyAlpha
+        batch.color = enemyDeathTint
+        val enemyDeathScale = 1f - enemyDeathProgress.coerceIn(0f, 1f) * 0.20f
+        batch.draw(enemyTex, enemyX, enemyY, enemyW, enemyH * enemyDeathScale)
         batch.color = white
     }
 

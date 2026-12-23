@@ -49,7 +49,7 @@ class BattleScreen(
     fonts: SharedGameFonts,
     private val theme: GameUiTheme
 ) : ScreenAdapter(), InputProcessor {
-    private enum class Overlay { NONE, VICTORY, DEFEAT }
+    private enum class Overlay { NONE, VICTORY, DEFEAT, PAUSE }
 
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
@@ -72,6 +72,7 @@ class BattleScreen(
     private lateinit var clearIcon: Image
     private lateinit var pauseButton: TextButton
     private lateinit var continueButton: TextButton
+    private lateinit var pauseResumeButton: TextButton
     private lateinit var retryButton: TextButton
     private lateinit var overlayMenuButton: TextButton
 
@@ -94,9 +95,8 @@ class BattleScreen(
     private var lastAttackReady: Boolean? = null
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
-    private var pressedTileIndex = -1
-    private var pressedPointer = -1
-    private var lastPressedTileIndex = -1
+    private val lastTilePressed = BooleanArray(BattleEngine.TILE_COUNT)
+    private val pressedTilesByPointer = HashMap<Int, Int>()
 
     private data class TileReturnFlight(val startedAt: Float, val sourceX: Float, val sourceY: Float)
     private val tileFlights = HashMap<Int, Float>()
@@ -109,6 +109,11 @@ class BattleScreen(
     private val attackDuration = 0.36f
     private val heroHitDuration = 0.36f
     private var screenShake = 0f
+    private var terminalAnimation: Overlay? = null
+    private var terminalElapsed = 0f
+    private var heroDeathProgress = 0f
+    private var enemyDeathProgress = 0f
+    private val deathDuration = 0.42f
     private var defeatedEnemy = ""
     private var lastRewardGold = 0
     private var lastRewardXp = 0
@@ -124,29 +129,58 @@ class BattleScreen(
     }
 
     override fun show() {
+        Gdx.input.setCatchKey(Input.Keys.BACK, true)
         Gdx.input.inputProcessor = input
     }
 
     override fun render(delta: Float) {
         val frame = delta.coerceIn(0f, 0.05f)
-        elapsed += frame
-        screenShake = (screenShake - frame).coerceAtLeast(0f)
+        if (overlay != Overlay.PAUSE) {
+            elapsed += frame
+            screenShake = (screenShake - frame).coerceAtLeast(0f)
 
-        if (attackElapsed >= 0f) {
-            attackElapsed += frame
-            if (attackElapsed >= attackDuration) attackElapsed = -1f
-        }
-        if (heroHitDelay > 0f) {
-            heroHitDelay -= frame
-            if (heroHitDelay <= 0f) {
-                heroHitDelay = -1f
-                heroHitElapsed = 0f
-                screenShake = maxOf(screenShake, 0.16f)
+            if (attackElapsed >= 0f) {
+                attackElapsed += frame
+                if (attackElapsed >= attackDuration) attackElapsed = -1f
             }
-        }
-        if (heroHitElapsed >= 0f) {
-            heroHitElapsed += frame
-            if (heroHitElapsed >= heroHitDuration) heroHitElapsed = -1f
+            if (heroHitDelay > 0f) {
+                heroHitDelay -= frame
+                if (heroHitDelay <= 0f) {
+                    heroHitDelay = -1f
+                    heroHitElapsed = 0f
+                    screenShake = maxOf(screenShake, 0.16f)
+                }
+            }
+            if (heroHitElapsed >= 0f) {
+                heroHitElapsed += frame
+                if (heroHitElapsed >= heroHitDuration) heroHitElapsed = -1f
+            }
+
+            terminalAnimation?.let { terminal ->
+                terminalElapsed += frame
+                when (terminal) {
+                    Overlay.VICTORY -> {
+                        enemyDeathProgress = ((terminalElapsed - attackDuration) / deathDuration)
+                            .coerceIn(0f, 1f)
+                        if (terminalElapsed >= attackDuration + deathDuration) {
+                            overlay = Overlay.VICTORY
+                            terminalAnimation = null
+                            lastOverlayActive = null
+                        }
+                    }
+                    Overlay.DEFEAT -> {
+                        val deathStart = attackDuration + heroHitDuration
+                        heroDeathProgress = ((terminalElapsed - deathStart) / deathDuration)
+                            .coerceIn(0f, 1f)
+                        if (terminalElapsed >= deathStart + deathDuration) {
+                            overlay = Overlay.DEFEAT
+                            terminalAnimation = null
+                            lastOverlayActive = null
+                        }
+                    }
+                    else -> Unit
+                }
+            }
         }
 
         Gdx.gl.glClearColor(forest.r, forest.g, forest.b, 1f)
@@ -174,7 +208,8 @@ class BattleScreen(
     private fun drawWorld(attackProg: Float, heroHitProg: Float) {
         art.drawBattleCharacters(
             batch, elapsed, engine.wave, engine.enemySpriteKey,
-            attackProg, heroHitProg, engine.enemy.isBoss, screenShake, offsetX, offsetY
+            attackProg, heroHitProg, engine.enemy.isBoss, screenShake, offsetX, offsetY,
+            heroDeathProgress, enemyDeathProgress
         )
         art.drawBattleEffects(batch, attackProg, heroHitProg)
     }
@@ -369,6 +404,15 @@ class BattleScreen(
                     240f, 397f, 340f, 0.86f, green, textShadow
                 )
             }
+        } else if (overlay == Overlay.PAUSE) {
+            GameFonts.drawMidlineCentered(
+                batch, displayFont, "PAUSED",
+                240f, 486f, 340f, 1.72f, goldBright, textShadow
+            )
+            GameFonts.drawMidlineCentered(
+                batch, font, "Your journey is safely paused.",
+                240f, 448f, 340f, 0.90f, parchmentBright, textShadow
+            )
         } else if (overlay == Overlay.DEFEAT) {
             GameFonts.drawMidlineCentered(
                 batch, displayFont, "THE JOURNEY ENDS",
@@ -408,7 +452,8 @@ class BattleScreen(
             BattleSceneLayout.PAUSE_SIZE, BattleSceneLayout.PAUSE_SIZE
         ) {
             progress.saveCheckpoint(engine)
-            onMenu()
+            overlay = Overlay.PAUSE
+            lastOverlayActive = null
         }
 
         // Bottom-left CLEAR button (returns selected tiles cleanly)
@@ -470,13 +515,25 @@ class BattleScreen(
         uiRoot.addActor(actionBar)
 
         continueButton = button("CONTINUE", theme.primaryButtonStyle, 98f, 322f, 284f, 62f) {
+            if (engine.advanceWave()) {
+                progress.saveCheckpoint(engine)
+                overlay = Overlay.NONE
+                terminalAnimation = null
+                terminalElapsed = 0f
+                heroDeathProgress = 0f
+                enemyDeathProgress = 0f
+                attackElapsed = -1f
+                heroHitDelay = -1f
+                heroHitElapsed = -1f
+                screenShake = 0f
+                status = "THE NEXT FOE AWAITS!"
+                statusColor = parchmentBright
+                lastOverlayActive = null
+            }
+        }
+        pauseResumeButton = button("RESUME", theme.primaryButtonStyle, 66f, 322f, 162f, 60f) {
             overlay = Overlay.NONE
-            attackElapsed = -1f
-            heroHitDelay = -1f
-            heroHitElapsed = -1f
-            screenShake = 0f
-            status = "THE NEXT FOE AWAITS!"
-            statusColor = parchmentBright
+            lastOverlayActive = null
         }
         retryButton = button("RETRY", theme.primaryButtonStyle, 66f, 322f, 162f, 60f) {
             onNewAdventure()
@@ -490,6 +547,7 @@ class BattleScreen(
         }
         retryButton.addActor(retryIcon)
         overlayMenuButton = button("MAIN MENU", theme.secondaryButtonStyle, 252f, 322f, 162f, 60f) {
+            if (!engine.isGameOver) progress.saveCheckpoint(engine)
             onMenu()
         }.apply {
             GameFonts.fitLabel(label, 140f, 0.98f)
@@ -520,14 +578,14 @@ class BattleScreen(
                     action()
                 }
             })
-            if (text == "CONTINUE" || text == "RETRY" || text == "MAIN MENU") isVisible = false
+            if (text == "CONTINUE" || text == "RESUME" || text == "RETRY" || text == "MAIN MENU") isVisible = false
         }
         parent.addActor(actor)
         return actor
     }
 
     private fun clearSelectedWord() {
-        if (overlay != Overlay.NONE || engine.selectedIndices.isEmpty()) return
+        if (overlay != Overlay.NONE || terminalAnimation != null || engine.selectedIndices.isEmpty()) return
         val previousPicks = engine.selectedIndices.toList()
         val trayStart = WordTrayLayout.startX(previousPicks.size)
         previousPicks.forEachIndexed { order, boardIndex ->
@@ -546,12 +604,12 @@ class BattleScreen(
     }
 
     private fun syncControls() {
-        val active = overlay == Overlay.NONE
+        val active = overlay == Overlay.NONE && terminalAnimation == null
         tileButtons.forEachIndexed { index, actor ->
             val selected = engine.isSelected(index)
-            val pressed = index == pressedTileIndex && !selected
+            val pressed = !selected && pressedTilesByPointer.values.any { it == index }
             val letter = engine.tiles[index]
-            val pressedChanged = (index == pressedTileIndex) != (index == lastPressedTileIndex)
+            val pressedChanged = lastTilePressed[index] != pressed
             if (lastTileLetters[index] != letter || lastTileSelected[index] != selected || pressedChanged) {
                 actor.setText(if (selected) "" else letter.toString())
                 if (!selected) {
@@ -566,6 +624,7 @@ class BattleScreen(
                 }
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
+                lastTilePressed[index] = pressed
             }
             actor.isVisible = active && index !in tileReturnFlights
             actor.isDisabled = !active
@@ -573,8 +632,6 @@ class BattleScreen(
             val newScale = 1f + pulse
             if (abs(actor.scaleX - newScale) > 0.0005f) actor.setScale(newScale)
         }
-        lastPressedTileIndex = pressedTileIndex
-
         if (lastOverlayActive != active) {
             listOf(attackButton, clearButton, pauseButton).forEach {
                 it.isVisible = active
@@ -583,8 +640,9 @@ class BattleScreen(
             attackIcon.isVisible = active
             clearIcon.isVisible = active
             continueButton.isVisible = overlay == Overlay.VICTORY
+            pauseResumeButton.isVisible = overlay == Overlay.PAUSE
             retryButton.isVisible = overlay == Overlay.DEFEAT
-            overlayMenuButton.isVisible = overlay == Overlay.DEFEAT
+            overlayMenuButton.isVisible = overlay == Overlay.DEFEAT || overlay == Overlay.PAUSE
             lastOverlayActive = active
             lastAttackReady = null
         }
@@ -598,7 +656,7 @@ class BattleScreen(
     }
 
     private fun chooseTile(index: Int) {
-        if (overlay != Overlay.NONE) return
+        if (overlay != Overlay.NONE || terminalAnimation != null) return
         val previousPicks = engine.selectedIndices.toList()
         val pickedOrder = previousPicks.indexOf(index)
         if (engine.selectTile(index)) {
@@ -665,9 +723,13 @@ class BattleScreen(
                 statusColor = green
                 attackElapsed = 0f
                 heroHitDelay = -1f
+                heroHitElapsed = -1f
+                terminalAnimation = Overlay.VICTORY
+                terminalElapsed = 0f
+                enemyDeathProgress = 0f
+                heroDeathProgress = 0f
                 screenShake = 0.24f
                 progress.saveCheckpoint(engine)
-                overlay = Overlay.VICTORY
                 lastOverlayActive = null
             }
             WordResultKind.DEFEAT -> {
@@ -675,17 +737,21 @@ class BattleScreen(
                 status = "POGO HAS FALLEN"
                 statusColor = red
                 attackElapsed = 0f
-                heroHitDelay = 0.22f
+                heroHitDelay = attackDuration
+                heroHitElapsed = -1f
+                terminalAnimation = Overlay.DEFEAT
+                terminalElapsed = 0f
+                heroDeathProgress = 0f
+                enemyDeathProgress = 0f
                 screenShake = 0.28f
                 progress.finishRun(engine)
-                overlay = Overlay.DEFEAT
                 lastOverlayActive = null
             }
         }
     }
 
     private fun drawSelectionFlights() {
-        if (overlay != Overlay.NONE ||
+        if (overlay != Overlay.NONE || terminalAnimation != null ||
             (engine.selectedIndices.isEmpty() && tileReturnFlights.isEmpty())
         ) return
         val selected = engine.selectedIndices
@@ -802,8 +868,21 @@ class BattleScreen(
     override fun keyDown(keycode: Int): Boolean {
         if (keycode != Input.Keys.BACK) return false
         audio.back()
-        if (!engine.isGameOver) progress.saveCheckpoint(engine)
-        onMenu()
+        when (overlay) {
+            Overlay.NONE -> {
+                if (!engine.isGameOver) progress.saveCheckpoint(engine)
+                overlay = Overlay.PAUSE
+                lastOverlayActive = null
+            }
+            Overlay.PAUSE -> {
+                overlay = Overlay.NONE
+                lastOverlayActive = null
+            }
+            Overlay.VICTORY, Overlay.DEFEAT -> {
+                if (!engine.isGameOver) progress.saveCheckpoint(engine)
+                onMenu()
+            }
+        }
         return true
     }
 
@@ -811,7 +890,7 @@ class BattleScreen(
     override fun keyTyped(character: Char) = false
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        if (overlay != Overlay.NONE || engine.isGameOver) return false
+        if (overlay != Overlay.NONE || terminalAnimation != null || engine.isGameOver) return false
         touchPoint.set(screenX.toFloat(), screenY.toFloat())
         viewport.unproject(touchPoint)
         val localX = touchPoint.x - offsetX
@@ -826,19 +905,15 @@ class BattleScreen(
 
         val boardIndex = BoardTileLayout.hitTest(localX, localY)
         if (boardIndex != null) {
-            pressedTileIndex = boardIndex
-            pressedPointer = pointer
+            pressedTilesByPointer[pointer] = boardIndex
             return true
         }
         return false
     }
 
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        if (pointer != pressedPointer || pressedTileIndex < 0) return false
-        val targetIndex = pressedTileIndex
-        pressedTileIndex = -1
-        pressedPointer = -1
-        if (overlay != Overlay.NONE || engine.isGameOver) return false
+        val targetIndex = pressedTilesByPointer.remove(pointer) ?: return false
+        if (overlay != Overlay.NONE || terminalAnimation != null || engine.isGameOver) return false
         touchPoint.set(screenX.toFloat(), screenY.toFloat())
         viewport.unproject(touchPoint)
         val localX = touchPoint.x - offsetX
@@ -850,10 +925,7 @@ class BattleScreen(
     }
 
     override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        if (pointer == pressedPointer) {
-            pressedTileIndex = -1
-            pressedPointer = -1
-        }
+        pressedTilesByPointer.remove(pointer)
         return false
     }
     override fun touchDragged(screenX: Int, screenY: Int, pointer: Int) = false

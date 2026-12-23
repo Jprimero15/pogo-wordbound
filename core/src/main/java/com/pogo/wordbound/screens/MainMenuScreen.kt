@@ -14,6 +14,7 @@ import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
@@ -52,6 +53,7 @@ class MainMenuScreen(
     private var elapsed = 0f
     private var offsetX = 0f
     private var offsetY = 0f
+    private var confirmationLayer: Group? = null
 
     private val night = Color(0.02f, 0.04f, 0.06f, 1f)
     private val goldBright = Color(1.00f, 0.86f, 0.42f, 1f)
@@ -75,7 +77,11 @@ class MainMenuScreen(
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     audio.uiClick()
-                    game.startNewAdventure()
+                    if (progress.hasContinue) {
+                        showNewAdventureConfirmation()
+                    } else {
+                        game.startNewAdventure()
+                    }
                 }
             })
         }
@@ -110,6 +116,7 @@ class MainMenuScreen(
     }
 
     override fun show() {
+        Gdx.input.setCatchKey(Input.Keys.BACK, true)
         Gdx.input.inputProcessor = input
     }
 
@@ -168,6 +175,74 @@ class MainMenuScreen(
 
         stage.act(frame)
         stage.draw()
+    }
+
+    private fun showNewAdventureConfirmation() {
+        if (confirmationLayer != null) return
+
+        val layer = Group().apply {
+            setBounds(0f, 0f, GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT)
+            touchable = Touchable.enabled
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    // Consume taps outside the panel so the menu cannot activate behind it.
+                }
+            })
+        }
+        val panel = Group().apply { setBounds(48f, 306f, 384f, 242f) }
+        panel.addActor(com.badlogic.gdx.scenes.scene2d.ui.Image(theme.modalPanelDrawable).apply {
+            setBounds(0f, 0f, 384f, 242f)
+            touchable = Touchable.disabled
+        })
+        panel.addActor(Label(
+            "START A NEW JOURNEY?",
+            Label.LabelStyle(displayFont, goldBright)
+        ).apply {
+            setAlignment(Align.center)
+            setBounds(24f, 164f, 336f, 34f)
+            GameFonts.fitLabel(this, 324f, 1.02f)
+            touchable = Touchable.disabled
+        })
+        panel.addActor(Label(
+            "Your saved journey will be replaced.",
+            Label.LabelStyle(font, parchment)
+        ).apply {
+            setAlignment(Align.center)
+            setBounds(24f, 120f, 336f, 28f)
+            GameFonts.fitLabel(this, 320f, 0.86f)
+            touchable = Touchable.disabled
+        })
+        panel.addActor(TextButton("CANCEL", theme.secondaryButtonStyle).apply {
+            setBounds(24f, 30f, 150f, 62f)
+            GameFonts.fitLabel(label, 136f, 0.92f)
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    audio.uiClick()
+                    dismissNewAdventureConfirmation()
+                }
+            })
+        })
+        panel.addActor(TextButton("START NEW", theme.primaryButtonStyle).apply {
+            setBounds(210f, 30f, 150f, 62f)
+            GameFonts.fitLabel(label, 136f, 0.92f)
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    audio.uiClick()
+                    dismissNewAdventureConfirmation()
+                    game.startNewAdventure()
+                }
+            })
+        })
+        layer.addActor(panel)
+        menuActions.touchable = Touchable.disabled
+        confirmationLayer = layer
+        uiRoot.addActor(layer)
+    }
+
+    private fun dismissNewAdventureConfirmation() {
+        confirmationLayer?.remove()
+        confirmationLayer = null
+        menuActions.touchable = Touchable.enabled
     }
 
     private fun updateCompositionLayout() {
