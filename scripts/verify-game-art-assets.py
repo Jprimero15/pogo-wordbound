@@ -85,6 +85,12 @@ if missing_catalog:
     raise SystemExit(f"AssetManager catalog omits runtime UI textures: {missing_catalog}")
 if not loaded_textures:
     raise SystemExit("No runtime UI textures declared in GameUiTheme.kt")
+tile_states_atlas = ILLUSTRATED_UI / "tile-states.png"
+if not tile_states_atlas.is_file():
+    raise SystemExit("Missing five-state board tile atlas: tile-states.png")
+if validate_png(tile_states_atlas) != (960, 192):
+    raise SystemExit("Unexpected dimensions for five-state board tile atlas: expected 960x192")
+
 for rel_path in loaded_textures:
     path = ROOT / "assets" / rel_path
     if not path.is_file():

@@ -13,12 +13,13 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 ## Features
 
 - Offline SCOWL/ESDB US English word library; no network access is required.
-- Free-order letter selection, tap-to-remove (on either the selected board cell or its word-tray slot), pressed-tile visual feedback (`tileIvoryPressed`), live word validation, and duplicate prevention per encounter.
+- Free-order letter selection with numbered pick order, tap-to-remove (on either the selected board cell or its word-tray slot), live dictionary validation, and duplicate prevention per encounter.
 - Equal base value for every letter; word-length damage and combo scaling, enemy counterattacks, bosses, XP, levels, gold, and encounter scaling.
 - Save schema version 6 persists the exact 4 × 5 board, enemy health, used words, HP, level, XP, combo, and the enemy heavy-strike turn cycle. A victory checkpoint resumes at the next wave without paying the reward twice. Older saves migrate cleanly, remove obsolete resource keys, and regenerate incompatible 7 × 5 boards.
 - Adaptive full-screen portrait composition based on a 480 × 854 virtual stage and `ExtendViewport`: the illustrated ruins backdrop recalculates its cover crop for extended viewport axes with no clear-color bands or stretching.
 - Top HUD layout anchored higher on both 16:9 and tall phones (`topHudLift` scales with `ExtendViewport` vertical bleed), placing hero/enemy nameplates, portraits, HP bars, chapter badge, and wave/score pill prominently at the top of the screen.
-- Illustrated ruins visual theme: bundled backdrop, Pogo hero sprite, distinct enemy sprites and portraits (`shadow-wolf`, `mossback`, `duskwing`, `thornroot`), gilded ornate 4 × 5 board frame, ivory/gold letter tiles, emerald `ATTACK` button with ready glow, beveled blue controls, glossy HP bars, and a balanced main menu layout.
+- Illustrated ruins visual theme: bundled backdrop, Pogo hero sprite, distinct enemy sprites and portraits (`shadow-wolf`, `mossback`, `duskwing`, `thornroot`), gilded ornate 4 × 5 board frame, large carved timber-and-gold tiles, emerald `ATTACK` button with ready glow, beveled blue controls, glossy HP bars, and a balanced main menu layout.
+- Five 2D letter-tile states in one compact sprite atlas: normal, pressed, numbered selected, valid-word green, and brief invalid-word red feedback.
 - Responsive combat presentation: independent hero lunge / enemy recoil / enemy counterattack timelines, uniform-scale idle breathing, ground-contact shadows, golden boss aura, Kenney CC0 slash/spark combat VFX, and modal victory/defeat cards.
 - Local CC0 audio cues for tile selection/undo, UI clicks, invalid words, attacks, victories, and defeats. Sound mute and optional light haptics are persisted from the pause menu.
 - Victory/defeat presentations sequence the attack, counterattack where applicable, character fade, and modal. Pause provides Resume, Sound, Haptics, and Main Menu. Android Back pauses combat and exits from the menu.
@@ -61,7 +62,7 @@ Android CI runs `verify-game-art-assets.py`, unit tests, lint, a debug APK, mini
 - **`core`**: dictionary, deterministic battle domain model (`BattleEngine`), progression persistence (`GameProgress`), AssetManager loading, shared fonts/theme/art, layout contracts, and Scene2D screens. Battle presentation is split across `BattleInputController`, `TileFlightAnimator`, `BattleHudRenderer`, and `BattleOverlayRenderer`.
 - **`android`**: Android launcher, portrait manifest, lifecycle, and native packaging.
 - **`assets/data/dictionary`**: offline SCOWL/ESDB wordlist and license.
-- **`assets/images/illustrated`**: ruins backdrop, character sprites, portraits, ornate board frame, and UI textures.
+- **`assets/images/illustrated`**: ruins backdrop, character sprites, portraits, ornate board frame, five-state tile atlas, and UI textures.
 - **`assets/images/ui`**: `round_brown_dark.png` shadow texture and license.
 - **`assets/images/effects`**: Kenney CC0 slash/star combat VFX sprites.
 - **`assets/audio/sfx`**: Kenney CC0 OGG sound cues.
@@ -73,7 +74,7 @@ The bundled SCOWL/ESDB size-60 wordlist is pinned to release `rel-2026.02.25`. T
 
 ## UI and typography
 
-`BoardTileLayout`, `BattleSceneLayout`, `WordTrayLayout`, and `MenuSceneLayout` own all portrait composition geometry and are regression-tested without a GL context. Board touches are hit-tested against `BoardTileLayout` before Scene2D dispatch, showing `tileIvoryPressed` on press and committing selection on release inside the same tile.
+`BoardTileLayout`, `BattleSceneLayout`, `WordTrayLayout`, and `MenuSceneLayout` own all portrait composition geometry and are regression-tested without a GL context. The 4 × 5 board uses 72 × 72 logical tile cells with 6-unit horizontal and 4-unit vertical gutters; the 15-slot word tray uses 22 × 22 cells. Board touches are hit-tested against `BoardTileLayout` before Scene2D dispatch, showing the pressed sprite on press and committing selection on release inside the same tile. Selected letters show their tap order; valid words turn green and rejected words briefly flash red. The five 192 × 192 regions are sliced from `tile-states.png` (960 × 192).
 
 Text uses the bundled Roboto Condensed variable TTF via `gdx-freetype`, rasterized at 4× display density with linear filtering and uniform scaling (never horizontally stretched). NinePatch drawables preserve corners for health bars and ornate modal panels. The font is distributed under the SIL Open Font License 1.1 (`assets/fonts/RobotoCondensed-OFL.txt`).
 
@@ -84,7 +85,7 @@ Text uses the bundled Roboto Condensed variable TTF via `gdx-freetype`, rasteriz
 - **Kenney Particle Pack:** CC0 `slash-01.png` and `star-01.png` under `assets/images/effects/`.
 - **Kenney audio:** CC0 Interface Sounds and Impact Sounds OGG clips under `assets/audio/sfx/`.
 
-`scripts/verify-game-art-assets.py` checks JPEG/PNG integrity and CRCs, every texture referenced by `GameUiTheme.kt` and its AssetManager catalog, character/art catalog wiring, VFX, OGG headers, 4 × 5 and tray invariants, and obsolete spell/tonic guards with no network access.
+`scripts/verify-game-art-assets.py` checks JPEG/PNG integrity and CRCs, the 960 × 192 five-state tile atlas, every texture referenced by `GameUiTheme.kt` and its AssetManager catalog, character/art catalog wiring, VFX, OGG headers, 4 × 5 and tray invariants, and obsolete spell/tonic guards with no network access.
 
 ## Original creative direction
 

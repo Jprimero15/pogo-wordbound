@@ -11,16 +11,16 @@ class BoardTileLayoutTest {
         assertEquals(4, BoardTileLayout.COLUMNS)
         assertEquals(5, BoardTileLayout.ROWS)
         assertEquals(20, BoardTileLayout.TILE_COUNT)
-        assertEquals(64f, BoardTileLayout.TILE_SIZE, 0f)
+        assertEquals(72f, BoardTileLayout.TILE_SIZE, 0f)
         assertEquals(BoardTileLayout.TILE_WIDTH, BoardTileLayout.TILE_HEIGHT, 0f)
-        assertEquals(48f, BoardTileLayout.LABEL_MAX_WIDTH, 0f)
+        assertEquals(56f, BoardTileLayout.LABEL_MAX_WIDTH, 0f)
         assertTrue(BoardTileLayout.LABEL_MAX_WIDTH < BoardTileLayout.TILE_WIDTH)
-        assertEquals(274f, BoardTileLayout.BOARD_WIDTH, 0f)
-        assertEquals(344f, BoardTileLayout.BOARD_HEIGHT, 0f)
+        assertEquals(306f, BoardTileLayout.BOARD_WIDTH, 0f)
+        assertEquals(376f, BoardTileLayout.BOARD_HEIGHT, 0f)
     }
 
     @Test
-    fun boardCellsUseExactSixUnitGuttersOnBothAxes() {
+    fun boardCellsUseSixUnitHorizontalAndFourUnitVerticalGutters() {
         for (index in 0 until BoardTileLayout.TILE_COUNT) {
             if (index % BoardTileLayout.COLUMNS != BoardTileLayout.COLUMNS - 1) {
                 val gap = BoardTileLayout.tileX(index + 1) -
@@ -34,21 +34,23 @@ class BoardTileLayoutTest {
                 assertEquals(BoardTileLayout.GAP_Y, gap, 0f)
             }
         }
-        assertEquals(103f, BoardTileLayout.BOARD_X, 0f)
-        assertEquals(160f, BoardTileLayout.BOARD_Y, 0f)
+        assertEquals(87f, BoardTileLayout.BOARD_X, 0f)
+        assertEquals(144f, BoardTileLayout.BOARD_Y, 0f)
     }
 
     @Test
     fun boardLeavesTheWordTrayClearAndFitsInsideItsFrame() {
         val boardTop = BoardTileLayout.BOARD_Y + BoardTileLayout.BOARD_HEIGHT
         val trayBottom = WordTrayLayout.CENTER_Y - WordTrayLayout.SLOT_HEIGHT / 2f
-        assertTrue(boardTop < trayBottom)
+        assertEquals(17f, trayBottom - boardTop, 0f)
         assertTrue(BoardTileLayout.BOARD_Y >= BattleSceneLayout.BOARD_PANEL_Y)
         assertTrue(boardTop <= BattleSceneLayout.BOARD_PANEL_Y + BattleSceneLayout.BOARD_PANEL_HEIGHT)
         assertTrue(BoardTileLayout.BOARD_X >= BattleSceneLayout.BOARD_PANEL_X)
         assertTrue(BoardTileLayout.BOARD_X + BoardTileLayout.BOARD_WIDTH <=
             BattleSceneLayout.BOARD_PANEL_X + BattleSceneLayout.BOARD_PANEL_WIDTH)
 
+        assertEquals(22f, WordTrayLayout.SLOT_WIDTH, 0f)
+        assertEquals(22f, WordTrayLayout.SLOT_HEIGHT, 0f)
         val trayStart = WordTrayLayout.startX(15)
         val trayEnd = trayStart + 15 * WordTrayLayout.SLOT_WIDTH + 14 * WordTrayLayout.SLOT_GAP
         assertTrue(trayStart >= BattleSceneLayout.WORD_TRAY_PANEL_X)

@@ -14,6 +14,7 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
@@ -75,6 +76,7 @@ class BattleScreen(
     private val input = InputMultiplexer(inputController, stage)
 
     private val tileButtons = ArrayList<TextButton>(BattleEngine.TILE_COUNT)
+    private val tileOrderLabels = ArrayList<Label>(BattleEngine.TILE_COUNT)
     private lateinit var attackButton: TextButton
     private lateinit var attackIcon: Image
     private lateinit var clearButton: TextButton
@@ -110,6 +112,11 @@ class BattleScreen(
     private val lastTileLetters = CharArray(BattleEngine.TILE_COUNT) { '#' }
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
     private val lastTilePressed = BooleanArray(BattleEngine.TILE_COUNT)
+    private val lastTileValid = BooleanArray(BattleEngine.TILE_COUNT)
+    private val lastTileInvalid = BooleanArray(BattleEngine.TILE_COUNT)
+    private val lastTileOrder = IntArray(BattleEngine.TILE_COUNT) { -1 }
+    private val invalidFlashIndices = HashSet<Int>()
+    private var invalidFlashUntil = -1f
 
     private data class FloatingDamage(
         val text: String, val x: Float, val y: Float, val startedAt: Float, val color: Color
@@ -360,6 +367,22 @@ class BattleScreen(
             }
             tileButtons.add(button)
             uiRoot.addActor(button)
+            val orderLabel = Label(
+                "",
+                Label.LabelStyle(displayFont, Color(0.30f, 0.16f, 0.035f, 1f))
+            ).apply {
+                touchable = Touchable.disabled
+                setAlignment(Align.center)
+                setFontScale(0.64f)
+                setBounds(
+                    x + BoardTileLayout.TILE_WIDTH - 20f,
+                    y + BoardTileLayout.TILE_HEIGHT - 20f,
+                    18f, 18f
+                )
+                isVisible = false
+            }
+            tileOrderLabels.add(orderLabel)
+            uiRoot.addActor(orderLabel)
         }
 
         // Circular Pause/Menu button on the left stone ruin wall
@@ -537,6 +560,8 @@ class BattleScreen(
             )
         }
         engine.clearSelection()
+        invalidFlashIndices.clear()
+        invalidFlashUntil = -1f
         audio.undoTile()
         status = "SELECTION CLEARED"
         statusColor = parchmentBright
@@ -547,9 +572,14 @@ class BattleScreen(
         tileButtons.forEachIndexed { index, actor ->
             val selected = engine.isSelected(index)
             val pressed = !selected && inputController.isTilePressed(index)
+            val valid = selected && engine.canSubmitWord
+            val invalid = elapsed < invalidFlashUntil && index in invalidFlashIndices
+            val order = engine.selectedIndices.indexOf(index)
             val letter = engine.tiles[index]
-            val pressedChanged = lastTilePressed[index] != pressed
-            if (lastTileLetters[index] != letter || lastTileSelected[index] != selected || pressedChanged) {
+            val stateChanged = lastTileLetters[index] != letter ||
+                lastTileSelected[index] != selected || lastTilePressed[index] != pressed ||
+                lastTileValid[index] != valid || lastTileInvalid[index] != invalid
+            if (stateChanged) {
                 actor.setText(if (selected) "" else letter.toString())
                 if (!selected) {
                     GameFonts.fitLabel(
@@ -557,6 +587,8 @@ class BattleScreen(
                     )
                 }
                 actor.style = when {
+                    invalid -> theme.invalidTileStyle
+                    valid -> theme.validTileStyle
                     selected -> theme.selectedTileStyle
                     pressed -> theme.pressedTileStyle
                     else -> theme.tileStyle
@@ -564,7 +596,15 @@ class BattleScreen(
                 lastTileLetters[index] = letter
                 lastTileSelected[index] = selected
                 lastTilePressed[index] = pressed
+                lastTileValid[index] = valid
+                lastTileInvalid[index] = invalid
             }
+            if (lastTileOrder[index] != order) {
+                tileOrderLabels[index].setText(if (order >= 0) (order + 1).toString() else "")
+                lastTileOrder[index] = order
+            }
+            tileOrderLabels[index].isVisible = selected && overlay == BattleOverlay.NONE &&
+                terminalAnimation == null
             actor.isVisible = overlay == BattleOverlay.NONE && !tileFlightAnimator.isReturning(index)
             actor.isDisabled = !active
             actor.y = BoardTileLayout.tileY(index) + tileFlightAnimator.refillDropOffset(index, elapsed)
@@ -604,6 +644,8 @@ class BattleScreen(
 
     private fun chooseTile(index: Int) {
         if (overlay != BattleOverlay.NONE || terminalAnimation != null) return
+        invalidFlashIndices.clear()
+        invalidFlashUntil = -1f
         val previousPicks = engine.selectedIndices.toList()
         val pickedOrder = previousPicks.indexOf(index)
         if (engine.selectTile(index)) {
@@ -632,6 +674,17 @@ class BattleScreen(
     private fun submitSelectedWord() {
         val consumedIndices = engine.selectedIndices.toList()
         val result = engine.submitWord()
+        if (result.kind == WordResultKind.TOO_SHORT ||
+            result.kind == WordResultKind.NOT_A_WORD ||
+            result.kind == WordResultKind.ALREADY_USED
+        ) {
+            invalidFlashIndices.clear()
+            invalidFlashIndices.addAll(consumedIndices)
+            invalidFlashUntil = elapsed + 0.48f
+        } else {
+            invalidFlashIndices.clear()
+            invalidFlashUntil = -1f
+        }
         showResult(result)
         if (result.kind == WordResultKind.ATTACK || result.kind == WordResultKind.VICTORY) {
             tileFlightAnimator.startRefill(consumedIndices, elapsed)

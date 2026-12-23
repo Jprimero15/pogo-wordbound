@@ -14,7 +14,9 @@ Files:
 - enemy-mossback.png, portrait-mossback.png
 - enemy-duskwing.png, portrait-duskwing.png
 - enemy-thornroot.png, portrait-thornroot.png
-- ui/*.png (ivory/gold letter tiles, ornate word tray, green ATTACK pill,
+- ui/tile-states.png (960x192 horizontal atlas containing five purpose-built
+  192x192 board states: normal, pressed, selected, valid, and invalid)
+- ui/*.png (ornate word tray, green ATTACK pill,
   blue bevel controls, circular pause button, nameplates, chapter badge,
   wave/score pill, words counter panel, glossy HP bars, crossed swords,
   refresh icon, word glow streak, and ornate modal panel)

@@ -27,9 +27,12 @@ class GameUiTheme(
     val font: BitmapFont = sharedBoldFont ?: GameFonts.createBold()
 
     private val boardFrame = texture("images/illustrated/board-frame-ornate.png")
-    private val tileIvory = texture("images/illustrated/ui/tile-ivory.png")
-    private val tileIvoryPressed = texture("images/illustrated/ui/tile-ivory-pressed.png")
-    private val tileGoldSelected = texture("images/illustrated/ui/tile-gold-selected.png")
+    private val tileStates = texture("images/illustrated/ui/tile-states.png")
+    private val tileNormalRegion = TextureRegion(tileStates, 0, 0, 192, 192)
+    private val tilePressedRegion = TextureRegion(tileStates, 192, 0, 192, 192)
+    private val tileSelectedRegion = TextureRegion(tileStates, 384, 0, 192, 192)
+    private val tileValidRegion = TextureRegion(tileStates, 576, 0, 192, 192)
+    private val tileInvalidRegion = TextureRegion(tileStates, 768, 0, 192, 192)
     private val tileTray = texture("images/illustrated/ui/tile-tray.png")
     private val wordTrayBar = texture("images/illustrated/ui/word-tray-bar.png")
     private val attackGreen = texture("images/illustrated/ui/btn-attack-green.png")
@@ -73,11 +76,13 @@ class GameUiTheme(
     val refreshIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(refreshIcon))
     private val pauseDrawable: Drawable = TextureRegionDrawable(TextureRegion(pauseRound))
     private val trayTileDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileTray))
-    private val selectedLetterTileDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileGoldSelected))
+    private val selectedLetterTileDrawable: Drawable = TextureRegionDrawable(tileSelectedRegion)
 
     val tileStyle: TextButtonStyle
     val pressedTileStyle: TextButtonStyle
     val selectedTileStyle: TextButtonStyle
+    val validTileStyle: TextButtonStyle
+    val invalidTileStyle: TextButtonStyle
     val primaryButtonStyle: TextButtonStyle
     val secondaryButtonStyle: TextButtonStyle
     val disabledButtonStyle: TextButtonStyle
@@ -86,9 +91,11 @@ class GameUiTheme(
     val attackReadyStyle: TextButtonStyle
 
     init {
-        val tileUp = TextureRegionDrawable(TextureRegion(tileIvory))
-        val tileDown = TextureRegionDrawable(TextureRegion(tileIvoryPressed))
-        val selectedUp = TextureRegionDrawable(TextureRegion(tileGoldSelected))
+        val tileUp = TextureRegionDrawable(tileNormalRegion)
+        val tileDown = TextureRegionDrawable(tilePressedRegion)
+        val selectedUp = TextureRegionDrawable(tileSelectedRegion)
+        val validUp = TextureRegionDrawable(tileValidRegion)
+        val invalidUp = TextureRegionDrawable(tileInvalidRegion)
         val greenUp = TextureRegionDrawable(TextureRegion(attackGreen))
         val greenDown = TextureRegionDrawable(TextureRegion(attackGreenPressed))
         val blueUp = TextureRegionDrawable(TextureRegion(blueButton))
@@ -97,6 +104,8 @@ class GameUiTheme(
         tileStyle = style(tileUp, tileDown, Color(0.16f, 0.09f, 0.03f, 1f))
         pressedTileStyle = style(tileDown, tileDown, Color(0.16f, 0.09f, 0.03f, 1f))
         selectedTileStyle = style(selectedUp, tileDown, Color(0.24f, 0.12f, 0.02f, 1f))
+        validTileStyle = style(validUp, validUp, Color(0.08f, 0.20f, 0.07f, 1f))
+        invalidTileStyle = style(invalidUp, invalidUp, Color(0.34f, 0.06f, 0.04f, 1f))
         primaryButtonStyle = style(greenUp, greenDown, Color.WHITE)
         secondaryButtonStyle = style(blueUp, blueDown, Color.WHITE)
         disabledButtonStyle = TextButtonStyle().apply {

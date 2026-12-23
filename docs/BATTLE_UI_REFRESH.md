@@ -4,9 +4,9 @@
 
 - Orientation: Android portrait (`ExtendViewport`, 480 × 854 logical world).
 - Board: 4 columns × 5 rows, 20 tiles, row-major engine indexing (`BoardTileLayout`).
-- Tile cells: 64 × 64 logical units with 6-unit gutters (`BOARD_X = 103`, `BOARD_Y = 160`).
+- Tile cells: 72 × 72 logical units with 6-unit horizontal / 4-unit vertical gutters (`BOARD_X = 87`, `BOARD_Y = 144`); the 306 × 376 grid fills the frame's inner board opening.
 - Ornate board frame: 344 × 376 logical units (`BOARD_PANEL_X = 68`, `BOARD_PANEL_Y = 144`).
-- Word tray: up to 15 square 20 × 20 slots with 2-unit gaps (`WordTrayLayout.CENTER_Y = 548`) inside a 388 × 48 wooden bar.
+- Word tray: up to 15 square 22 × 22 slots with 2-unit gaps (`WordTrayLayout.CENTER_Y = 548`) inside a 388 × 48 wooden bar; a maximum-length word spans 358 logical units.
 - Top HUD cluster (`BattleSceneLayout`), additionally raised by `topHudLift()` (`72%` of `ExtendViewport` vertical bleed) on tall displays:
   - Center chapter badge: `120 × 50` at `y = 800`.
   - Wave / score pill: `96 × 44` at `y = 756`.
@@ -20,7 +20,7 @@
 ## Visual treatment
 
 - Illustrated ruins backdrop (`backdrop-ruins.jpg`) with subtle per-chapter atmospheric tinting.
-- Ivory wooden tiles (`tile-ivory.png`), depressed pressed state (`tile-ivory-pressed.png`), and gold selected state (`tile-gold-selected.png`) with soft offset shadows (`round_brown_dark.png`).
+- Five dedicated 192 × 192 tile regions sliced left-to-right from the 960 × 192 `tile-states.png` atlas: carved timber normal, pressed, numbered gold selected, valid-word green, and invalid-word red, all with soft offset shadows (`round_brown_dark.png`).
 - High-contrast white/gold fitted Roboto Condensed typography with subtle drop shadows and no horizontal stretching.
 - NinePatch health bar tracks/fills and ornate modal panel.
 - Distinct illustrated character sprites and HUD portraits for Pogo and all four enemy archetypes (`shadow-wolf`, `mossback`, `duskwing`, `thornroot`).
@@ -32,4 +32,4 @@ All runtime art, fonts, audio, and dictionary data are vendored under `assets/`.
 
 ## Save migration
 
-Save schema version 5 uses the 4 × 5 (20-letter) board format. Wave, score, gold, HP, enemy HP, used-word history, level, and XP carry over from earlier versions. Any saved board string with an incompatible length or invalid characters is discarded and regenerated on Continue, and persisted wave/level values are clamped to `BattleEngine.MAX_WAVE` / `BattleEngine.MAX_LEVEL`.
+Save schema version 6 uses the 4 × 5 (20-letter) board format. Wave, score, gold, HP, enemy HP, used-word history, level, and XP carry over from earlier versions. Any saved board string with an incompatible length or invalid characters is discarded and regenerated on Continue, and persisted wave/level values are clamped to `BattleEngine.MAX_WAVE` / `BattleEngine.MAX_LEVEL`.
