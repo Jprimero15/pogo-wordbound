@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Disposable
 import com.pogo.wordbound.config.GameConfig
 import kotlin.math.ceil
@@ -105,14 +106,12 @@ internal object GameFonts {
         val drawX = centerX - drawLayout.width / 2f
         val drawY = centerY + drawLayout.height / 2f
         if (shadowOffset > 0f) {
-            for (index in 0 until drawLayout.runs.size) {
-                drawLayout.runs.get(index).color.set(shadowColor)
-            }
+            font.color = shadowColor
+            drawLayout.setText(font, text, shadowColor, 0f, Align.left, false)
             font.draw(batch, drawLayout, drawX + shadowOffset, drawY - shadowOffset)
         }
-        for (index in 0 until drawLayout.runs.size) {
-            drawLayout.runs.get(index).color.set(color)
-        }
+        font.color = color
+        drawLayout.setText(font, text, color, 0f, Align.left, false)
         font.draw(batch, drawLayout, drawX, drawY)
     }
 
