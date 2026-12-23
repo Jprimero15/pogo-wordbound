@@ -3,6 +3,7 @@ package com.pogo.wordbound.progression
 import com.badlogic.gdx.Preferences
 import com.pogo.wordbound.dictionary.SetWordDictionary
 import com.pogo.wordbound.game.BattleEngine
+import com.pogo.wordbound.game.WordResultKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -118,6 +119,40 @@ class GameProgressTest {
         assertEquals(0, progress.continueEnemyTurns)
         assertEquals(3, progress.bestWave)
         assertEquals(150, progress.bestScore)
+    }
+
+    @Test
+    fun victoryCheckpointRestoresAtNextWaveWithoutReplayingRewards() {
+        val preferences = InMemoryPreferences()
+        val progress = GameProgress(preferences)
+        val dictionary = SetWordDictionary(listOf("cat", "dog"))
+        val engine = BattleEngine(dictionary, Random(76), initialEnemyHealth = 24)
+        listOf('C', 'A', 'T').forEachIndexed { index, letter -> engine.tiles[index] = letter }
+        listOf(0, 1, 2).forEach(engine::selectTile)
+
+        assertEquals(WordResultKind.VICTORY, engine.submitWord().kind)
+        val awardedGold = engine.gold
+        progress.saveCheckpoint(engine)
+
+        assertEquals(2, progress.continueWave)
+        assertEquals(0, progress.continueEnemyHealth)
+        assertEquals(awardedGold, progress.continueGold)
+        assertEquals(2, progress.bestWave)
+
+        val restored = BattleEngine(
+            dictionary = dictionary,
+            random = Random(77),
+            initialWave = progress.continueWave,
+            initialGold = progress.continueGold,
+            initialHeroHealth = progress.continueHeroHealth,
+            initialEnemyHealth = progress.continueEnemyHealth.takeIf { it > 0 },
+            initialBoard = progress.continueBoard,
+            initialEnemyTurns = progress.continueEnemyTurns
+        )
+        assertEquals(2, restored.wave)
+        assertTrue(restored.enemyHealth > 0)
+        assertEquals(awardedGold, restored.gold)
+        assertFalse(restored.awaitingWaveAdvance)
     }
 
     @Test

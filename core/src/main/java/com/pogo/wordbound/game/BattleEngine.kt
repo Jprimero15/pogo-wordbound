@@ -146,7 +146,7 @@ class BattleEngine(
     private var enemyTurns = initialEnemyTurns.coerceAtLeast(0) % 3
 
     val enemyTurnsForSave: Int
-        get() = enemyTurns
+        get() = enemyTurns % 3
 
     val selectedWordAlreadyUsed: Boolean
         get() = selectedWord.length in 3..MAX_WORD_LENGTH &&

@@ -871,6 +871,7 @@ class BattleScreen(
         when (overlay) {
             Overlay.NONE -> {
                 if (!engine.isGameOver) progress.saveCheckpoint(engine)
+                pressedTilesByPointer.clear()
                 overlay = Overlay.PAUSE
                 lastOverlayActive = null
             }

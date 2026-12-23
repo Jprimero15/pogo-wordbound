@@ -135,6 +135,27 @@ class BattleEngineTest {
     }
 
     @Test
+    fun heavyStrikeCounterSurvivesSaveAndResumesAtTheCorrectTurn() {
+        val heavyCycle = BattleEngine(
+            dictionary, Random(333), initialEnemyTurns = 2, initialEnemyHealth = Int.MAX_VALUE
+        )
+        val freshCycle = BattleEngine(
+            dictionary, Random(333), initialEnemyTurns = 0, initialEnemyHealth = Int.MAX_VALUE
+        )
+        listOf(heavyCycle, freshCycle).forEach { engine ->
+            putWord(engine, "CAT", intArrayOf(0, 9, 19))
+            listOf(0, 9, 19).forEach(engine::selectTile)
+        }
+
+        val heavyDamage = heavyCycle.submitWord().enemyDamage
+        val regularDamage = freshCycle.submitWord().enemyDamage
+
+        assertEquals(5, heavyDamage - regularDamage)
+        assertEquals(0, heavyCycle.enemyTurnsForSave)
+        assertEquals(1, freshCycle.enemyTurnsForSave)
+    }
+
+    @Test
     fun invalidWordDoesNotGiveEnemyAFreeTurn() {
         val engine = BattleEngine(SetWordDictionary(emptyList()), Random(21))
         putWord(engine, "XYZ", intArrayOf(0, 9, 19))
