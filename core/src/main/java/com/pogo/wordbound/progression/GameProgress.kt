@@ -9,7 +9,7 @@ import com.pogo.wordbound.game.BattleEngine
  */
 class GameProgress(private val preferences: Preferences) {
     companion object {
-        private const val SAVE_VERSION = 5
+        private const val SAVE_VERSION = 6
         private const val KEY_VERSION = "saveVersion"
     }
 
@@ -36,6 +36,7 @@ class GameProgress(private val preferences: Preferences) {
     val continueLevel: Int get() = preferences.getInteger("continueLevel", 1).coerceIn(1, BattleEngine.MAX_LEVEL)
     val continueExperience: Int get() = preferences.getInteger("continueExperience", 0).coerceAtLeast(0)
     val continueCombo: Int get() = preferences.getInteger("continueCombo", 0).coerceIn(0, 8)
+    val continueEnemyTurns: Int get() = preferences.getInteger("continueEnemyTurns", 0).coerceIn(0, 2)
 
     fun startNewRun() {
         preferences.putInteger(KEY_VERSION, SAVE_VERSION)
@@ -51,6 +52,7 @@ class GameProgress(private val preferences: Preferences) {
         preferences.putInteger("continueLevel", 1)
         preferences.putInteger("continueExperience", 0)
         preferences.putInteger("continueCombo", 0)
+        preferences.putInteger("continueEnemyTurns", 0)
         preferences.flush()
     }
 
@@ -58,7 +60,7 @@ class GameProgress(private val preferences: Preferences) {
         if (engine.isGameOver) return
         preferences.putInteger(KEY_VERSION, SAVE_VERSION)
         preferences.putBoolean("hasContinue", true)
-        preferences.putInteger("continueWave", engine.wave)
+        preferences.putInteger("continueWave", engine.checkpointWave)
         preferences.putInteger("continueScore", engine.score)
         preferences.putInteger("continueGold", engine.gold)
         preferences.putInteger("continueHeroHealth", engine.heroHealth)
@@ -69,7 +71,8 @@ class GameProgress(private val preferences: Preferences) {
         preferences.putInteger("continueLevel", engine.level)
         preferences.putInteger("continueExperience", engine.experience)
         preferences.putInteger("continueCombo", engine.combo)
-        preferences.putInteger("bestWave", maxOf(bestWave, engine.wave))
+        preferences.putInteger("continueEnemyTurns", engine.enemyTurnsForSave)
+        preferences.putInteger("bestWave", maxOf(bestWave, engine.checkpointWave))
         preferences.putInteger("bestScore", maxOf(bestScore, engine.score))
         preferences.flush()
     }
@@ -81,6 +84,7 @@ class GameProgress(private val preferences: Preferences) {
         preferences.putInteger("bestScore", maxOf(bestScore, engine.score))
         preferences.putString("continueUsedWords", "")
         preferences.putString("continueBoard", "")
+        preferences.putInteger("continueEnemyTurns", 0)
         preferences.flush()
     }
 
@@ -110,6 +114,10 @@ class GameProgress(private val preferences: Preferences) {
             ) {
                 preferences.putString("continueBoard", "")
             }
+        }
+        if (storedVersion < 6 && !preferences.contains("continueEnemyTurns")) {
+            // Older checkpoints did not persist the third-turn heavy-strike cycle.
+            preferences.putInteger("continueEnemyTurns", 0)
         }
         preferences.putInteger(KEY_VERSION, SAVE_VERSION)
         preferences.flush()

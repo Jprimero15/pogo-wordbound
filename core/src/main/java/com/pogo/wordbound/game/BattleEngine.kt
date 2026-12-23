@@ -51,7 +51,8 @@ class BattleEngine(
     initialLevel: Int = 1,
     initialExperience: Int = 0,
     initialCombo: Int = 0,
-    initialBoard: String? = null
+    initialBoard: String? = null,
+    initialEnemyTurns: Int = 0
 ) {
     companion object {
         const val COLUMNS = GameConfig.BOARD_COLUMNS
@@ -67,17 +68,6 @@ class BattleEngine(
             "eeeeeeeeeeeeeeaaaaaaaaaaaaiiiiiiiiii" +
             "ooooooooonnnnnnrrrrrrrrttttttttllllll" +
             "ssssssssuuuuuuddddgggbbbccmmppffhhvvwwyykjxqz"
-        // A broad reserve keeps short-word refills from exhausting the same
-        // ten starter words during a long encounter.
-        private val PLAYABLE_SEEDS = listOf(
-            "cat", "dog", "sun", "fox", "map", "run", "red", "win", "tree", "play",
-            "ant", "art", "age", "air", "act", "bat", "bed", "bee", "big", "bit",
-            "box", "boy", "bus", "car", "cup", "day", "eat", "egg", "fan", "far",
-            "fit", "fun", "hat", "hit", "ice", "jam", "job", "key", "kid", "leg",
-            "log", "man", "net", "pen", "pet", "pig", "pot", "rat", "row", "sea",
-            "set", "sit", "sky", "son", "tag", "tap", "tea", "ten", "toy", "use",
-            "van", "web", "yes", "zip"
-        )
         private val ENEMIES = listOf(
             EnemyProfile("Shadow Wolf", "The red-eyed hunter of the Forgotten Ruins", 64, 6, 9),
             EnemyProfile("Mossback", "A guardian wrapped in living bark", 76, 7, 10),
@@ -146,7 +136,17 @@ class BattleEngine(
     var isGameOver: Boolean = false
         private set
 
-    private var enemyTurns = 0
+    var awaitingWaveAdvance: Boolean = false
+        private set
+
+    /** The next wave to restore when checkpointing during the victory screen. */
+    val checkpointWave: Int
+        get() = if (awaitingWaveAdvance) (wave + 1).coerceAtMost(MAX_WAVE) else wave
+
+    private var enemyTurns = initialEnemyTurns.coerceAtLeast(0) % 3
+
+    val enemyTurnsForSave: Int
+        get() = enemyTurns
 
     val selectedWordAlreadyUsed: Boolean
         get() = selectedWord.length in 3..MAX_WORD_LENGTH &&
@@ -154,6 +154,7 @@ class BattleEngine(
 
     val canSubmitWord: Boolean
         get() = !isGameOver &&
+            !awaitingWaveAdvance &&
             selectedWord.length in 3..MAX_WORD_LENGTH &&
             !selectedWordAlreadyUsed &&
             dictionary.contains(selectedWord)
@@ -199,7 +200,7 @@ class BattleEngine(
     fun isSelected(index: Int): Boolean = index in chosenTiles
 
     fun selectTile(index: Int): Boolean {
-        if (isGameOver || index !in tiles.indices) return false
+        if (isGameOver || awaitingWaveAdvance || index !in tiles.indices) return false
         val existing = chosenTiles.indexOf(index)
         if (existing >= 0) {
             // A picked tile is an undo point: return it and every later pick.
@@ -224,6 +225,7 @@ class BattleEngine(
 
     fun submitWord(): WordResult {
         if (isGameOver) return WordResult(WordResultKind.DEFEAT)
+        if (awaitingWaveAdvance) return WordResult(WordResultKind.VICTORY, enemyName = enemy.name)
         val word = selectedWord
         if (word.length < 3) {
             clearSelection()
@@ -272,6 +274,7 @@ class BattleEngine(
         gold = 0
         wordsPlayed = 0
         isGameOver = false
+        awaitingWaveAdvance = false
         enemyTurns = 0
         usedWords.clear()
         clearSelection()
@@ -288,11 +291,10 @@ class BattleEngine(
         heroHealth = (heroHealth + 24).coerceAtMost(heroMaxHealth)
         usedWords.clear()
         combo = 0
-        wave = (wave + 1).coerceAtMost(MAX_WAVE)
         enemyTurns = 0
-        spawnEnemy(wave)
-        // The puzzle carries into the next encounter; only the winning
-        // word's cells were refilled before the transition.
+        awaitingWaveAdvance = true
+        // Keep the defeated enemy and current wave visible until Continue.
+        // Checkpointing uses checkpointWave so a quit here resumes correctly.
         return WordResult(
             kind = WordResultKind.VICTORY,
             word = word,
@@ -302,6 +304,18 @@ class BattleEngine(
             rewardXp = rewardXp,
             levelUps = levels
         )
+    }
+
+    /**
+     * Advances to the next encounter after the victory presentation.
+     * Rewards are granted only in winEnemy(), never here.
+     */
+    fun advanceWave(): Boolean {
+        if (!awaitingWaveAdvance || isGameOver) return false
+        wave = (wave + 1).coerceAtMost(MAX_WAVE)
+        awaitingWaveAdvance = false
+        spawnEnemy(wave)
+        return true
     }
 
     private fun awardExperience(amount: Int): Int {
@@ -383,28 +397,36 @@ class BattleEngine(
         previousLetters: Map<Int, Char> = emptyMap()
     ) {
         if (hasPlayableSeed(excludedWord)) return
-        val candidates = PLAYABLE_SEEDS
-            .filter { dictionary.contains(it) && it != excludedWord &&
-                it !in usedWords && it.length <= replacementIndices.size }
+        val candidates = dictionary.wordsUpTo(replacementIndices.size)
+            .filter { it != excludedWord && it !in usedWords }
+            .toList()
             .shuffled(random)
-        for (seed in candidates) {
-            val positions = replacementIndices.shuffled(random).take(seed.length)
-            if (positions.indices.any { posIdx ->
-                    val prev = previousLetters[positions[posIdx]] ?: tiles[positions[posIdx]]
-                    prev == seed[posIdx].uppercaseChar()
+        for (word in candidates) {
+            val remainingPositions = replacementIndices.shuffled(random).toMutableList()
+            val assignments = ArrayList<Pair<Int, Char>>(word.length)
+            var possible = true
+            for (letter in word.uppercase(Locale.ROOT).toList().shuffled(random)) {
+                val positionIndex = remainingPositions.indexOfFirst { index ->
+                    (previousLetters[index] ?: tiles[index]) != letter
                 }
-            ) continue
-            seed.forEachIndexed { letterIndex, letter ->
-                tiles[positions[letterIndex]] = letter.uppercaseChar()
+                if (positionIndex < 0) {
+                    possible = false
+                    break
+                }
+                assignments += remainingPositions.removeAt(positionIndex) to letter
             }
-            return
+            if (possible) {
+                assignments.forEach { (index, letter) -> tiles[index] = letter }
+                return
+            }
         }
-        // If every candidate conflicted with a previous letter, still place a valid
-        // unused seed so the board can never soft-lock.
+
+        // If every candidate conflicts with old letters, place an unused word
+        // in the consumed cells as a last-resort guarantee.
         val fallback = candidates.firstOrNull() ?: return
         val fallbackPositions = replacementIndices.shuffled(random).take(fallback.length)
-        fallback.forEachIndexed { letterIndex, letter ->
-            tiles[fallbackPositions[letterIndex]] = letter.uppercaseChar()
+        fallback.uppercase(Locale.ROOT).forEachIndexed { letterIndex, letter ->
+            tiles[fallbackPositions[letterIndex]] = letter
         }
     }
 
@@ -413,13 +435,22 @@ class BattleEngine(
         tiles.forEach { letter ->
             if (letter in 'A'..'Z') available[letter - 'A']++
         }
-        return PLAYABLE_SEEDS.any { seed ->
-            if (seed == excludedWord || seed in usedWords || !dictionary.contains(seed)) {
+        val required = IntArray(26)
+        return dictionary.wordsUpTo(TILE_COUNT).any { word ->
+            if (word == excludedWord || word in usedWords) {
                 false
             } else {
-                val required = IntArray(26)
-                seed.forEach { letter -> required[letter - 'a']++ }
-                required.indices.all { required[it] <= available[it] }
+                java.util.Arrays.fill(required, 0)
+                var possible = true
+                for (letter in word) {
+                    val letterIndex = letter - 'a'
+                    required[letterIndex]++
+                    if (required[letterIndex] > available[letterIndex]) {
+                        possible = false
+                        break
+                    }
+                }
+                possible
             }
         }
     }

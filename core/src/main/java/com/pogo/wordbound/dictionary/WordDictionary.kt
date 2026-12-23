@@ -7,6 +7,7 @@ import java.util.Locale
 interface WordDictionary {
     fun contains(word: String): Boolean
     val size: Int
+    fun wordsUpTo(maxLength: Int): Sequence<String>
 }
 
 /** Immutable, case-insensitive dictionary backed by a pre-sized hash set. */
@@ -19,6 +20,9 @@ class SetWordDictionary private constructor(private val entries: Set<String>) : 
 
     override val size: Int
         get() = entries.size
+
+    override fun wordsUpTo(maxLength: Int): Sequence<String> =
+        entries.asSequence().filter { it.length in 3..maxLength.coerceAtMost(15) }
 
     companion object {
         /** Takes ownership of an already-normalized set to avoid a second 80k-entry copy. */

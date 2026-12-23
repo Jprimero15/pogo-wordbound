@@ -1,6 +1,7 @@
 package com.pogo.wordbound.game
 
 import com.pogo.wordbound.dictionary.SetWordDictionary
+import com.pogo.wordbound.dictionary.WordDictionary
 import kotlin.random.Random
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -48,13 +49,10 @@ class BattleEngineTest {
         val deadBoard = "B".repeat(BattleEngine.TILE_COUNT)
         val restored = BattleEngine(dictionary, Random(68), initialBoard = deadBoard)
         val counts = restored.boardForSave().groupingBy { it }.eachCount()
-        val hasPlayableSeed = listOf("CAT", "DOG", "SUN", "FOX", "MAP", "RUN", "RED", "WIN", "TREE", "PLAY")
-            .any { seed ->
-                seed.groupingBy { it }.eachCount().all { (letter, count) ->
-                    (counts[letter] ?: 0) >= count
-                }
-            }
-        assertTrue("A valid-shape checkpoint must not restore a soft-locked board", hasPlayableSeed)
+        assertTrue(
+            "A valid-shape checkpoint must not restore a soft-locked board",
+            hasPlayableDictionaryWord(restored.boardForSave(), dictionary, emptySet())
+        )
     }
 
     @Test
@@ -116,7 +114,7 @@ class BattleEngineTest {
     }
 
     @Test
-    fun validWordRerollsOnlyConsumedTilesAndChangesTheirLetters() {
+    fun validWordRefillsOnlyConsumedTilesAndChangesTheirLetters() {
         val engine = BattleEngine(dictionary, Random(131))
         val consumed = intArrayOf(0, 9, 19)
         putWord(engine, "CAT", consumed)
@@ -166,7 +164,7 @@ class BattleEngineTest {
     }
 
     @Test
-    fun victoryAwardsRewardsRestoresHealthAndAdvancesEncounter() {
+    fun victoryAwardsRewardsAndDefersEncounterUntilContinue() {
         val engine = BattleEngine(
             dictionary = dictionary,
             random = Random(31),
@@ -186,14 +184,26 @@ class BattleEngineTest {
         consumed.forEach { index ->
             assertNotEquals("Winning word tile $index must be refilled", before[index], engine.tiles[index])
         }
+        assertEquals(1, engine.wave)
+        assertEquals("Shadow Wolf", engine.enemy.name)
+        assertEquals(0, engine.enemyHealth)
+        assertEquals(2, engine.checkpointWave)
+        assertFalse(engine.canSubmitWord)
+        assertFalse(engine.selectTile(4))
+        val goldAfterVictory = engine.gold
+        assertEquals(WordResultKind.VICTORY, engine.submitWord().kind)
+        assertEquals(goldAfterVictory, engine.gold)
+        assertTrue(engine.advanceWave())
+        assertFalse(engine.advanceWave())
         assertEquals(2, engine.wave)
+        assertEquals("Mossback", engine.enemy.name)
+        assertTrue(engine.enemyHealth > 0)
         assertEquals(94, engine.heroHealth)
         assertEquals(18, result.rewardGold)
         assertEquals(31, result.rewardXp)
         assertEquals(18, engine.gold)
         assertEquals(0, result.enemyDamage)
         assertFalse(engine.isGameOver)
-        assertTrue(engine.enemyHealth > 0)
     }
 
     @Test
@@ -239,10 +249,24 @@ class BattleEngineTest {
     @Test
     fun boardAlwaysContainsAtLeastOnePlayableSeedWord() {
         val engine = BattleEngine(dictionary, Random(38))
-        val counts = engine.boardForSave().groupingBy { it }.eachCount()
-        val hasSeed = listOf("CAT", "DOG", "SUN", "FOX", "MAP", "RUN", "RED", "WIN", "TREE", "PLAY")
-            .any { seed -> seed.groupingBy { it }.eachCount().all { (letter, count) -> (counts[letter] ?: 0) >= count } }
-        assertTrue(hasSeed)
+        assertTrue(hasPlayableDictionaryWord(engine.boardForSave(), dictionary, emptySet()))
+    }
+
+    @Test
+    fun refillGuaranteeCanUseAnyUnusedDictionaryWord() {
+        val expandedDictionary = SetWordDictionary(listOf("cat", "xyz"))
+        val board = CharArray(BattleEngine.TILE_COUNT) { 'B' }.apply {
+            this[0] = 'C'
+            this[1] = 'A'
+            this[2] = 'T'
+        }
+        val engine = BattleEngine(expandedDictionary, Random(138), initialBoard = String(board))
+        listOf(0, 1, 2).forEach(engine::selectTile)
+
+        assertEquals(WordResultKind.ATTACK, engine.submitWord().kind)
+        assertTrue(hasPlayableDictionaryWord(String(engine.tiles), expandedDictionary, setOf("cat")))
+        assertTrue(engine.tiles.sliceArray(0..2).toSet().containsAll(setOf('X', 'Y', 'Z')))
+        for (index in 3 until BattleEngine.TILE_COUNT) assertEquals('B', engine.tiles[index])
     }
 
     @Test
@@ -388,6 +412,19 @@ class BattleEngineTest {
         putWord(engine, "PLAY", intArrayOf(0, 1, 2, 3))
         intArrayOf(0, 1, 2, 3).forEach(engine::selectTile)
         assertEquals(WordScoring.score("PLAY") + 3 * 2, engine.pendingDamage)
+    }
+
+    private fun hasPlayableDictionaryWord(
+        board: String,
+        source: WordDictionary,
+        excludedWords: Set<String>
+    ): Boolean {
+        val counts = board.groupingBy { it.lowercaseChar() }.eachCount()
+        return source.wordsUpTo(BattleEngine.MAX_WORD_LENGTH).any { word ->
+            word !in excludedWords && word.groupingBy { it }.eachCount().all { (letter, count) ->
+                (counts[letter] ?: 0) >= count
+            }
+        }
     }
 
     private fun putWord(engine: BattleEngine, word: String, indices: IntArray) {

@@ -76,7 +76,8 @@ class PogoWordboundGame : Game() {
                     progress.continueHeroHealth, progress.continueEnemyHealth.takeIf { it > 0 },
                     progress.continueWordsPlayed, progress.continueUsedWords,
                     progress.continueLevel, progress.continueExperience,
-                    progress.continueCombo, progress.continueBoard
+                    progress.continueCombo, progress.continueBoard,
+                    progress.continueEnemyTurns
                 )
             }
         }
@@ -105,7 +106,7 @@ class PogoWordboundGame : Game() {
     private fun openBattle(
         wave: Int, score: Int, gold: Int, health: Int, enemyHealth: Int?,
         wordsPlayed: Int, usedWords: List<String>, level: Int, experience: Int,
-        combo: Int, board: String?
+        combo: Int, board: String?, enemyTurns: Int = 0
     ) {
         val engine = BattleEngine(
             dictionary = dictionary,
@@ -119,7 +120,8 @@ class PogoWordboundGame : Game() {
             initialLevel = level,
             initialExperience = experience,
             initialCombo = combo,
-            initialBoard = board
+            initialBoard = board,
+            initialEnemyTurns = enemyTurns
         )
         replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio, fonts, theme))
     }

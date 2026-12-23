@@ -56,7 +56,7 @@ class GameProgressTest {
         )
         val progress = GameProgress(prefs)
 
-        assertEquals(5, prefs.getInteger("saveVersion"))
+        assertEquals(6, prefs.getInteger("saveVersion"))
         assertFalse(prefs.contains("continueMana"))
         assertFalse(prefs.contains("continuePotions"))
         assertNull(progress.continueBoard)
@@ -64,6 +64,7 @@ class GameProgressTest {
         assertEquals(6, progress.continueWave)
         assertEquals(420, progress.continueScore)
         assertEquals(95, progress.continueGold)
+        assertEquals(0, progress.continueEnemyTurns)
         assertEquals(1, prefs.flushes)
     }
 
@@ -94,7 +95,8 @@ class GameProgressTest {
             initialGold = 40,
             initialLevel = 2,
             initialExperience = 25,
-            initialCombo = 3
+            initialCombo = 3,
+            initialEnemyTurns = 2
         )
 
         progress.saveCheckpoint(engine)
@@ -105,6 +107,7 @@ class GameProgressTest {
         assertEquals(2, progress.continueLevel)
         assertEquals(25, progress.continueExperience)
         assertEquals(3, progress.continueCombo)
+        assertEquals(2, progress.continueEnemyTurns)
         assertEquals(engine.boardForSave(), progress.continueBoard)
         assertEquals(3, progress.bestWave)
         assertEquals(150, progress.bestScore)
@@ -112,6 +115,7 @@ class GameProgressTest {
         progress.finishRun(engine)
         assertFalse(progress.hasContinue)
         assertNull(progress.continueBoard)
+        assertEquals(0, progress.continueEnemyTurns)
         assertEquals(3, progress.bestWave)
         assertEquals(150, progress.bestScore)
     }
