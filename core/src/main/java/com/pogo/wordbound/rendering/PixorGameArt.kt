@@ -150,7 +150,7 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
         drawBackdrop(batch, wave = wave, viewportBleedX = viewportBleedX, viewportBleedY = viewportBleedY, menu = false)
 
         val stageShake = if (screenShake > 0f) sin(elapsed * 72f) * screenShake * 6f else 0f
-        val terraceY = 584f
+        val terraceY = 622f
 
         // --- Hero (Pogo) ---
         val heroAttacking = attackProgress in 0.001f..0.999f
@@ -237,18 +237,18 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
             slashTint.a = alpha
             starTint.a = alpha
             batch.color = slashTint
-            batch.draw(slashEffect, 294f, 616f, size / 2f, size / 2f, size, size, 1.1f, 0.88f, -32f)
+            batch.draw(slashEffect, 294f, 654f, size / 2f, size / 2f, size, size, 1.1f, 0.88f, -32f)
             batch.color = starTint
             val sparkSize = 44f + attackProgress * 38f
-            batch.draw(starEffect, 356f - sparkSize / 2f, 654f - sparkSize / 2f, sparkSize, sparkSize)
-            drawBurst(batch, 356f, 654f, attackProgress, 8, 62f, 15f, attackProgress * 220f)
+            batch.draw(starEffect, 356f - sparkSize / 2f, 692f - sparkSize / 2f, sparkSize, sparkSize)
+            drawBurst(batch, 356f, 692f, attackProgress, 8, 62f, 15f, attackProgress * 220f)
         }
         if (heroHitProgress in 0.001f..0.999f) {
             val alpha = (1f - heroHitProgress) * 0.82f
             hurtTint.a = alpha
             batch.color = hurtTint
             val size = 76f + heroHitProgress * 46f
-            batch.draw(starEffect, 128f - size / 2f, 650f - size / 2f, size, size)
+            batch.draw(starEffect, 128f - size / 2f, 688f - size / 2f, size, size)
         }
         batch.color = white
     }
