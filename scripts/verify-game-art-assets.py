@@ -128,8 +128,9 @@ for screen in (
         raise SystemExit(f"Static screen art must use textures, not ShapeRenderer: {screen.name}")
 
 battle_screen = (ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleScreen.kt").read_text(encoding="utf-8")
-if "BoardTileLayout.hitTest(localX, localY)" not in battle_screen:
-    raise SystemExit("BattleScreen must route board touches through BoardTileLayout")
+input_controller = (ROOT / "core/src/main/java/com/pogo/wordbound/screens/BattleInputController.kt").read_text(encoding="utf-8")
+if "BoardTileLayout.hitTest(local.x, local.y)" not in input_controller:
+    raise SystemExit("BattleInputController must route board touches through BoardTileLayout")
 if "touchable = Touchable.disabled" not in battle_screen:
     raise SystemExit("Overlay icons on buttons must disable touch handling so clicks never get swallowed")
 if "private val actionBar = Group()" not in battle_screen:

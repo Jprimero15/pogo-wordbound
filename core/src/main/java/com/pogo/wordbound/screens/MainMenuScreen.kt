@@ -28,6 +28,7 @@ import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.ui.MenuSceneLayout
+import com.pogo.wordbound.ui.SafeAreaComposition
 import com.pogo.wordbound.ui.SharedGameFonts
 
 /** Front end matching the illustrated ruins battle theme with high-contrast readable copy. */

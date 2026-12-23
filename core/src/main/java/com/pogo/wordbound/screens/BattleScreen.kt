@@ -30,6 +30,7 @@ import com.pogo.wordbound.ui.BoardTileLayout
 import com.pogo.wordbound.ui.GameFonts
 import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.ui.SharedGameFonts
+import com.pogo.wordbound.ui.SafeAreaComposition
 import com.pogo.wordbound.ui.WordTrayLayout
 import java.util.Locale
 import kotlin.math.PI
