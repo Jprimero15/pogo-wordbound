@@ -12,6 +12,7 @@ import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.screens.BattleScreen
 import com.pogo.wordbound.screens.MainMenuScreen
 import com.pogo.wordbound.screens.StartupErrorScreen
+import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.ui.SharedGameFonts
 
 /** Loads shared game data once and owns screen transitions on the LibGDX thread. */
@@ -21,6 +22,7 @@ class PogoWordboundGame : Game() {
     private lateinit var art: PixorGameArt
     private lateinit var audio: GameAudioSfx
     private lateinit var fonts: SharedGameFonts
+    private lateinit var theme: GameUiTheme
     private var transitionQueued = false
 
     override fun create() {
@@ -32,7 +34,8 @@ class PogoWordboundGame : Game() {
             progress = GameProgress(Gdx.app.getPreferences("pogo-wordbound-save-v1"))
             audio = GameAudioSfx()
             fonts = SharedGameFonts()
-            art = PixorGameArt()
+            theme = GameUiTheme(fonts.bold)
+            art = PixorGameArt(theme.characterShadowRegion)
             Gdx.app.log("PogoWordbound", "Ready. Loaded ${dictionary.size} offline words.")
             replaceScreen(createMainMenu())
         } catch (error: Exception) {
@@ -84,7 +87,7 @@ class PogoWordboundGame : Game() {
     }
 
     private fun createMainMenu(): ScreenAdapter =
-        MainMenuScreen(this, progress, dictionary.size, art, audio, fonts)
+        MainMenuScreen(this, progress, dictionary.size, art, audio, fonts, theme)
 
     private fun queueTransition(transition: () -> Unit) {
         if (transitionQueued) return
@@ -118,7 +121,7 @@ class PogoWordboundGame : Game() {
             initialCombo = combo,
             initialBoard = board
         )
-        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio, fonts))
+        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio, fonts, theme))
     }
 
     private fun replaceScreen(next: ScreenAdapter) {
@@ -136,6 +139,7 @@ class PogoWordboundGame : Game() {
     override fun dispose() {
         super.dispose()
         if (::art.isInitialized) art.dispose()
+        if (::theme.isInitialized) theme.dispose()
         if (::audio.isInitialized) audio.dispose()
         if (::fonts.isInitialized) fonts.dispose()
     }

@@ -36,7 +36,8 @@ class MainMenuScreen(
     private val dictionarySize: Int,
     private val art: PixorGameArt,
     private val audio: GameAudioSfx,
-    fonts: SharedGameFonts
+    fonts: SharedGameFonts,
+    private val theme: GameUiTheme
 ) : ScreenAdapter(), InputProcessor {
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
@@ -44,7 +45,6 @@ class MainMenuScreen(
     private val font = fonts.regular
     private val displayFont = fonts.bold
     private val compositionMatrix = Matrix4()
-    private val theme = GameUiTheme(fonts.bold)
     private val stage = Stage(viewport)
     private val uiRoot = Group()
     private val menuActions = Table()
@@ -201,7 +201,6 @@ class MainMenuScreen(
 
     override fun dispose() {
         stage.dispose()
-        theme.dispose()
         batch.dispose()
         if (Gdx.input.inputProcessor === input) Gdx.input.inputProcessor = null
     }

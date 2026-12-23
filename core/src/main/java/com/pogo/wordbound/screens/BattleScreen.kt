@@ -46,7 +46,8 @@ class BattleScreen(
     private val onNewAdventure: () -> Unit,
     private val art: PixorGameArt,
     private val audio: GameAudioSfx,
-    fonts: SharedGameFonts
+    fonts: SharedGameFonts,
+    private val theme: GameUiTheme
 ) : ScreenAdapter(), InputProcessor {
     private enum class Overlay { NONE, VICTORY, DEFEAT }
 
@@ -56,7 +57,6 @@ class BattleScreen(
     private val font = fonts.regular
     private val displayFont = fonts.bold
     private val compositionMatrix = Matrix4()
-    private val theme = GameUiTheme(fonts.bold)
     private val stage = Stage(viewport)
     private val uiRoot = Group()
     private val actionBar = Group()
@@ -160,9 +160,11 @@ class BattleScreen(
         val attackProg = if (attackElapsed >= 0f) (attackElapsed / attackDuration).coerceIn(0f, 1f) else 0f
         val heroHitProg = if (heroHitElapsed >= 0f) (heroHitElapsed / heroHitDuration).coerceIn(0f, 1f) else 0f
 
+        batch.begin()
         drawWorld(attackProg, heroHitProg)
         drawArtPanels()
         drawHud()
+        batch.end()
         stage.act(frame)
         syncControls()
         stage.draw()
@@ -170,17 +172,14 @@ class BattleScreen(
     }
 
     private fun drawWorld(attackProg: Float, heroHitProg: Float) {
-        batch.begin()
         art.drawBattleCharacters(
             batch, elapsed, engine.wave, engine.enemySpriteKey,
             attackProg, heroHitProg, engine.enemy.isBoss, screenShake, offsetX, offsetY
         )
         art.drawBattleEffects(batch, attackProg, heroHitProg)
-        batch.end()
     }
 
     private fun drawArtPanels() {
-        batch.begin()
         // Top HUD nameplates, HP bars, portraits (drawn so portraits overlap banner edges cleanly)
         theme.drawHeroNameplate(
             batch,
@@ -263,11 +262,9 @@ class BattleScreen(
         } else {
             theme.drawModalPanel(batch, 42f, 290f, 396f, 248f)
         }
-        batch.end()
     }
 
     private fun drawHud() {
-        batch.begin()
         // Top HUD text — mathematically vertically centered inside each badge/bar
         GameFonts.drawMidlineCentered(
             batch, displayFont, "POGO",
@@ -382,7 +379,6 @@ class BattleScreen(
                 240f, 418f, 340f, 0.84f, gold, textShadow
             )
         }
-        batch.end()
     }
 
     private fun buildControls() {
@@ -862,7 +858,6 @@ class BattleScreen(
 
     override fun dispose() {
         stage.dispose()
-        theme.dispose()
         batch.dispose()
         if (Gdx.input.inputProcessor === input) Gdx.input.inputProcessor = null
     }

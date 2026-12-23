@@ -39,10 +39,9 @@ internal object GameFonts {
     private val defaultShadow = Color(0.06f, 0.03f, 0.01f, 0.78f)
 
     private val pixelScale: Float by lazy {
-        minOf(
-            Gdx.graphics.width.toFloat() / GameConfig.WORLD_WIDTH,
-            Gdx.graphics.height.toFloat() / GameConfig.WORLD_HEIGHT
-        ).coerceIn(0.65f, 4f)
+        val width = Gdx.graphics.width.coerceAtLeast(1).toFloat()
+        val height = Gdx.graphics.height.coerceAtLeast(1).toFloat()
+        minOf(width / GameConfig.WORLD_WIDTH, height / GameConfig.WORLD_HEIGHT).coerceIn(0.65f, 4f)
     }
 
     private val rasterScale: Float
@@ -106,12 +105,14 @@ internal object GameFonts {
         val drawX = centerX - drawLayout.width / 2f
         val drawY = centerY + drawLayout.height / 2f
         if (shadowOffset > 0f) {
-            font.color = shadowColor
-            drawLayout.setText(font, text)
+            for (index in 0 until drawLayout.runs.size) {
+                drawLayout.runs.get(index).color.set(shadowColor)
+            }
             font.draw(batch, drawLayout, drawX + shadowOffset, drawY - shadowOffset)
         }
-        font.color = color
-        drawLayout.setText(font, text)
+        for (index in 0 until drawLayout.runs.size) {
+            drawLayout.runs.get(index).color.set(color)
+        }
         font.draw(batch, drawLayout, drawX, drawY)
     }
 

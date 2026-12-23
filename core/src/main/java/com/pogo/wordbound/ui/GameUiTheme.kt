@@ -18,7 +18,7 @@ import com.badlogic.gdx.utils.Disposable
  * that match the user's visual reference (ivory wooden tiles, gilded ivy board
  * frame, emerald ATTACK pill, blue beveled controls, glossy HP bars).
  */
-internal class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
+class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
     private val ownsFont = sharedBoldFont == null
     val font: BitmapFont = sharedBoldFont ?: GameFonts.createBold()
 
@@ -48,7 +48,8 @@ internal class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
     private val modalPanel = texture("images/illustrated/ui/panel-modal-ornate.png")
     private val tileShadow = texture("images/ui/round_brown_dark.png")
 
-    private val tileShadowDrawable: Drawable = TextureRegionDrawable(TextureRegion(tileShadow))
+    val characterShadowRegion: TextureRegion = TextureRegion(tileShadow)
+    private val tileShadowDrawable: Drawable = TextureRegionDrawable(characterShadowRegion)
     private val tileShadowTint = Color(0.03f, 0.015f, 0.005f, 0.56f)
     private val hpTrackPatch = NinePatch(hpTrack, 22, 22, 8, 8)
     private val hpGreenPatch = NinePatch(hpGreen, 22, 22, 8, 8)

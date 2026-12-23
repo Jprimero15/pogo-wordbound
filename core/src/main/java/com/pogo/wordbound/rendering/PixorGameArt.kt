@@ -18,7 +18,7 @@ import kotlin.math.sin
  * portraits, ground shadows, and Kenney CC0 slash/spark combat VFX.
  * Assets are loaded once and shared across screens.
  */
-class PixorGameArt : Disposable {
+class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
     private val backdrop = loadLinear("images/illustrated/backdrop-ruins.jpg")
     private val pogoSprite = loadLinear("images/illustrated/pogo-hero.png")
     private val shadowWolfSprite = loadLinear("images/illustrated/enemy-shadow-wolf.png")
@@ -32,8 +32,6 @@ class PixorGameArt : Disposable {
     private val duskwingPortrait: Texture = loadLinear("images/illustrated/portrait-duskwing.png")
     private val thornrootPortrait: Texture = loadLinear("images/illustrated/portrait-thornroot.png")
 
-    private val characterShadowTexture = loadLinear("images/ui/round_brown_dark.png")
-    private val characterShadow = TextureRegion(characterShadowTexture)
     private val slashEffectTexture = loadLinear("images/effects/slash-01.png")
     private val starEffectTexture = loadLinear("images/effects/star-01.png")
     private val slashEffect = TextureRegion(slashEffectTexture)
@@ -283,7 +281,7 @@ class PixorGameArt : Disposable {
         listOf(
             backdrop, pogoSprite, shadowWolfSprite, mossbackSprite, duskwingSprite, thornrootSprite,
             pogoPortrait, shadowWolfPortrait, mossbackPortrait, duskwingPortrait, thornrootPortrait,
-            characterShadowTexture, slashEffectTexture, starEffectTexture
+            slashEffectTexture, starEffectTexture
         ).forEach(Texture::dispose)
     }
 }
