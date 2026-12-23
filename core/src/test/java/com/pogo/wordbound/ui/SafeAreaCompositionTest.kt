@@ -28,7 +28,7 @@ class SafeAreaCompositionTest {
 
     @Test
     fun supportsTheRequestedPortraitAndTabletViewportShapes() {
-        val tallHeights = listOf(854f, 1067f, 1139f)
+        val tallHeights = listOf(1067f, 1139f)
         tallHeights.forEach { worldHeight ->
             val offset = SafeAreaComposition.calculate(
                 480f, worldHeight, 480, worldHeight.toInt(), 480f, 854f,

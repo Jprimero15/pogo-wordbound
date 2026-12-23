@@ -15,13 +15,16 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 - Offline SCOWL/ESDB US English word library; no network access is required.
 - Free-order letter selection, tap-to-remove (on either the selected board cell or its word-tray slot), pressed-tile visual feedback (`tileIvoryPressed`), live word validation, and duplicate prevention per encounter.
 - Equal base value for every letter; word-length damage and combo scaling, enemy counterattacks, bosses, XP, levels, gold, and encounter scaling.
-- Save schema version 5 persists the exact 4 × 5 board, enemy health, used words, HP, level, XP, combo, and encounter checkpoint, clamping persisted wave/level values to `BattleEngine.MAX_WAVE` / `BattleEngine.MAX_LEVEL`. Older saves migrate cleanly, removing obsolete resource keys and regenerating incompatible 7 × 5 boards.
+- Save schema version 6 persists the exact 4 × 5 board, enemy health, used words, HP, level, XP, combo, and the enemy heavy-strike turn cycle. A victory checkpoint resumes at the next wave without paying the reward twice. Older saves migrate cleanly, remove obsolete resource keys, and regenerate incompatible 7 × 5 boards.
 - Adaptive full-screen portrait composition based on a 480 × 854 virtual stage and `ExtendViewport`: the illustrated ruins backdrop recalculates its cover crop for extended viewport axes with no clear-color bands or stretching.
 - Top HUD layout anchored higher on both 16:9 and tall phones (`topHudLift` scales with `ExtendViewport` vertical bleed), placing hero/enemy nameplates, portraits, HP bars, chapter badge, and wave/score pill prominently at the top of the screen.
 - Illustrated ruins visual theme: bundled backdrop, Pogo hero sprite, distinct enemy sprites and portraits (`shadow-wolf`, `mossback`, `duskwing`, `thornroot`), gilded ornate 4 × 5 board frame, ivory/gold letter tiles, emerald `ATTACK` button with ready glow, beveled blue controls, glossy HP bars, and a balanced main menu layout.
 - Responsive combat presentation: independent hero lunge / enemy recoil / enemy counterattack timelines, uniform-scale idle breathing, ground-contact shadows, golden boss aura, Kenney CC0 slash/spark combat VFX, and modal victory/defeat cards.
-- Local CC0 audio cues for tile selection/undo, UI clicks, invalid words, attacks, victories, and defeats. `CLEAR` and `ATTACK` play only their own action SFX without stacking a duplicate click tone.
-- Shared runtime ownership: `PogoWordboundGame` owns and disposes the dictionary, `GameProgress`, `GameAudioSfx`, `SharedGameFonts`, `GameUiTheme`, and `PixorGameArt` (including the single shared shadow texture) across screen transitions.
+- Local CC0 audio cues for tile selection/undo, UI clicks, invalid words, attacks, victories, and defeats. Sound mute and optional light haptics are persisted from the pause menu.
+- Victory/defeat presentations sequence the attack, counterattack where applicable, character fade, and modal. Pause provides Resume, Sound, Haptics, and Main Menu. Android Back pauses combat and exits from the menu.
+- AssetManager loads bundled textures asynchronously with mipmap filtering. The offline dictionary is parsed on a worker thread while the loading screen reports progress.
+- A single game-owned SpriteBatch is shared by both main screens and their Scene2D stages. `BattleScreen` delegates input, tile flights, HUD text and modal overlays to dedicated classes.
+- Runtime performance instrumentation reports rolling frame-time percentiles and draw-call counts; startup time is logged after the dictionary and art become ready.
 - Offline-first art pipeline: every runtime asset is bundled under `assets/`; the game never downloads art at runtime, and unused legacy 2.5D/forest/UI packs have been removed.
 
 ## Technology
@@ -38,22 +41,24 @@ Every newly generated board embeds a dictionary-approved playable seed word. Thi
 
 ## Debug APK updates
 
-The debug variant uses package name `com.pogo.wordbound.debug`, version code 2, and is signed with the repository-pinned **debug-only** key in `config/pogo-wordbound-debug.keystore`. Future CI debug APKs share this signing identity so Android can install them with `adb install -r` over earlier builds signed with the same key. Do not use this key for release builds.
+The debug variant uses package name `com.pogo.wordbound.debug`, version code 2, and is signed with the repository-pinned **debug-only** key in `config/pogo-wordbound-debug.keystore`. Future CI debug APKs share this signing identity so Android can install them with `adb install -r` over earlier builds signed with the same key. Release builds never fall back to the debug key.
+
+Release signing uses `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` environment variables (optionally `RELEASE_STORE_TYPE`). CI accepts a PKCS#12 keystore through the `RELEASE_KEYSTORE_BASE64` secret plus the password and alias secrets. Without a complete release signing set, CI still builds unsigned minified release APK/AAB artifacts for verification.
 
 ## Build & verification
 
 ```bash
 python3 scripts/verify-game-art-assets.py
-./gradlew --no-daemon :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
+./gradlew --no-daemon :core:testDebugUnitTest :android:lintDebug :android:assembleDebug :android:assembleRelease :android:bundleRelease
 ```
 
 Debug APK: `android/build/outputs/apk/debug/android-debug.apk`.
 
-Android CI runs `verify-game-art-assets.py`, unit tests, lint, debug APK assembly, native ABI checks (`arm64-v8a`, `armeabi-v7a`, `x86_64`), signing identity verification, APK smoke tests, and artifact upload without booting an emulator.
+Android CI runs `verify-game-art-assets.py`, unit tests, lint, a debug APK, minified release APK and AAB builds, native ABI checks (`arm64-v8a`, `armeabi-v7a`, `x86_64`), debug signing identity verification, APK smoke tests, and artifact upload without booting an emulator. Version code and name are read from `gradle.properties`.
 
 ## Architecture
 
-- **`core`**: dictionary, deterministic battle domain model (`BattleEngine`), progression persistence (`GameProgress`), shared fonts/theme/art, layout contracts, and Scene2D screens (`MainMenuScreen`, `BattleScreen`, `StartupErrorScreen`).
+- **`core`**: dictionary, deterministic battle domain model (`BattleEngine`), progression persistence (`GameProgress`), AssetManager loading, shared fonts/theme/art, layout contracts, and Scene2D screens. Battle presentation is split across `BattleInputController`, `TileFlightAnimator`, `BattleHudRenderer`, and `BattleOverlayRenderer`.
 - **`android`**: Android launcher, portrait manifest, lifecycle, and native packaging.
 - **`assets/data/dictionary`**: offline SCOWL/ESDB wordlist and license.
 - **`assets/images/illustrated`**: ruins backdrop, character sprites, portraits, ornate board frame, and UI textures.
@@ -79,7 +84,7 @@ Text uses the bundled Roboto Condensed variable TTF via `gdx-freetype`, rasteriz
 - **Kenney Particle Pack:** CC0 `slash-01.png` and `star-01.png` under `assets/images/effects/`.
 - **Kenney audio:** CC0 Interface Sounds and Impact Sounds OGG clips under `assets/audio/sfx/`.
 
-`scripts/verify-game-art-assets.py` checks JPEG/PNG integrity and CRCs, every texture referenced by `GameUiTheme.kt`, VFX wiring, OGG headers, layout invariants, and obsolete spell/tonic guards with no network access.
+`scripts/verify-game-art-assets.py` checks JPEG/PNG integrity and CRCs, every texture referenced by `GameUiTheme.kt` and its AssetManager catalog, character/art catalog wiring, VFX, OGG headers, 4 × 5 and tray invariants, and obsolete spell/tonic guards with no network access.
 
 ## Original creative direction
 
