@@ -108,13 +108,12 @@ class BattleScreen(
     private val lastTileSelected = BooleanArray(BattleEngine.TILE_COUNT)
     private val lastTilePressed = BooleanArray(BattleEngine.TILE_COUNT)
 
-    private data class TileReturnFlight(val startedAt: Float, val sourceX: Float, val sourceY: Float)
     private data class FloatingDamage(
         val text: String, val x: Float, val y: Float, val startedAt: Float, val color: Color
     )
-    private val tileFlights = HashMap<Int, Float>()
-    private val tileReturnFlights = HashMap<Int, TileReturnFlight>()
-    private val tileRefillStarts = HashMap<Int, Float>()
+    private val tileFlightAnimator = TileFlightAnimator(
+        engine, batch, theme, displayFont, letterInk, lightShadow
+    )
     private val floatingDamage = ArrayList<FloatingDamage>()
 
     // Independent combat animation timelines so Pogo lunges cleanly before enemy retaliates.
@@ -228,7 +227,7 @@ class BattleScreen(
         syncControls()
         stage.draw()
         batch.projectionMatrix = compositionProjection()
-        drawSelectionFlights()
+        tileFlightAnimator.draw(elapsed, overlay == Overlay.NONE && terminalAnimation == null)
     }
 
     private fun drawWorld(attackProg: Float, heroHitProg: Float) {
@@ -653,9 +652,8 @@ class BattleScreen(
         val previousPicks = engine.selectedIndices.toList()
         val trayStart = WordTrayLayout.startX(previousPicks.size)
         previousPicks.forEachIndexed { order, boardIndex ->
-            tileFlights.remove(boardIndex)
-            tileReturnFlights[boardIndex] = TileReturnFlight(
-                elapsed,
+            tileFlightAnimator.startReturn(
+                boardIndex, elapsed,
                 trayStart + order * (WordTrayLayout.SLOT_WIDTH + WordTrayLayout.SLOT_GAP) +
                     WordTrayLayout.SLOT_WIDTH / 2f,
                 WordTrayLayout.CENTER_Y
@@ -690,16 +688,9 @@ class BattleScreen(
                 lastTileSelected[index] = selected
                 lastTilePressed[index] = pressed
             }
-            actor.isVisible = active && index !in tileReturnFlights
+            actor.isVisible = active && !tileFlightAnimator.isReturning(index)
             actor.isDisabled = !active
-            val refillStart = tileRefillStarts[index]
-            val refillProgress = if (refillStart == null) 1f
-                else ((elapsed - refillStart) / 0.30f).coerceIn(0f, 1f)
-            val refillEase = 1f - (1f - refillProgress) * (1f - refillProgress)
-            val dropOffset = if (refillStart == null) 0f
-                else (1f - refillEase) * 30f - sin(refillProgress * PI).toFloat() * 5f
-            actor.y = BoardTileLayout.tileY(index) + dropOffset
-            if (refillStart != null && refillProgress >= 1f) tileRefillStarts.remove(index)
+            actor.y = BoardTileLayout.tileY(index) + tileFlightAnimator.refillDropOffset(index, elapsed)
             val pulse = if (selected) sin(elapsed * 7f + index) * 0.015f else 0f
             val newScale = 1f + pulse
             if (abs(actor.scaleX - newScale) > 0.0005f) actor.setScale(newScale)
@@ -744,9 +735,8 @@ class BattleScreen(
                 val trayStart = WordTrayLayout.startX(previousPicks.size)
                 previousPicks.drop(pickedOrder).forEachIndexed { offset, removedIndex ->
                     val order = pickedOrder + offset
-                    tileFlights.remove(removedIndex)
-                    tileReturnFlights[removedIndex] = TileReturnFlight(
-                        elapsed,
+                    tileFlightAnimator.startReturn(
+                        removedIndex, elapsed,
                         trayStart + order * (WordTrayLayout.SLOT_WIDTH + WordTrayLayout.SLOT_GAP) +
                             WordTrayLayout.SLOT_WIDTH / 2f,
                         WordTrayLayout.CENTER_Y
@@ -755,8 +745,7 @@ class BattleScreen(
                 status = "TILE UNDONE"
             } else {
                 audio.selectTile()
-                tileReturnFlights.remove(index)
-                tileFlights[index] = elapsed
+                tileFlightAnimator.startSelection(index, elapsed)
                 status = "TAP A PICKED TILE TO UNDO"
             }
             statusColor = parchmentBright
@@ -766,15 +755,14 @@ class BattleScreen(
     private fun submitSelectedWord() {
         val consumedIndices = engine.selectedIndices.toList()
         val result = engine.submitWord()
-        if (result.kind == WordResultKind.ATTACK || result.kind == WordResultKind.VICTORY) {
-            consumedIndices.forEach { tileRefillStarts[it] = elapsed }
-        }
         showResult(result)
+        if (result.kind == WordResultKind.ATTACK || result.kind == WordResultKind.VICTORY) {
+            tileFlightAnimator.startRefill(consumedIndices, elapsed)
+        }
     }
 
     private fun showResult(result: WordResult) {
-        tileFlights.clear()
-        tileReturnFlights.clear()
+        tileFlightAnimator.clearSelectionFlights()
         when (result.kind) {
             WordResultKind.TOO_SHORT -> {
                 audio.error()
@@ -841,79 +829,6 @@ class BattleScreen(
                 lastOverlayActive = null
             }
         }
-    }
-
-    private fun drawSelectionFlights() {
-        if (overlay != Overlay.NONE || terminalAnimation != null ||
-            (engine.selectedIndices.isEmpty() && tileReturnFlights.isEmpty())
-        ) return
-        val selected = engine.selectedIndices
-        val slotWidth = WordTrayLayout.SLOT_WIDTH
-        val slotHeight = WordTrayLayout.SLOT_HEIGHT
-        val slotGap = WordTrayLayout.SLOT_GAP
-        val trayStart = WordTrayLayout.startX(selected.size)
-        val trayY = WordTrayLayout.CENTER_Y
-
-        batch.begin()
-        selected.forEachIndexed { order, index ->
-            val sourceX = BoardTileLayout.tileX(index) + BoardTileLayout.TILE_WIDTH / 2f
-            val sourceY = BoardTileLayout.tileY(index) + BoardTileLayout.TILE_HEIGHT / 2f
-            val targetX = trayStart + order * (slotWidth + slotGap) + slotWidth / 2f
-            val start = tileFlights[index] ?: (elapsed - 0.5f)
-            val t = ((elapsed - start) / 0.30f).coerceIn(0f, 1f)
-            val eased = 1f - (1f - t) * (1f - t) * (1f - t)
-            val arc = sin(t * PI).toFloat() * 34f
-            val drawX = sourceX + (targetX - sourceX) * eased
-            val drawY = sourceY + (trayY - sourceY) * eased + arc
-
-            theme.drawWordTile(
-                batch, targetX - slotWidth / 2f, trayY - slotHeight / 2f,
-                slotWidth, slotHeight, selected = false
-            )
-            if (t < 1f) {
-                val drawSize = BoardTileLayout.TILE_SIZE +
-                    (slotWidth - BoardTileLayout.TILE_SIZE) * eased
-                theme.drawWordTile(
-                    batch, drawX - drawSize / 2f, drawY - drawSize / 2f,
-                    drawSize, drawSize, selected = false
-                )
-                GameFonts.drawMidlineCentered(
-                    batch, displayFont, engine.tiles[index].toString(),
-                    drawX, drawY + 1.5f, drawSize * 0.78f,
-                    1.22f - 0.42f * eased, letterInk, lightShadow, 0.5f
-                )
-            } else {
-                GameFonts.drawMidlineCentered(
-                    batch, displayFont, engine.tiles[index].toString(),
-                    targetX, trayY + 1.2f, slotWidth - 4f,
-                    0.80f, letterInk, lightShadow, 0.4f
-                )
-            }
-        }
-
-        val returnIterator = tileReturnFlights.entries.iterator()
-        while (returnIterator.hasNext()) {
-            val (index, flight) = returnIterator.next()
-            val t = ((elapsed - flight.startedAt) / 0.22f).coerceIn(0f, 1f)
-            val eased = 1f - (1f - t) * (1f - t) * (1f - t)
-            val targetX = BoardTileLayout.tileX(index) + BoardTileLayout.TILE_SIZE / 2f
-            val targetY = BoardTileLayout.tileY(index) + BoardTileLayout.TILE_SIZE / 2f
-            val drawX = flight.sourceX + (targetX - flight.sourceX) * eased
-            val drawY = flight.sourceY + (targetY - flight.sourceY) * eased - sin(t * PI).toFloat() * 12f
-            val drawSize = WordTrayLayout.SLOT_WIDTH +
-                (BoardTileLayout.TILE_SIZE - WordTrayLayout.SLOT_WIDTH) * eased
-            theme.drawWordTile(
-                batch, drawX - drawSize / 2f, drawY - drawSize / 2f,
-                drawSize, drawSize, selected = false
-            )
-            GameFonts.drawMidlineCentered(
-                batch, displayFont, engine.tiles[index].toString(),
-                drawX, drawY + 1.5f, drawSize * 0.78f,
-                0.80f + 0.45f * eased, letterInk, lightShadow, 0.5f
-            )
-            if (t >= 1f) returnIterator.remove()
-        }
-        batch.end()
     }
 
     private fun drawFloatingDamage() {
