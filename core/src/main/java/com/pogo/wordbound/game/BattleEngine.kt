@@ -152,16 +152,14 @@ class BattleEngine(
     val heavyStrikeWarning: Boolean
         get() = enemyTurns % 3 == 2
 
+    private var cachedSelectedWordAlreadyUsed = false
+    private var cachedCanSubmitWord = false
+
     val selectedWordAlreadyUsed: Boolean
-        get() = selectedWord.length in 3..MAX_WORD_LENGTH &&
-            selectedWord.lowercase(Locale.ROOT) in usedWords
+        get() = cachedSelectedWordAlreadyUsed
 
     val canSubmitWord: Boolean
-        get() = !isGameOver &&
-            !awaitingWaveAdvance &&
-            selectedWord.length in 3..MAX_WORD_LENGTH &&
-            !selectedWordAlreadyUsed &&
-            dictionary.contains(selectedWord)
+        get() = cachedCanSubmitWord
 
     val currentChapter: Int
         get() = (wave - 1) / WAVES_PER_CHAPTER + 1
@@ -222,6 +220,7 @@ class BattleEngine(
     fun clearSelection() {
         chosenTiles.clear()
         selectedWord = ""
+        refreshSelectionCache()
     }
 
     fun usedWordsForSave(): List<String> = usedWords.toList()
@@ -352,6 +351,18 @@ class BattleEngine(
         val builder = StringBuilder(chosenTiles.size)
         chosenTiles.forEach { builder.append(tiles[it]) }
         selectedWord = builder.toString()
+        refreshSelectionCache()
+    }
+
+    /** Dictionary normalization and lookup run only when the selection changes. */
+    private fun refreshSelectionCache() {
+        cachedSelectedWordAlreadyUsed = selectedWord.length in 3..MAX_WORD_LENGTH &&
+            selectedWord.lowercase(Locale.ROOT) in usedWords
+        cachedCanSubmitWord = !isGameOver &&
+            !awaitingWaveAdvance &&
+            selectedWord.length in 3..MAX_WORD_LENGTH &&
+            !cachedSelectedWordAlreadyUsed &&
+            dictionary.contains(selectedWord)
     }
 
     private fun generateBoard() {

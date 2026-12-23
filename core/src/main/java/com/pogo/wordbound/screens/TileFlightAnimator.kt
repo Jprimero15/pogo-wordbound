@@ -55,9 +55,9 @@ internal class TileFlightAnimator(
         returnFlights.clear()
     }
 
-    fun draw(elapsed: Float, enabled: Boolean) {
+    fun draw(elapsed: Float, enabled: Boolean): Int {
         val selected = engine.selectedIndices
-        if (!enabled || (selected.isEmpty() && returnFlights.isEmpty())) return
+        if (!enabled || (selected.isEmpty() && returnFlights.isEmpty())) return 0
 
         val slotWidth = WordTrayLayout.SLOT_WIDTH
         val slotHeight = WordTrayLayout.SLOT_HEIGHT
@@ -127,5 +127,6 @@ internal class TileFlightAnimator(
             if (progress >= 1f) iterator.remove()
         }
         batch.end()
+        return batch.renderCalls
     }
 }

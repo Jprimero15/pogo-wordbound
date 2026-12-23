@@ -147,8 +147,12 @@ class BattleEngineTest {
             listOf(0, 9, 19).forEach(engine::selectTile)
         }
 
+        assertTrue(heavyCycle.heavyStrikeWarning)
+        assertFalse(freshCycle.heavyStrikeWarning)
         val heavyDamage = heavyCycle.submitWord().enemyDamage
         val regularDamage = freshCycle.submitWord().enemyDamage
+        assertFalse(heavyCycle.heavyStrikeWarning)
+        assertFalse(freshCycle.heavyStrikeWarning)
 
         assertEquals(5, heavyDamage - regularDamage)
         assertEquals(0, heavyCycle.enemyTurnsForSave)

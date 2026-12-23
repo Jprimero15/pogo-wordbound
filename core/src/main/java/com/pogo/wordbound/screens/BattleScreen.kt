@@ -24,6 +24,7 @@ import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.game.WordResult
 import com.pogo.wordbound.game.WordResultKind
 import com.pogo.wordbound.progression.GameProgress
+import com.pogo.wordbound.performance.GamePerformanceMetrics
 import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.ui.BattleSceneLayout
 import com.pogo.wordbound.ui.BoardTileLayout
@@ -47,7 +48,8 @@ class BattleScreen(
     private val audio: GameAudioSfx,
     fonts: SharedGameFonts,
     private val theme: GameUiTheme,
-    private val batch: SpriteBatch
+    private val batch: SpriteBatch,
+    private val performanceMetrics: GamePerformanceMetrics
 ) : ScreenAdapter() {
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
@@ -224,11 +226,17 @@ class BattleScreen(
         drawHud()
         drawFloatingDamage()
         batch.end()
+        var frameDrawCalls = batch.renderCalls
+
         stage.act(frame)
         syncControls()
         stage.draw()
+        frameDrawCalls += batch.renderCalls
         batch.projectionMatrix = compositionProjection()
-        tileFlightAnimator.draw(elapsed, overlay == BattleOverlay.NONE && terminalAnimation == null)
+        frameDrawCalls += tileFlightAnimator.draw(
+            elapsed, overlay == BattleOverlay.NONE && terminalAnimation == null
+        )
+        performanceMetrics.record(frame, frameDrawCalls)
     }
 
     private fun drawWorld(attackProg: Float, heroHitProg: Float) {

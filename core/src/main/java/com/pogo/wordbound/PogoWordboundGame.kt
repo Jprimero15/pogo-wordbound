@@ -11,6 +11,7 @@ import com.pogo.wordbound.dictionary.WordDictionary
 import com.pogo.wordbound.dictionary.WordDictionaryLoader
 import com.pogo.wordbound.game.BattleEngine
 import com.pogo.wordbound.progression.GameProgress
+import com.pogo.wordbound.performance.GamePerformanceMetrics
 import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.screens.BattleScreen
 import com.pogo.wordbound.screens.MainMenuScreen
@@ -30,6 +31,8 @@ class PogoWordboundGame : Game() {
     private lateinit var theme: GameUiTheme
     private lateinit var sharedBatch: SpriteBatch
     private lateinit var assetManager: AssetManager
+    private val performanceMetrics = GamePerformanceMetrics()
+    private var startupStartedNanos = 0L
     private val loadedDictionary = AtomicReference<WordDictionary?>()
     private val dictionaryFailure = AtomicReference<Exception?>()
     private var dictionaryLoader: Thread? = null
@@ -37,6 +40,7 @@ class PogoWordboundGame : Game() {
 
     override fun create() {
         try {
+            startupStartedNanos = System.nanoTime()
             sharedBatch = SpriteBatch()
             assetManager = AssetManager()
             GameAssetCatalog.enqueue(assetManager)
@@ -81,7 +85,11 @@ class PogoWordboundGame : Game() {
             fonts = SharedGameFonts()
             theme = GameUiTheme(assetManager, fonts.bold)
             art = PixorGameArt(theme.characterShadowRegion, assetManager)
-            Gdx.app.log("PogoWordbound", "Ready. Loaded ${dictionary.size} offline words.")
+            val startupMillis = (System.nanoTime() - startupStartedNanos) / 1_000_000L
+            Gdx.app.log(
+                "PogoWordbound",
+                "Ready. Loaded ${dictionary.size} offline words in ${startupMillis}ms."
+            )
             replaceScreen(createMainMenu())
         } catch (error: Exception) {
             showStartupError(error)
@@ -168,7 +176,12 @@ class PogoWordboundGame : Game() {
             initialBoard = board,
             initialEnemyTurns = enemyTurns
         )
-        replaceScreen(BattleScreen(engine, progress, ::showMainMenu, ::startNewAdventure, art, audio, fonts, theme, sharedBatch))
+        replaceScreen(
+            BattleScreen(
+                engine, progress, ::showMainMenu, ::startNewAdventure, art, audio, fonts,
+                theme, sharedBatch, performanceMetrics
+            )
+        )
     }
 
     private fun replaceScreen(next: ScreenAdapter) {
