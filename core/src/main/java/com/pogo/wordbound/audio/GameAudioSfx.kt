@@ -32,7 +32,7 @@ class GameAudioSfx(private val preferences: Preferences) : Disposable {
         if (!isMuted) sound?.play(volume.coerceIn(0f, 1f))
     }
 
-    private fun pulse(durationMs: Long) {
+    private fun pulse(durationMs: Int) {
         if (hapticsEnabled) Gdx.input.vibrate(durationMs)
     }
 
@@ -53,28 +53,28 @@ class GameAudioSfx(private val preferences: Preferences) : Disposable {
     fun uiClick() = play(click, 0.34f)
     fun selectTile() {
         play(select, 0.40f)
-        pulse(8L)
+        pulse(8)
     }
     fun undoTile() {
         play(drop, 0.40f)
-        pulse(6L)
+        pulse(6)
     }
     fun error() {
         play(errorTone, 0.46f)
-        pulse(10L)
+        pulse(10)
     }
     fun victory() {
         play(confirm, 0.62f)
-        pulse(18L)
+        pulse(18)
     }
     fun back() = play(drop, 0.40f)
     fun attack() {
         play(punch, 0.62f)
-        pulse(14L)
+        pulse(14)
     }
     fun defeat() {
         play(punch, 0.72f)
-        pulse(24L)
+        pulse(24)
     }
 
     override fun dispose() {
