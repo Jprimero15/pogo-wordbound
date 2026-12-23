@@ -45,8 +45,25 @@ jobs:
         uses: gradle/actions/setup-gradle@v6.5.0
       - name: Verify bundled illustrated artwork and invariants
         run: python3 scripts/verify-game-art-assets.py
-      - name: Run tests, lint, and assemble
-        run: ./gradlew --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug
+      - name: Prepare optional release signing
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${RELEASE_KEYSTORE_BASE64:-}" ]]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pogo-release.p12"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/pogo-release.p12" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_TYPE=PKCS12" >> "$GITHUB_ENV"
+          fi
+      - name: Run tests, lint, debug and minified release builds
+        run: ./gradlew --no-daemon --stacktrace :core:testDebugUnitTest :android:lintDebug :android:assembleDebug :android:assembleRelease :android:bundleRelease
       - name: Verify packaged libGDX native libraries
         shell: bash
         run: |
@@ -86,7 +103,9 @@ jobs:
           test -n "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
           printf '%s\n' "$BADGING"
-          grep -q "^package: name='com.pogo.wordbound.debug' versionCode='2'" <<< "$BADGING"
+          APP_VERSION_CODE="$(awk -F= '$1 == "app.versionCode" {print $2}' gradle.properties)"
+          test -n "$APP_VERSION_CODE"
+          grep -q "^package: name='com.pogo.wordbound.debug' versionCode='$APP_VERSION_CODE'" <<< "$BADGING"
           grep -q "^launchable-activity: name='com.pogo.wordbound.android.AndroidLauncher'" <<< "$BADGING"
           grep -q "sdkVersion:'24'" <<< "$BADGING"
           APK_CONTENTS="$(unzip -l "$APK")"
@@ -105,12 +124,21 @@ jobs:
             grep -Fq "assets/audio/sfx/$ASSET" <<< "$APK_CONTENTS" || { echo "Missing audio cue: $ASSET"; exit 1; }
           done
           grep -q 'classes.dex' <<< "$APK_CONTENTS"
-          echo "APK smoke test passed: launch contract, offline dictionary, fonts, illustrated ruins/characters/portraits/board/UI, VFX, and six OGG cues are packaged."
-      - name: Upload debug APK
+          AAB="$(find android/build/outputs/bundle/release -type f -name '*.aab' -print -quit)"
+          test -n "$AAB" || { echo "Minified release AAB was not produced"; exit 1; }
+          test -s "$AAB"
+          RELEASE_APK="$(find android/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
+          test -n "$RELEASE_APK" || { echo "Minified release APK was not produced"; exit 1; }
+          test -s "$RELEASE_APK"
+          echo "Debug APK smoke test and minified release APK/AAB output checks passed."
+      - name: Upload debug APK and release outputs
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: pogo-wordbound-debug-update-compatible
-          path: android/build/outputs/apk/debug/*.apk
+          name: pogo-wordbound-builds
+          path: |
+            android/build/outputs/apk/debug/*.apk
+            android/build/outputs/apk/release/*.apk
+            android/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14

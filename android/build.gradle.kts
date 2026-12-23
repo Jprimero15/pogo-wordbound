@@ -4,6 +4,23 @@ val natives = configurations.create("natives")
 val gdxVersion = libs.versions.libgdx.get()
 val generatedJniLibs = layout.buildDirectory.dir("generated/jniLibs")
 val stableDebugKeystore = rootProject.file("config/pogo-wordbound-debug.keystore")
+val appVersionCode = providers.gradleProperty("app.versionCode").get().toInt()
+val appVersionName = providers.gradleProperty("app.versionName").get()
+val releaseStoreFile = System.getenv("RELEASE_STORE_FILE")
+val releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+val releaseSigningValues = listOf(
+    releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword
+)
+val hasReleaseSigningValues = releaseSigningValues.any { !it.isNullOrBlank() }
+val hasCompleteReleaseSigning = releaseSigningValues.all { !it.isNullOrBlank() }
+if (hasReleaseSigningValues && !hasCompleteReleaseSigning) {
+    throw GradleException(
+        "Release signing requires RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, " +
+            "RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD together."
+    )
+}
 
 android {
     namespace = "com.pogo.wordbound.android"
@@ -12,8 +29,8 @@ android {
         applicationId = "com.pogo.wordbound"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     signingConfigs {
@@ -25,6 +42,15 @@ android {
             keyAlias = "pogo-debug"
             keyPassword = "android"
         }
+        if (hasCompleteReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storeType = System.getenv("RELEASE_STORE_TYPE") ?: "PKCS12"
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
@@ -35,6 +61,10 @@ android {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // A missing release keystore leaves CI builds unsigned; never fall back to debug.
+            if (hasCompleteReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
