@@ -1,6 +1,6 @@
 package com.pogo.wordbound.rendering
 
-import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
@@ -18,7 +18,10 @@ import kotlin.math.sin
  * portraits, ground shadows, and Kenney CC0 slash/spark combat VFX.
  * Assets are loaded once and shared across screens.
  */
-class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
+class PixorGameArt(
+    private val characterShadow: TextureRegion,
+    private val assets: AssetManager
+) : Disposable {
     private val backdrop = loadLinear("images/illustrated/backdrop-ruins.jpg")
     private val pogoSprite = loadLinear("images/illustrated/pogo-hero.png")
     private val shadowWolfSprite = loadLinear("images/illustrated/enemy-shadow-wolf.png")
@@ -59,9 +62,7 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
     private val spireChapterTint = Color(0.96f, 0.90f, 1.00f, 1f)
 
     private fun loadLinear(internalPath: String): Texture =
-        Texture(Gdx.files.internal(internalPath)).apply {
-            setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
-        }
+        assets.get(internalPath, Texture::class.java)
 
     fun enemyPortrait(enemySpriteKey: String): Texture = when (enemySpriteKey) {
         "shadow-wolf" -> shadowWolfPortrait
@@ -291,10 +292,6 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
     }
 
     override fun dispose() {
-        listOf(
-            backdrop, pogoSprite, shadowWolfSprite, mossbackSprite, duskwingSprite, thornrootSprite,
-            pogoPortrait, shadowWolfPortrait, mossbackPortrait, duskwingPortrait, thornrootPortrait,
-            slashEffectTexture, starEffectTexture
-        ).forEach(Texture::dispose)
+        // Textures are owned and disposed centrally by the game's AssetManager.
     }
 }

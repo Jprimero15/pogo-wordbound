@@ -1,6 +1,6 @@
 package com.pogo.wordbound.ui
 
-import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
@@ -18,7 +18,10 @@ import com.badlogic.gdx.utils.Disposable
  * that match the user's visual reference (ivory wooden tiles, gilded ivy board
  * frame, emerald ATTACK pill, blue beveled controls, glossy HP bars).
  */
-class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
+class GameUiTheme(
+    private val assets: AssetManager,
+    sharedBoldFont: BitmapFont? = null
+) : Disposable {
     private val ownsFont = sharedBoldFont == null
     val font: BitmapFont = sharedBoldFont ?: GameFonts.createBold()
 
@@ -216,9 +219,8 @@ class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
         (if (selected) selectedLetterTileDrawable else trayTileDrawable).draw(batch, x, y, width, height)
     }
 
-    private fun texture(internalPath: String) = Texture(Gdx.files.internal(internalPath)).apply {
-        setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
-    }
+    private fun texture(internalPath: String): Texture =
+        assets.get(internalPath, Texture::class.java)
 
     private fun style(up: Drawable, down: Drawable, color: Color) = TextButtonStyle().apply {
         this.up = up
@@ -232,13 +234,6 @@ class GameUiTheme(sharedBoldFont: BitmapFont? = null) : Disposable {
     }
 
     override fun dispose() {
-        listOf(
-            boardFrame, tileIvory, tileIvoryPressed, tileGoldSelected, tileTray, wordTrayBar,
-            attackGreen, attackGreenPressed, attackGlow, blueButton, blueButtonPressed, pauseRound,
-            nameplateHero, nameplateEnemy, chapterBadge, waveScorePill, wordsCounterPanel,
-            hpTrack, hpGreen, hpRed, crossedSwords, refreshIcon, wordGlowStreak, modalPanel,
-            tileShadow
-        ).forEach(Texture::dispose)
         if (ownsFont) font.dispose()
     }
 }

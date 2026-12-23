@@ -2,8 +2,10 @@ package com.pogo.wordbound
 
 import com.badlogic.gdx.Game
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import java.util.concurrent.atomic.AtomicReference
 import com.pogo.wordbound.audio.GameAudioSfx
 import com.pogo.wordbound.dictionary.WordDictionary
 import com.pogo.wordbound.dictionary.WordDictionaryLoader
@@ -13,8 +15,10 @@ import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.screens.BattleScreen
 import com.pogo.wordbound.screens.MainMenuScreen
 import com.pogo.wordbound.screens.StartupErrorScreen
+import com.pogo.wordbound.screens.StartupLoadingScreen
 import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.ui.SharedGameFonts
+import com.pogo.wordbound.assets.GameAssetCatalog
 
 /** Loads shared game data once and owns screen transitions on the LibGDX thread. */
 class PogoWordboundGame : Game() {
@@ -25,21 +29,58 @@ class PogoWordboundGame : Game() {
     private lateinit var fonts: SharedGameFonts
     private lateinit var theme: GameUiTheme
     private lateinit var sharedBatch: SpriteBatch
+    private lateinit var assetManager: AssetManager
+    private val loadedDictionary = AtomicReference<WordDictionary?>()
+    private val dictionaryFailure = AtomicReference<Exception?>()
+    private var dictionaryLoader: Thread? = null
     private var transitionQueued = false
 
     override fun create() {
         try {
             sharedBatch = SpriteBatch()
-            val dictionaryFile = Gdx.files.internal("data/dictionary/scowl-us-60.txt")
-            check(dictionaryFile.exists()) { "Missing offline word library: data/dictionary/scowl-us-60.txt" }
-            dictionary = WordDictionaryLoader.load(dictionaryFile)
-            check(dictionary.size >= 1_000) { "The bundled word library appears incomplete (${dictionary.size} words)." }
+            assetManager = AssetManager()
+            GameAssetCatalog.enqueue(assetManager)
+
+            dictionaryLoader = Thread({
+                try {
+                    val dictionaryFile = Gdx.files.internal("data/dictionary/scowl-us-60.txt")
+                    check(dictionaryFile.exists()) { "Missing offline word library: data/dictionary/scowl-us-60.txt" }
+                    loadedDictionary.set(WordDictionaryLoader.load(dictionaryFile))
+                } catch (error: Exception) {
+                    dictionaryFailure.set(error)
+                }
+            }, "pogo-dictionary-loader").apply {
+                isDaemon = true
+                start()
+            }
+
+            replaceScreen(
+                StartupLoadingScreen(
+                    assets = assetManager,
+                    batch = sharedBatch,
+                    dictionary = loadedDictionary,
+                    failure = dictionaryFailure,
+                    onReady = ::finishStartup,
+                    onError = ::showStartupError
+                )
+            )
+        } catch (error: Exception) {
+            showStartupError(error)
+        }
+    }
+
+    private fun finishStartup(loaded: WordDictionary) {
+        try {
+            check(loaded.size >= 1_000) {
+                "The bundled word library appears incomplete (${loaded.size} words)."
+            }
+            dictionary = loaded
             val preferences = Gdx.app.getPreferences("pogo-wordbound-save-v1")
             progress = GameProgress(preferences)
             audio = GameAudioSfx(preferences)
             fonts = SharedGameFonts()
-            theme = GameUiTheme(fonts.bold)
-            art = PixorGameArt(theme.characterShadowRegion)
+            theme = GameUiTheme(assetManager, fonts.bold)
+            art = PixorGameArt(theme.characterShadowRegion, assetManager)
             Gdx.app.log("PogoWordbound", "Ready. Loaded ${dictionary.size} offline words.")
             replaceScreen(createMainMenu())
         } catch (error: Exception) {
@@ -149,6 +190,8 @@ class PogoWordboundGame : Game() {
         if (::audio.isInitialized) audio.dispose()
         if (::fonts.isInitialized) fonts.dispose()
         if (::sharedBatch.isInitialized) sharedBatch.dispose()
+        if (::assetManager.isInitialized) assetManager.dispose()
+        dictionaryLoader?.interrupt()
     }
 
     private fun showStartupError(error: Exception) {
