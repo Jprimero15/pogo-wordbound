@@ -666,7 +666,7 @@ class BattleScreen(
                 statusColor = green
                 attackElapsed = 0f
                 // Stagger enemy counterattack so Pogo's lunge reads cleanly first.
-                heroHitDelay = if (result.enemyDamage > 0) 0.28f else -1f
+                heroHitDelay = if (result.enemyDamage > 0) attackDuration else -1f
                 screenShake = 0.16f
                 progress.saveCheckpoint(engine)
             }
