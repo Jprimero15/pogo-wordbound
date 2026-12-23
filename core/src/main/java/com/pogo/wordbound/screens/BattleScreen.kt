@@ -48,12 +48,12 @@ class BattleScreen(
     private val theme: GameUiTheme,
     private val batch: SpriteBatch
 ) : ScreenAdapter() {
-    private enum class Overlay { NONE, VICTORY, DEFEAT, PAUSE }
-
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT, camera)
     private val font = fonts.regular
     private val displayFont = fonts.bold
+    private val hudRenderer = BattleHudRenderer(engine, font, displayFont, theme)
+    private val overlayRenderer = BattleOverlayRenderer(font, displayFont, progress)
     private val compositionMatrix = Matrix4()
     private val stage = Stage(viewport, batch)
     private val uiRoot = Group()
@@ -65,7 +65,7 @@ class BattleScreen(
         viewport = viewport,
         offsetX = { offsetX },
         offsetY = { offsetY },
-        inputEnabled = { overlay == Overlay.NONE && terminalAnimation == null },
+        inputEnabled = { overlay == BattleOverlay.NONE && terminalAnimation == null },
         chooseTile = ::chooseTile,
         onBack = ::handleBackKey
     )
@@ -93,7 +93,7 @@ class BattleScreen(
     private val textShadow = Color(0.03f, 0.015f, 0.008f, 0.82f)
     private val lightShadow = Color(0.05f, 0.03f, 0.01f, 0.25f)
 
-    private var overlay = Overlay.NONE
+    private var overlay = BattleOverlay.NONE
     private var elapsed = 0f
     private var status = "TAP LETTERS TO BUILD A WORD"
     private var statusColor = parchmentBright
@@ -123,7 +123,7 @@ class BattleScreen(
     private val attackDuration = 0.36f
     private val heroHitDuration = 0.36f
     private var screenShake = 0f
-    private var terminalAnimation: Overlay? = null
+    private var terminalAnimation: BattleOverlay? = null
     private var terminalElapsed = 0f
     private var heroDeathProgress = 0f
     private var enemyDeathProgress = 0f
@@ -149,9 +149,9 @@ class BattleScreen(
 
     override fun render(delta: Float) {
         val frame = delta.coerceIn(0f, 0.05f)
-        if (overlay != Overlay.PAUSE) {
+        if (overlay != BattleOverlay.PAUSE) {
             elapsed += frame
-            if (overlay != Overlay.NONE) overlayElapsed += frame
+            if (overlay != BattleOverlay.NONE) overlayElapsed += frame
             shownHeroHealth += (engine.heroHealth - shownHeroHealth) *
                 (1f - kotlin.math.exp(-12f * frame))
             shownEnemyHealth += (engine.enemyHealth - shownEnemyHealth) *
@@ -178,22 +178,22 @@ class BattleScreen(
             terminalAnimation?.let { terminal ->
                 terminalElapsed += frame
                 when (terminal) {
-                    Overlay.VICTORY -> {
+                    BattleOverlay.VICTORY -> {
                         enemyDeathProgress = ((terminalElapsed - attackDuration) / deathDuration)
                             .coerceIn(0f, 1f)
                         if (terminalElapsed >= attackDuration + deathDuration) {
-                            overlay = Overlay.VICTORY
+                            overlay = BattleOverlay.VICTORY
                             terminalAnimation = null
                             overlayElapsed = 0f
                             lastOverlayActive = null
                         }
                     }
-                    Overlay.DEFEAT -> {
+                    BattleOverlay.DEFEAT -> {
                         val deathStart = attackDuration + heroHitDuration
                         heroDeathProgress = ((terminalElapsed - deathStart) / deathDuration)
                             .coerceIn(0f, 1f)
                         if (terminalElapsed >= deathStart + deathDuration) {
-                            overlay = Overlay.DEFEAT
+                            overlay = BattleOverlay.DEFEAT
                             terminalAnimation = null
                             overlayElapsed = 0f
                             lastOverlayActive = null
@@ -227,7 +227,7 @@ class BattleScreen(
         syncControls()
         stage.draw()
         batch.projectionMatrix = compositionProjection()
-        tileFlightAnimator.draw(elapsed, overlay == Overlay.NONE && terminalAnimation == null)
+        tileFlightAnimator.draw(elapsed, overlay == BattleOverlay.NONE && terminalAnimation == null)
     }
 
     private fun drawWorld(attackProg: Float, heroHitProg: Float) {
@@ -289,7 +289,7 @@ class BattleScreen(
             BattleSceneLayout.WAVE_PILL_WIDTH, BattleSceneLayout.WAVE_PILL_HEIGHT
         )
 
-        if (overlay == Overlay.NONE) {
+        if (overlay == BattleOverlay.NONE) {
             theme.drawWordTrayBar(
                 batch,
                 BattleSceneLayout.WORD_TRAY_PANEL_X, BattleSceneLayout.WORD_TRAY_PANEL_Y,
@@ -323,150 +323,18 @@ class BattleScreen(
                 BattleSceneLayout.WORDS_PANEL_WIDTH, BattleSceneLayout.WORDS_PANEL_HEIGHT
             )
         } else {
-            val progress = (overlayElapsed / 0.20f).coerceIn(0f, 1f)
-            theme.drawOverlayDimmer(
-                batch, 0f, 0f, GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT,
-                0.68f * progress
-            )
-            val scale = 0.94f + progress * 0.06f
-            val width = 396f * scale
-            val height = 248f * scale
-            theme.drawModalPanel(
-                batch, 240f - width / 2f, 414f - height / 2f, width, height, progress
-            )
+            overlayRenderer.drawPanel(batch, theme, overlayElapsed)
         }
     }
 
     private fun drawHud() {
-        val topLift = topHudLift()
-        // Top HUD text — mathematically vertically centered inside each badge/bar
-        GameFonts.drawMidlineCentered(
-            batch, displayFont, "POGO",
-            BattleSceneLayout.HERO_NAMEPLATE_X + BattleSceneLayout.HERO_NAMEPLATE_WIDTH / 2f + 2f,
-            BattleSceneLayout.HERO_NAMEPLATE_Y + topLift + BattleSceneLayout.HERO_NAMEPLATE_HEIGHT / 2f,
-            BattleSceneLayout.HERO_NAMEPLATE_WIDTH - 16f, 1.04f, pureWhite, textShadow
+        hudRenderer.draw(
+            batch, overlay, status, statusColor, topHudLift(), shownHeroHealth, shownEnemyHealth
         )
-        GameFonts.drawMidlineCentered(
-            batch, displayFont, engine.enemy.name.uppercase(Locale.ROOT),
-            BattleSceneLayout.ENEMY_NAMEPLATE_X + BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH / 2f - 2f,
-            BattleSceneLayout.ENEMY_NAMEPLATE_Y + topLift + BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT / 2f,
-            BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH - 14f, 0.88f, pureWhite, textShadow
+        overlayRenderer.drawText(
+            batch, overlay, defeatedEnemy, lastRewardGold, lastRewardXp,
+            engine.level, lastLevelUps, overlayElapsed
         )
-        GameFonts.drawMidlineCentered(
-            batch, displayFont, "${shownHeroHealth.toInt().coerceAtLeast(0)} / ${engine.heroMaxHealth}",
-            BattleSceneLayout.HERO_HP_X + BattleSceneLayout.HERO_HP_WIDTH / 2f + 2f,
-            BattleSceneLayout.HERO_HP_Y + topLift + BattleSceneLayout.HERO_HP_HEIGHT / 2f,
-            BattleSceneLayout.HERO_HP_WIDTH - 14f, 0.82f, pureWhite, textShadow
-        )
-        GameFonts.drawMidlineCentered(
-            batch, displayFont, "${shownEnemyHealth.toInt().coerceAtLeast(0)} / ${engine.enemyMaxHealth}",
-            BattleSceneLayout.ENEMY_HP_X + BattleSceneLayout.ENEMY_HP_WIDTH / 2f - 2f,
-            BattleSceneLayout.ENEMY_HP_Y + topLift + BattleSceneLayout.ENEMY_HP_HEIGHT / 2f,
-            BattleSceneLayout.ENEMY_HP_WIDTH - 14f, 0.82f, pureWhite, textShadow
-        )
-
-        val headerCx = BattleSceneLayout.HEADER_PANEL_X + BattleSceneLayout.HEADER_PANEL_WIDTH / 2f
-        GameFonts.drawMidlineCentered(
-            batch, displayFont, "Chapter ${engine.currentChapter}-${engine.waveInChapter}",
-            headerCx, BattleSceneLayout.HEADER_PANEL_Y + topLift + 33f,
-            BattleSceneLayout.HEADER_PANEL_WIDTH - 16f, 0.88f, goldBright, textShadow
-        )
-        GameFonts.drawMidlineCentered(
-            batch, font, chapterName(engine.wave),
-            headerCx, BattleSceneLayout.HEADER_PANEL_Y + topLift + 15f,
-            BattleSceneLayout.HEADER_PANEL_WIDTH - 16f, 0.64f, parchmentBright, textShadow
-        )
-
-        val waveCx = BattleSceneLayout.WAVE_PILL_X + BattleSceneLayout.WAVE_PILL_WIDTH / 2f
-        GameFonts.drawMidlineCentered(
-            batch, displayFont, "Wave ${engine.waveInChapter} / ${BattleEngine.WAVES_PER_CHAPTER}",
-            waveCx, BattleSceneLayout.WAVE_PILL_Y + topLift + 30f,
-            BattleSceneLayout.WAVE_PILL_WIDTH - 12f, 0.72f, pureWhite, textShadow
-        )
-        GameFonts.drawMidlineCentered(
-            batch, font, "S ${engine.score}  •  G ${engine.gold}",
-            waveCx, BattleSceneLayout.WAVE_PILL_Y + topLift + 14f,
-            BattleSceneLayout.WAVE_PILL_WIDTH - 10f, 0.58f, gold, textShadow
-        )
-
-        if (overlay == Overlay.NONE) {
-            if (engine.selectedWord.isEmpty()) {
-                GameFonts.drawMidlineCentered(
-                    batch, displayFont, "BUILD YOUR WORD",
-                    240f, WordTrayLayout.CENTER_Y, 310f, 0.90f, gold, textShadow
-                )
-            }
-
-            // Status backing keeps gameplay feedback legible over busy ruins artwork.
-            theme.drawStatusBacking(
-                batch, BattleSceneLayout.STATUS_PANEL_X, BattleSceneLayout.STATUS_PANEL_Y,
-                BattleSceneLayout.STATUS_PANEL_WIDTH, BattleSceneLayout.STATUS_PANEL_HEIGHT
-            )
-            // Status / valid word glow readout below board
-            val statusText = statusLine()
-            val statusCol = statusDisplayColor()
-            GameFonts.drawMidlineCentered(
-                batch, displayFont, statusText,
-                240f, BattleSceneLayout.STATUS_PANEL_Y + BattleSceneLayout.STATUS_PANEL_HEIGHT / 2f,
-                BattleSceneLayout.STATUS_PANEL_WIDTH - 12f,
-                if (engine.canSubmitWord) 1.06f else 0.82f,
-                statusCol, textShadow, 1.5f
-            )
-
-            // Words counter badge text
-            val wordsCx = BattleSceneLayout.WORDS_PANEL_X + BattleSceneLayout.WORDS_PANEL_WIDTH / 2f
-            GameFonts.drawMidlineCentered(
-                batch, font, "WORDS",
-                wordsCx, BattleSceneLayout.WORDS_PANEL_Y + 45f,
-                BattleSceneLayout.WORDS_PANEL_WIDTH - 14f, 0.72f, parchmentBright, textShadow
-            )
-            GameFonts.drawMidlineCentered(
-                batch, displayFont, "${engine.wordsPlayed}",
-                wordsCx, BattleSceneLayout.WORDS_PANEL_Y + 22f,
-                BattleSceneLayout.WORDS_PANEL_WIDTH - 14f, 1.28f, goldBright, textShadow
-            )
-        } else if (overlay == Overlay.VICTORY) {
-            GameFonts.drawMidlineCentered(
-                batch, displayFont, "VICTORY!",
-                240f, 486f, 340f, 1.72f, goldBright, textShadow
-            )
-            GameFonts.drawMidlineCentered(
-                batch, font, "$defeatedEnemy defeated",
-                240f, 448f, 340f, 0.98f, parchmentBright, textShadow
-            )
-            GameFonts.drawMidlineCentered(
-                batch, displayFont, "REWARDS: +$lastRewardGold GOLD  •  +$lastRewardXp XP",
-                240f, 421f, 340f, 0.82f, gold, textShadow
-            )
-            if (lastLevelUps > 0) {
-                GameFonts.drawMidlineCentered(
-                    batch, displayFont, "LEVEL UP! NOW LV ${engine.level}",
-                    240f, 397f, 340f, 0.86f, green, textShadow
-                )
-            }
-        } else if (overlay == Overlay.PAUSE) {
-            GameFonts.drawMidlineCentered(
-                batch, displayFont, "PAUSED",
-                240f, 486f, 340f, 1.72f, goldBright, textShadow
-            )
-            GameFonts.drawMidlineCentered(
-                batch, font, "Your journey is safely paused.",
-                240f, 448f, 340f, 0.90f, parchmentBright, textShadow
-            )
-        } else if (overlay == Overlay.DEFEAT) {
-            GameFonts.drawMidlineCentered(
-                batch, displayFont, "THE JOURNEY ENDS",
-                240f, 486f, 340f, 1.32f, goldBright, textShadow
-            )
-            GameFonts.drawMidlineCentered(
-                batch, font, "Pogo has fallen. Your discoveries remain.",
-                240f, 446f, 340f, 0.86f, parchmentBright, textShadow
-            )
-            GameFonts.drawMidlineCentered(
-                batch, displayFont, "BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}",
-                240f, 418f, 340f, 0.84f, gold, textShadow
-            )
-        }
     }
 
     private fun buildControls() {
@@ -496,7 +364,7 @@ class BattleScreen(
             pauseTouchSize, pauseTouchSize
         ) {
             progress.saveCheckpoint(engine)
-            overlay = Overlay.PAUSE
+            overlay = BattleOverlay.PAUSE
             overlayElapsed = 0f
             inputController.clearPressedTiles()
             lastOverlayActive = null
@@ -563,7 +431,7 @@ class BattleScreen(
         continueButton = button("CONTINUE", theme.primaryButtonStyle, 98f, 322f, 284f, 62f) {
             if (engine.advanceWave()) {
                 progress.saveCheckpoint(engine)
-                overlay = Overlay.NONE
+                overlay = BattleOverlay.NONE
                 terminalAnimation = null
                 terminalElapsed = 0f
                 heroDeathProgress = 0f
@@ -578,7 +446,7 @@ class BattleScreen(
             }
         }
         pauseResumeButton = button("RESUME", theme.primaryButtonStyle, 98f, 322f, 284f, 60f) {
-            overlay = Overlay.NONE
+            overlay = BattleOverlay.NONE
             overlayElapsed = 0f
             lastOverlayActive = null
         }
@@ -648,7 +516,7 @@ class BattleScreen(
     }
 
     private fun clearSelectedWord() {
-        if (overlay != Overlay.NONE || terminalAnimation != null || engine.selectedIndices.isEmpty()) return
+        if (overlay != BattleOverlay.NONE || terminalAnimation != null || engine.selectedIndices.isEmpty()) return
         val previousPicks = engine.selectedIndices.toList()
         val trayStart = WordTrayLayout.startX(previousPicks.size)
         previousPicks.forEachIndexed { order, boardIndex ->
@@ -666,7 +534,7 @@ class BattleScreen(
     }
 
     private fun syncControls() {
-        val active = overlay == Overlay.NONE && terminalAnimation == null
+        val active = overlay == BattleOverlay.NONE && terminalAnimation == null
         tileButtons.forEachIndexed { index, actor ->
             val selected = engine.isSelected(index)
             val pressed = !selected && inputController.isTilePressed(index)
@@ -702,13 +570,13 @@ class BattleScreen(
             }
             attackIcon.isVisible = active
             clearIcon.isVisible = active
-            continueButton.isVisible = overlay == Overlay.VICTORY
-            pauseResumeButton.isVisible = overlay == Overlay.PAUSE
-            pauseSoundButton.isVisible = overlay == Overlay.PAUSE
-            pauseHapticsButton.isVisible = overlay == Overlay.PAUSE
-            retryButton.isVisible = overlay == Overlay.DEFEAT
-            overlayMenuButton.isVisible = overlay == Overlay.DEFEAT || overlay == Overlay.PAUSE
-            if (overlay == Overlay.PAUSE) {
+            continueButton.isVisible = overlay == BattleOverlay.VICTORY
+            pauseResumeButton.isVisible = overlay == BattleOverlay.PAUSE
+            pauseSoundButton.isVisible = overlay == BattleOverlay.PAUSE
+            pauseHapticsButton.isVisible = overlay == BattleOverlay.PAUSE
+            retryButton.isVisible = overlay == BattleOverlay.DEFEAT
+            overlayMenuButton.isVisible = overlay == BattleOverlay.DEFEAT || overlay == BattleOverlay.PAUSE
+            if (overlay == BattleOverlay.PAUSE) {
                 overlayMenuButton.setBounds(98f, 166f, 284f, 56f)
             } else {
                 overlayMenuButton.setBounds(252f, 322f, 162f, 60f)
@@ -726,7 +594,7 @@ class BattleScreen(
     }
 
     private fun chooseTile(index: Int) {
-        if (overlay != Overlay.NONE || terminalAnimation != null) return
+        if (overlay != BattleOverlay.NONE || terminalAnimation != null) return
         val previousPicks = engine.selectedIndices.toList()
         val pickedOrder = previousPicks.indexOf(index)
         if (engine.selectTile(index)) {
@@ -805,7 +673,7 @@ class BattleScreen(
                 attackElapsed = 0f
                 heroHitDelay = -1f
                 heroHitElapsed = -1f
-                terminalAnimation = Overlay.VICTORY
+                terminalAnimation = BattleOverlay.VICTORY
                 terminalElapsed = 0f
                 enemyDeathProgress = 0f
                 heroDeathProgress = 0f
@@ -820,7 +688,7 @@ class BattleScreen(
                 attackElapsed = 0f
                 heroHitDelay = attackDuration
                 heroHitElapsed = -1f
-                terminalAnimation = Overlay.DEFEAT
+                terminalAnimation = BattleOverlay.DEFEAT
                 terminalElapsed = 0f
                 heroDeathProgress = 0f
                 enemyDeathProgress = 0f
@@ -903,19 +771,19 @@ class BattleScreen(
     private fun handleBackKey() {
         audio.back()
         when (overlay) {
-            Overlay.NONE -> {
+            BattleOverlay.NONE -> {
                 if (!engine.isGameOver) progress.saveCheckpoint(engine)
                 inputController.clearPressedTiles()
-                overlay = Overlay.PAUSE
+                overlay = BattleOverlay.PAUSE
                 overlayElapsed = 0f
                 lastOverlayActive = null
             }
-            Overlay.PAUSE -> {
-                overlay = Overlay.NONE
+            BattleOverlay.PAUSE -> {
+                overlay = BattleOverlay.NONE
                 overlayElapsed = 0f
                 lastOverlayActive = null
             }
-            Overlay.VICTORY, Overlay.DEFEAT -> {
+            BattleOverlay.VICTORY, BattleOverlay.DEFEAT -> {
                 if (!engine.isGameOver) progress.saveCheckpoint(engine)
                 onMenu()
             }
