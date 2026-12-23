@@ -3,6 +3,7 @@ package com.pogo.wordbound.ui
 import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.NinePatch
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
@@ -51,6 +52,11 @@ class GameUiTheme(
     private val wordGlowStreak = texture("images/illustrated/ui/word-glow-streak.png")
     private val modalPanel = texture("images/illustrated/ui/panel-modal-ornate.png")
     private val tileShadow = texture("images/ui/round_brown_dark.png")
+    private val overlayPixel = Pixmap(1, 1, Pixmap.Format.RGBA8888).let { pixmap ->
+        pixmap.setColor(Color.WHITE)
+        pixmap.fill()
+        Texture(pixmap).also { pixmap.dispose() }
+    }
 
     val characterShadowRegion: TextureRegion = TextureRegion(tileShadow)
     private val tileShadowDrawable: Drawable = TextureRegionDrawable(characterShadowRegion)
@@ -147,7 +153,7 @@ class GameUiTheme(
     fun drawOverlayDimmer(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, alpha: Float) {
         val previous = batch.color.cpy()
         batch.color = Color(0.015f, 0.02f, 0.025f, alpha.coerceIn(0f, 0.78f))
-        batch.draw(tileShadow, x, y, width, height)
+        batch.draw(overlayPixel, x, y, width, height)
         batch.color = previous
     }
 
@@ -234,6 +240,7 @@ class GameUiTheme(
     }
 
     override fun dispose() {
+        overlayPixel.dispose()
         if (ownsFont) font.dispose()
     }
 }

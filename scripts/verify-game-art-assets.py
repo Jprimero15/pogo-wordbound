@@ -75,9 +75,14 @@ for filename in illustrated_pngs:
 if not (ILLUSTRATED / "README.txt").is_file():
     raise SystemExit("Missing assets/images/illustrated/README.txt provenance file")
 
-# 2. Validate every runtime UI texture referenced by GameUiTheme.kt
+# 2. Validate every runtime UI texture referenced by GameUiTheme.kt and its AssetManager catalog
 theme_source = (ROOT / "core/src/main/java/com/pogo/wordbound/ui/GameUiTheme.kt").read_text(encoding="utf-8")
+catalog_source = (ROOT / "core/src/main/java/com/pogo/wordbound/assets/GameAssetCatalog.kt").read_text(encoding="utf-8")
+catalog_textures = set(re.findall(r'"(images/[^"]+)"', catalog_source))
 loaded_textures = sorted(set(re.findall(r'texture\("([^"]+)"\)', theme_source)))
+missing_catalog = sorted(set(loaded_textures) - catalog_textures)
+if missing_catalog:
+    raise SystemExit(f"AssetManager catalog omits runtime UI textures: {missing_catalog}")
 if not loaded_textures:
     raise SystemExit("No runtime UI textures declared in GameUiTheme.kt")
 for rel_path in loaded_textures:
@@ -92,6 +97,10 @@ for rel_path in loaded_textures:
 
 # 3. Validate runtime particle VFX and provenance
 rendering_source = (ROOT / "core/src/main/java/com/pogo/wordbound/rendering/PixorGameArt.kt").read_text(encoding="utf-8")
+art_textures = set(re.findall(r'loadLinear\("([^"]+)"\)', rendering_source))
+missing_art_catalog = sorted(art_textures - catalog_textures)
+if missing_art_catalog:
+    raise SystemExit(f"AssetManager catalog omits runtime character/art textures: {missing_art_catalog}")
 if "ForestBackdropLayout.centerCrop" not in rendering_source:
     raise SystemExit("PixorGameArt must aspect-crop the portrait backdrop")
 if "enemySpriteKey" not in rendering_source:

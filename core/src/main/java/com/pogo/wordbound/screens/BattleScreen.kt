@@ -461,14 +461,14 @@ class BattleScreen(
         }
         pauseSoundButton = button(
             if (audio.isMuted) "SOUND: OFF" else "SOUND: ON",
-            theme.secondaryButtonStyle, 66f, 242f, 162f, 56f
+            theme.secondaryButtonStyle, 66f, 238f, 162f, 60f
         ) {
             audio.setMuted(!audio.isMuted)
             pauseSoundButton.setText(if (audio.isMuted) "SOUND: OFF" else "SOUND: ON")
         }
         pauseHapticsButton = button(
             if (audio.hapticsEnabled) "HAPTICS: ON" else "HAPTICS: OFF",
-            theme.secondaryButtonStyle, 252f, 242f, 162f, 56f
+            theme.secondaryButtonStyle, 252f, 238f, 162f, 60f
         ) {
             audio.setHapticsEnabled(!audio.hapticsEnabled)
             pauseHapticsButton.setText(if (audio.hapticsEnabled) "HAPTICS: ON" else "HAPTICS: OFF")
@@ -565,7 +565,7 @@ class BattleScreen(
                 lastTileSelected[index] = selected
                 lastTilePressed[index] = pressed
             }
-            actor.isVisible = active && !tileFlightAnimator.isReturning(index)
+            actor.isVisible = overlay == BattleOverlay.NONE && !tileFlightAnimator.isReturning(index)
             actor.isDisabled = !active
             actor.y = BoardTileLayout.tileY(index) + tileFlightAnimator.refillDropOffset(index, elapsed)
             val pulse = if (selected) sin(elapsed * 7f + index) * 0.015f else 0f
@@ -586,7 +586,7 @@ class BattleScreen(
             retryButton.isVisible = overlay == BattleOverlay.DEFEAT
             overlayMenuButton.isVisible = overlay == BattleOverlay.DEFEAT || overlay == BattleOverlay.PAUSE
             if (overlay == BattleOverlay.PAUSE) {
-                overlayMenuButton.setBounds(98f, 166f, 284f, 56f)
+                overlayMenuButton.setBounds(98f, 162f, 284f, 60f)
             } else {
                 overlayMenuButton.setBounds(252f, 322f, 162f, 60f)
             }
