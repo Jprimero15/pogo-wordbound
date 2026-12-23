@@ -7,9 +7,9 @@ internal object MenuSceneLayout {
     const val CONTENT_PANEL_WIDTH = 436f
     const val CONTENT_PANEL_HEIGHT = 188f
     const val TITLE_PANEL_X = 40f
-    const val TITLE_PANEL_Y = 352f
+    const val TITLE_PANEL_Y = 350f
     const val TITLE_PANEL_WIDTH = 400f
-    const val TITLE_PANEL_HEIGHT = 100f
+    const val TITLE_PANEL_HEIGHT = 116f
     const val STATS_PANEL_X = 48f
     const val STATS_PANEL_Y = 84f
     const val STATS_PANEL_WIDTH = 384f
@@ -18,7 +18,7 @@ internal object MenuSceneLayout {
     const val ACTIONS_Y = 160f
     const val ACTIONS_WIDTH = 396f
     const val ACTIONS_HEIGHT = 170f
-    const val CHARACTER_X = 108f
-    const val CHARACTER_Y = 462f
-    const val CHARACTER_SIZE = 264f
+    const val CHARACTER_X = 104f
+    const val CHARACTER_Y = 474f
+    const val CHARACTER_SIZE = 272f
 }

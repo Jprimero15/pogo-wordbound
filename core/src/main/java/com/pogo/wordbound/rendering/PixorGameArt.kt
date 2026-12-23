@@ -121,7 +121,7 @@ class PixorGameArt(private val characterShadow: TextureRegion) : Disposable {
         val drawW = maxSize * breath
         val drawH = drawW / aspect
         val cx = GameConfig.WORLD_WIDTH / 2f
-        val footY = MenuSceneLayout.CHARACTER_Y + 62f
+        val footY = MenuSceneLayout.CHARACTER_Y + 24f
 
         shadowTint.a = 0.36f
         batch.color = shadowTint

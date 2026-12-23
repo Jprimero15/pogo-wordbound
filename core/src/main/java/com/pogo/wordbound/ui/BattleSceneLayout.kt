@@ -2,38 +2,38 @@ package com.pogo.wordbound.ui
 
 /** Explicit geometry for the 480 × 854 portrait battle composition. */
 internal object BattleSceneLayout {
-    // Top HUD cluster matching the reference composition
+    // Top HUD cluster anchored near the top edge for stronger visual presence
     const val HEADER_PANEL_X = 180f
-    const val HEADER_PANEL_Y = 796f
+    const val HEADER_PANEL_Y = 800f
     const val HEADER_PANEL_WIDTH = 120f
-    const val HEADER_PANEL_HEIGHT = 48f
+    const val HEADER_PANEL_HEIGHT = 50f
 
     const val WAVE_PILL_X = 192f
-    const val WAVE_PILL_Y = 754f
+    const val WAVE_PILL_Y = 756f
     const val WAVE_PILL_WIDTH = 96f
-    const val WAVE_PILL_HEIGHT = 42f
+    const val WAVE_PILL_HEIGHT = 44f
 
-    const val HERO_PORTRAIT_X = 8f
-    const val HERO_PORTRAIT_Y = 780f
-    const val HERO_PORTRAIT_SIZE = 62f
+    const val HERO_PORTRAIT_X = 6f
+    const val HERO_PORTRAIT_Y = 782f
+    const val HERO_PORTRAIT_SIZE = 66f
 
-    const val HERO_NAMEPLATE_X = 62f
-    const val HERO_NAMEPLATE_Y = 805f
-    const val HERO_NAMEPLATE_WIDTH = 114f
-    const val HERO_NAMEPLATE_HEIGHT = 33f
+    const val HERO_NAMEPLATE_X = 64f
+    const val HERO_NAMEPLATE_Y = 812f
+    const val HERO_NAMEPLATE_WIDTH = 112f
+    const val HERO_NAMEPLATE_HEIGHT = 34f
 
     const val HERO_HP_X = 64f
-    const val HERO_HP_Y = 782f
+    const val HERO_HP_Y = 786f
     const val HERO_HP_WIDTH = 112f
-    const val HERO_HP_HEIGHT = 21f
+    const val HERO_HP_HEIGHT = 24f
 
-    const val ENEMY_PORTRAIT_X = 410f
-    const val ENEMY_PORTRAIT_Y = 780f
-    const val ENEMY_PORTRAIT_SIZE = 62f
+    const val ENEMY_PORTRAIT_X = 408f
+    const val ENEMY_PORTRAIT_Y = 782f
+    const val ENEMY_PORTRAIT_SIZE = 66f
 
     const val ENEMY_NAMEPLATE_X = 304f
     const val ENEMY_NAMEPLATE_Y = HERO_NAMEPLATE_Y
-    const val ENEMY_NAMEPLATE_WIDTH = 114f
+    const val ENEMY_NAMEPLATE_WIDTH = 112f
     const val ENEMY_NAMEPLATE_HEIGHT = HERO_NAMEPLATE_HEIGHT
 
     const val ENEMY_HP_X = 304f

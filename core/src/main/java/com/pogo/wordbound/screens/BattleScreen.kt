@@ -179,50 +179,53 @@ class BattleScreen(
         art.drawBattleEffects(batch, attackProg, heroHitProg)
     }
 
+    private fun topHudLift(): Float = (offsetY * 0.72f).coerceAtLeast(0f)
+
     private fun drawArtPanels() {
+        val topLift = topHudLift()
         // Top HUD nameplates, HP bars, portraits (drawn so portraits overlap banner edges cleanly)
         theme.drawHeroNameplate(
             batch,
-            BattleSceneLayout.HERO_NAMEPLATE_X, BattleSceneLayout.HERO_NAMEPLATE_Y,
+            BattleSceneLayout.HERO_NAMEPLATE_X, BattleSceneLayout.HERO_NAMEPLATE_Y + topLift,
             BattleSceneLayout.HERO_NAMEPLATE_WIDTH, BattleSceneLayout.HERO_NAMEPLATE_HEIGHT
         )
         theme.drawEnemyNameplate(
             batch,
-            BattleSceneLayout.ENEMY_NAMEPLATE_X, BattleSceneLayout.ENEMY_NAMEPLATE_Y,
+            BattleSceneLayout.ENEMY_NAMEPLATE_X, BattleSceneLayout.ENEMY_NAMEPLATE_Y + topLift,
             BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH, BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT
         )
         val heroRatio = engine.heroHealth.toFloat() / engine.heroMaxHealth.coerceAtLeast(1)
         val enemyRatio = engine.enemyHealth.toFloat() / engine.enemyMaxHealth.coerceAtLeast(1)
         theme.drawHealthBar(
             batch,
-            BattleSceneLayout.HERO_HP_X, BattleSceneLayout.HERO_HP_Y,
+            BattleSceneLayout.HERO_HP_X, BattleSceneLayout.HERO_HP_Y + topLift,
             BattleSceneLayout.HERO_HP_WIDTH, BattleSceneLayout.HERO_HP_HEIGHT,
             heroRatio, enemy = false
         )
         theme.drawHealthBar(
             batch,
-            BattleSceneLayout.ENEMY_HP_X, BattleSceneLayout.ENEMY_HP_Y,
+            BattleSceneLayout.ENEMY_HP_X, BattleSceneLayout.ENEMY_HP_Y + topLift,
             BattleSceneLayout.ENEMY_HP_WIDTH, BattleSceneLayout.ENEMY_HP_HEIGHT,
             enemyRatio, enemy = true
         )
         batch.draw(
             art.pogoPortrait,
-            BattleSceneLayout.HERO_PORTRAIT_X, BattleSceneLayout.HERO_PORTRAIT_Y,
+            BattleSceneLayout.HERO_PORTRAIT_X, BattleSceneLayout.HERO_PORTRAIT_Y + topLift,
             BattleSceneLayout.HERO_PORTRAIT_SIZE, BattleSceneLayout.HERO_PORTRAIT_SIZE
         )
         batch.draw(
             art.enemyPortrait(engine.enemySpriteKey),
-            BattleSceneLayout.ENEMY_PORTRAIT_X, BattleSceneLayout.ENEMY_PORTRAIT_Y,
+            BattleSceneLayout.ENEMY_PORTRAIT_X, BattleSceneLayout.ENEMY_PORTRAIT_Y + topLift,
             BattleSceneLayout.ENEMY_PORTRAIT_SIZE, BattleSceneLayout.ENEMY_PORTRAIT_SIZE
         )
         theme.drawChapterBadge(
             batch,
-            BattleSceneLayout.HEADER_PANEL_X, BattleSceneLayout.HEADER_PANEL_Y,
+            BattleSceneLayout.HEADER_PANEL_X, BattleSceneLayout.HEADER_PANEL_Y + topLift,
             BattleSceneLayout.HEADER_PANEL_WIDTH, BattleSceneLayout.HEADER_PANEL_HEIGHT
         )
         theme.drawWaveScorePill(
             batch,
-            BattleSceneLayout.WAVE_PILL_X, BattleSceneLayout.WAVE_PILL_Y,
+            BattleSceneLayout.WAVE_PILL_X, BattleSceneLayout.WAVE_PILL_Y + topLift,
             BattleSceneLayout.WAVE_PILL_WIDTH, BattleSceneLayout.WAVE_PILL_HEIGHT
         )
 
@@ -265,54 +268,55 @@ class BattleScreen(
     }
 
     private fun drawHud() {
+        val topLift = topHudLift()
         // Top HUD text — mathematically vertically centered inside each badge/bar
         GameFonts.drawMidlineCentered(
             batch, displayFont, "POGO",
-            BattleSceneLayout.HERO_NAMEPLATE_X + BattleSceneLayout.HERO_NAMEPLATE_WIDTH / 2f + 3f,
-            BattleSceneLayout.HERO_NAMEPLATE_Y + BattleSceneLayout.HERO_NAMEPLATE_HEIGHT / 2f,
-            BattleSceneLayout.HERO_NAMEPLATE_WIDTH - 18f, 1.02f, pureWhite, textShadow
+            BattleSceneLayout.HERO_NAMEPLATE_X + BattleSceneLayout.HERO_NAMEPLATE_WIDTH / 2f + 2f,
+            BattleSceneLayout.HERO_NAMEPLATE_Y + topLift + BattleSceneLayout.HERO_NAMEPLATE_HEIGHT / 2f,
+            BattleSceneLayout.HERO_NAMEPLATE_WIDTH - 16f, 1.04f, pureWhite, textShadow
         )
         GameFonts.drawMidlineCentered(
             batch, displayFont, engine.enemy.name.uppercase(Locale.ROOT),
-            BattleSceneLayout.ENEMY_NAMEPLATE_X + BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH / 2f - 3f,
-            BattleSceneLayout.ENEMY_NAMEPLATE_Y + BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT / 2f,
-            BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH - 16f, 0.88f, pureWhite, textShadow
+            BattleSceneLayout.ENEMY_NAMEPLATE_X + BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH / 2f - 2f,
+            BattleSceneLayout.ENEMY_NAMEPLATE_Y + topLift + BattleSceneLayout.ENEMY_NAMEPLATE_HEIGHT / 2f,
+            BattleSceneLayout.ENEMY_NAMEPLATE_WIDTH - 14f, 0.88f, pureWhite, textShadow
         )
         GameFonts.drawMidlineCentered(
             batch, displayFont, "${engine.heroHealth} / ${engine.heroMaxHealth}",
             BattleSceneLayout.HERO_HP_X + BattleSceneLayout.HERO_HP_WIDTH / 2f + 2f,
-            BattleSceneLayout.HERO_HP_Y + BattleSceneLayout.HERO_HP_HEIGHT / 2f,
-            BattleSceneLayout.HERO_HP_WIDTH - 14f, 0.78f, pureWhite, textShadow
+            BattleSceneLayout.HERO_HP_Y + topLift + BattleSceneLayout.HERO_HP_HEIGHT / 2f,
+            BattleSceneLayout.HERO_HP_WIDTH - 14f, 0.82f, pureWhite, textShadow
         )
         GameFonts.drawMidlineCentered(
             batch, displayFont, "${engine.enemyHealth} / ${engine.enemyMaxHealth}",
             BattleSceneLayout.ENEMY_HP_X + BattleSceneLayout.ENEMY_HP_WIDTH / 2f - 2f,
-            BattleSceneLayout.ENEMY_HP_Y + BattleSceneLayout.ENEMY_HP_HEIGHT / 2f,
-            BattleSceneLayout.ENEMY_HP_WIDTH - 14f, 0.78f, pureWhite, textShadow
+            BattleSceneLayout.ENEMY_HP_Y + topLift + BattleSceneLayout.ENEMY_HP_HEIGHT / 2f,
+            BattleSceneLayout.ENEMY_HP_WIDTH - 14f, 0.82f, pureWhite, textShadow
         )
 
         val headerCx = BattleSceneLayout.HEADER_PANEL_X + BattleSceneLayout.HEADER_PANEL_WIDTH / 2f
         GameFonts.drawMidlineCentered(
             batch, displayFont, "Chapter ${engine.currentChapter}-${engine.waveInChapter}",
-            headerCx, BattleSceneLayout.HEADER_PANEL_Y + 31f,
-            BattleSceneLayout.HEADER_PANEL_WIDTH - 18f, 0.86f, goldBright, textShadow
+            headerCx, BattleSceneLayout.HEADER_PANEL_Y + topLift + 33f,
+            BattleSceneLayout.HEADER_PANEL_WIDTH - 16f, 0.88f, goldBright, textShadow
         )
         GameFonts.drawMidlineCentered(
             batch, font, chapterName(engine.wave),
-            headerCx, BattleSceneLayout.HEADER_PANEL_Y + 15f,
-            BattleSceneLayout.HEADER_PANEL_WIDTH - 18f, 0.62f, parchmentBright, textShadow
+            headerCx, BattleSceneLayout.HEADER_PANEL_Y + topLift + 15f,
+            BattleSceneLayout.HEADER_PANEL_WIDTH - 16f, 0.64f, parchmentBright, textShadow
         )
 
         val waveCx = BattleSceneLayout.WAVE_PILL_X + BattleSceneLayout.WAVE_PILL_WIDTH / 2f
         GameFonts.drawMidlineCentered(
             batch, displayFont, "Wave ${engine.waveInChapter} / ${BattleEngine.WAVES_PER_CHAPTER}",
-            waveCx, BattleSceneLayout.WAVE_PILL_Y + 28f,
-            BattleSceneLayout.WAVE_PILL_WIDTH - 14f, 0.70f, pureWhite, textShadow
+            waveCx, BattleSceneLayout.WAVE_PILL_Y + topLift + 30f,
+            BattleSceneLayout.WAVE_PILL_WIDTH - 12f, 0.72f, pureWhite, textShadow
         )
         GameFonts.drawMidlineCentered(
             batch, font, "Score: ${engine.score}",
-            waveCx, BattleSceneLayout.WAVE_PILL_Y + 13f,
-            BattleSceneLayout.WAVE_PILL_WIDTH - 14f, 0.68f, gold, textShadow
+            waveCx, BattleSceneLayout.WAVE_PILL_Y + topLift + 14f,
+            BattleSceneLayout.WAVE_PILL_WIDTH - 12f, 0.70f, gold, textShadow
         )
 
         if (overlay == Overlay.NONE) {

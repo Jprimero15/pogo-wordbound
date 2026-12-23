@@ -139,22 +139,22 @@ class MainMenuScreen(
             MenuSceneLayout.STATS_PANEL_WIDTH, MenuSceneLayout.STATS_PANEL_HEIGHT
         )
 
-        // Bright parchment/gold text on dark walnut panels (fixes previous low-contrast darkInk bug).
+        // Bright parchment/gold text on dark walnut panels with clean vertical breathing room.
         GameFonts.drawMidlineCentered(
             batch, displayFont, "POGO",
-            240f, 417f, 320f, 2.25f, goldBright, textShadow, 2.0f
+            240f, 434f, 320f, 2.08f, goldBright, textShadow, 2.0f
         )
         GameFonts.drawMidlineCentered(
             batch, displayFont, "WORDBOUND",
-            240f, 384f, 320f, 1.06f, parchment, textShadow, 1.5f
+            240f, 397f, 320f, 1.08f, parchment, textShadow, 1.5f
         )
         GameFonts.drawMidlineCentered(
             batch, font, "WORD DUELS IN A WILD WORLD",
-            240f, 362f, 330f, 0.72f, goldBright, textShadow, 1.2f
+            240f, 370f, 330f, 0.74f, goldBright, textShadow, 1.2f
         )
         GameFonts.drawMidlineCentered(
             batch, displayFont, "BEST WAVE ${progress.bestWave}   •   BEST SCORE ${progress.bestScore}",
-            240f, 127f, 336f, 0.86f, goldBright, textShadow, 1.2f
+            240f, 129f, 336f, 0.86f, goldBright, textShadow, 1.2f
         )
         GameFonts.drawMidlineCentered(
             batch, font, "OFFLINE DICTIONARY  •  $dictionarySize WORDS",
@@ -162,7 +162,7 @@ class MainMenuScreen(
         )
         GameFonts.drawMidlineCentered(
             batch, font, "TAP LETTERS  •  BUILD WORDS  •  DEFEAT FOES",
-            240f, 46f, 410f, 0.78f, parchment, textShadow, 1.2f
+            240f, 52f, 410f, 0.78f, parchment, textShadow, 1.2f
         )
         batch.end()
 
