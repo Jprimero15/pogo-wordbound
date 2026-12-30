@@ -5,7 +5,6 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
-import java.util.concurrent.atomic.AtomicReference
 import com.pogo.wordbound.audio.GameAudioSfx
 import com.pogo.wordbound.dictionary.WordDictionary
 import com.pogo.wordbound.dictionary.WordDictionaryLoader
@@ -16,7 +15,6 @@ import com.pogo.wordbound.rendering.PixorGameArt
 import com.pogo.wordbound.screens.BattleScreen
 import com.pogo.wordbound.screens.MainMenuScreen
 import com.pogo.wordbound.screens.StartupErrorScreen
-import com.pogo.wordbound.screens.StartupLoadingScreen
 import com.pogo.wordbound.ui.GameUiTheme
 import com.pogo.wordbound.ui.SharedGameFonts
 import com.pogo.wordbound.assets.GameAssetCatalog
@@ -33,9 +31,6 @@ class PogoWordboundGame : Game() {
     private lateinit var assetManager: AssetManager
     private val performanceMetrics = GamePerformanceMetrics()
     private var startupStartedNanos = 0L
-    private val loadedDictionary = AtomicReference<WordDictionary?>()
-    private val dictionaryFailure = AtomicReference<Exception?>()
-    private var dictionaryLoader: Thread? = null
     private var transitionQueued = false
 
     override fun create() {
@@ -45,29 +40,11 @@ class PogoWordboundGame : Game() {
             assetManager = AssetManager()
             GameAssetCatalog.enqueue(assetManager)
 
-            dictionaryLoader = Thread({
-                try {
-                    val dictionaryFile = Gdx.files.internal("data/dictionary/scowl-us-60.txt")
-                    check(dictionaryFile.exists()) { "Missing offline word library: data/dictionary/scowl-us-60.txt" }
-                    loadedDictionary.set(WordDictionaryLoader.load(dictionaryFile))
-                } catch (error: Exception) {
-                    dictionaryFailure.set(error)
-                }
-            }, "pogo-dictionary-loader").apply {
-                isDaemon = true
-                start()
-            }
-
-            replaceScreen(
-                StartupLoadingScreen(
-                    assets = assetManager,
-                    batch = sharedBatch,
-                    dictionary = loadedDictionary,
-                    failure = dictionaryFailure,
-                    onReady = ::finishStartup,
-                    onError = ::showStartupError
-                )
-            )
+            val dictionaryFile = Gdx.files.internal("data/dictionary/scowl-us-60.txt")
+            check(dictionaryFile.exists()) { "Missing offline word library: data/dictionary/scowl-us-60.txt" }
+            val loaded = WordDictionaryLoader.load(dictionaryFile)
+            assetManager.finishLoading()
+            finishStartup(loaded)
         } catch (error: Exception) {
             showStartupError(error)
         }
@@ -204,7 +181,6 @@ class PogoWordboundGame : Game() {
         if (::fonts.isInitialized) fonts.dispose()
         if (::sharedBatch.isInitialized) sharedBatch.dispose()
         if (::assetManager.isInitialized) assetManager.dispose()
-        dictionaryLoader?.interrupt()
     }
 
     private fun showStartupError(error: Exception) {

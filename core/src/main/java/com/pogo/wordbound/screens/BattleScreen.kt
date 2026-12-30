@@ -14,7 +14,6 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
-import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
@@ -76,7 +75,6 @@ class BattleScreen(
     private val input = InputMultiplexer(inputController, stage)
 
     private val tileButtons = ArrayList<TextButton>(BattleEngine.TILE_COUNT)
-    private val tileOrderLabels = ArrayList<Label>(BattleEngine.TILE_COUNT)
     private lateinit var attackButton: TextButton
     private lateinit var attackIcon: Image
     private lateinit var pauseButton: TextButton
@@ -114,7 +112,6 @@ class BattleScreen(
     private val lastTilePressed = BooleanArray(BattleEngine.TILE_COUNT)
     private val lastTileValid = BooleanArray(BattleEngine.TILE_COUNT)
     private val lastTileInvalid = BooleanArray(BattleEngine.TILE_COUNT)
-    private val lastTileOrder = IntArray(BattleEngine.TILE_COUNT) { -1 }
     private val invalidFlashIndices = HashSet<Int>()
     private var invalidFlashUntil = -1f
 
@@ -367,22 +364,6 @@ class BattleScreen(
             }
             tileButtons.add(button)
             uiRoot.addActor(button)
-            val orderLabel = Label(
-                "",
-                Label.LabelStyle(displayFont, Color(0.30f, 0.16f, 0.035f, 1f))
-            ).apply {
-                touchable = Touchable.disabled
-                setAlignment(Align.center)
-                setFontScale(0.64f)
-                setBounds(
-                    x + BoardTileLayout.TILE_WIDTH - 20f,
-                    y + BoardTileLayout.TILE_HEIGHT - 20f,
-                    18f, 18f
-                )
-                isVisible = false
-            }
-            tileOrderLabels.add(orderLabel)
-            uiRoot.addActor(orderLabel)
         }
 
         // Circular Pause/Menu button on the left stone ruin wall (capped clear of the board frame)
@@ -532,7 +513,6 @@ class BattleScreen(
             val pressed = !selected && inputController.isTilePressed(index)
             val valid = selected && engine.canSubmitWord
             val invalid = elapsed < invalidFlashUntil && index in invalidFlashIndices
-            val order = engine.selectedIndices.indexOf(index)
             val letter = engine.tiles[index]
             val stateChanged = lastTileLetters[index] != letter ||
                 lastTileSelected[index] != selected || lastTilePressed[index] != pressed ||
@@ -557,12 +537,6 @@ class BattleScreen(
                 lastTileValid[index] = valid
                 lastTileInvalid[index] = invalid
             }
-            if (lastTileOrder[index] != order) {
-                tileOrderLabels[index].setText(if (order >= 0) (order + 1).toString() else "")
-                lastTileOrder[index] = order
-            }
-            tileOrderLabels[index].isVisible = selected && overlay == BattleOverlay.NONE &&
-                terminalAnimation == null
             actor.isVisible = overlay == BattleOverlay.NONE && !tileFlightAnimator.isReturning(index)
             actor.isDisabled = !active
             actor.y = BoardTileLayout.tileY(index) + tileFlightAnimator.refillDropOffset(index, elapsed)

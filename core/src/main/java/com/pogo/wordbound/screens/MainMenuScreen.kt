@@ -150,28 +150,28 @@ class MainMenuScreen(
         // Centered title text inside TITLE_PANEL (y = 350..466)
         GameFonts.drawMidlineCentered(
             batch, displayFont, "POGO",
-            240f, 434f, 320f, 2.04f, goldBright, textShadow, 2.0f
+            240f, 428f, 320f, 1.98f, goldBright, textShadow, 2.0f
         )
         GameFonts.drawMidlineCentered(
             batch, displayFont, "WORDBOUND",
-            240f, 398f, 320f, 1.06f, parchment, textShadow, 1.5f
+            240f, 396f, 320f, 1.06f, parchment, textShadow, 1.5f
         )
         GameFonts.drawMidlineCentered(
             batch, font, "WORD DUELS IN A WILD WORLD",
-            240f, 372f, 330f, 0.72f, goldBright, textShadow, 1.2f
+            240f, 374f, 330f, 0.72f, goldBright, textShadow, 1.2f
         )
         // All three info lines centered cleanly inside STATS_PANEL (y = 55..151)
         GameFonts.drawMidlineCentered(
             batch, displayFont, "BEST WAVE ${progress.bestWave}   •   BEST SCORE ${progress.bestScore}",
-            240f, 125f, 336f, 0.84f, goldBright, textShadow, 1.2f
+            240f, 123f, 328f, 0.82f, goldBright, textShadow, 1.2f
         )
         GameFonts.drawMidlineCentered(
             batch, font, "OFFLINE DICTIONARY  •  $dictionarySize WORDS",
-            240f, 102f, 336f, 0.74f, parchment, textShadow, 1.2f
+            240f, 102f, 328f, 0.73f, parchment, textShadow, 1.2f
         )
         GameFonts.drawMidlineCentered(
             batch, font, "TAP LETTERS  •  BUILD WORDS  •  DEFEAT FOES",
-            240f, 79f, 336f, 0.70f, parchment, textShadow, 1.0f
+            240f, 81f, 328f, 0.69f, parchment, textShadow, 1.0f
         )
         batch.end()
 
@@ -183,7 +183,7 @@ class MainMenuScreen(
         if (confirmationLayer != null) return
 
         val layer = Group().apply {
-            setBounds(0f, 0f, GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT)
+            setBounds(-offsetX, -offsetY, viewport.worldWidth, viewport.worldHeight)
             touchable = Touchable.enabled
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
@@ -191,9 +191,14 @@ class MainMenuScreen(
                 }
             })
         }
-        val panel = Group().apply { setBounds(48f, 306f, 384f, 242f) }
+        layer.addActor(com.badlogic.gdx.scenes.scene2d.ui.Image(theme.overlayPixelDrawable).apply {
+            color = Color(0.015f, 0.02f, 0.025f, 0.72f)
+            setBounds(0f, 0f, viewport.worldWidth, viewport.worldHeight)
+            touchable = Touchable.disabled
+        })
+        val panel = Group().apply { setBounds(offsetX + 44f, offsetY + 306f, 392f, 242f) }
         panel.addActor(com.badlogic.gdx.scenes.scene2d.ui.Image(theme.modalPanelDrawable).apply {
-            setBounds(0f, 0f, 384f, 242f)
+            setBounds(0f, 0f, 392f, 242f)
             touchable = Touchable.disabled
         })
         panel.addActor(Label(
@@ -201,7 +206,7 @@ class MainMenuScreen(
             Label.LabelStyle(displayFont, goldBright)
         ).apply {
             setAlignment(Align.center)
-            setBounds(24f, 164f, 336f, 34f)
+            setBounds(24f, 166f, 344f, 34f)
             GameFonts.fitLabel(this, 324f, 1.02f)
             touchable = Touchable.disabled
         })
@@ -210,13 +215,13 @@ class MainMenuScreen(
             Label.LabelStyle(font, parchment)
         ).apply {
             setAlignment(Align.center)
-            setBounds(24f, 120f, 336f, 28f)
+            setBounds(24f, 122f, 344f, 28f)
             GameFonts.fitLabel(this, 320f, 0.86f)
             touchable = Touchable.disabled
         })
         panel.addActor(TextButton("CANCEL", theme.secondaryButtonStyle).apply {
-            setBounds(24f, 30f, 150f, 62f)
-            GameFonts.fitLabel(label, 136f, 0.92f)
+            setBounds(28f, 32f, 152f, 58f)
+            GameFonts.fitLabel(label, 126f, 0.90f)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     audio.uiClick()
@@ -225,8 +230,8 @@ class MainMenuScreen(
             })
         })
         panel.addActor(TextButton("START NEW", theme.primaryButtonStyle).apply {
-            setBounds(210f, 30f, 150f, 62f)
-            GameFonts.fitLabel(label, 136f, 0.92f)
+            setBounds(212f, 32f, 152f, 58f)
+            GameFonts.fitLabel(label, 126f, 0.90f)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     audio.uiClick()
@@ -236,6 +241,7 @@ class MainMenuScreen(
             })
         })
         layer.addActor(panel)
+        menuActions.isVisible = false
         menuActions.touchable = Touchable.disabled
         confirmationLayer = layer
         uiRoot.addActor(layer)
@@ -244,6 +250,7 @@ class MainMenuScreen(
     private fun dismissNewAdventureConfirmation() {
         confirmationLayer?.remove()
         confirmationLayer = null
+        menuActions.isVisible = true
         menuActions.touchable = Touchable.enabled
     }
 

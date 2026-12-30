@@ -1,15 +1,17 @@
-Pogo: Wordbound — character animation pipeline
-================================================
+Pogo: Wordbound — character rendering pipeline
+===============================================
 
-Runtime character sprites are loaded from the repository's locally bundled
-CC0 Pixor sheets in ../2.5d/:
-- red-panda-villager-64.png supplies Pogo's directional idle frames.
-- frog-32.png supplies the first encounter's quadruped silhouette, rendered as
-  a purple Shadow Wolf with red eye glows and lunge/recoil feedback.
-- mushroom-man-48.png and frog-32.png continue to provide later enemy variety.
+Runtime character sprites and HUD portraits are loaded from ../illustrated/ via
+AssetManager and GameAssetCatalog:
+- pogo-hero.png & portrait-pogo.png render Pogo facing East.
+- enemy-shadow-wolf.png & portrait-shadow-wolf.png render Shadow Wolf (and
+  Moonveil Warden) facing West.
+- enemy-mossback.png & portrait-mossback.png render Mossback (and Bog
+  Matriarch).
+- enemy-duskwing.png & portrait-duskwing.png render Duskwing (and The
+  Archivore) with a subtle hovering animation.
+- enemy-thornroot.png & portrait-thornroot.png render Thornroot.
 
-CharacterAnimationLayout maps tested animation states to existing directional
-rows. The renderer uses linear filtering for enlarged character sprites and
-reuses shared textures/effects; no new character art is downloaded at runtime.
-This file documents the rendering pipeline; the actual image data remains
-under ../2.5d/ with its CC0 provenance notes.
+PixorGameArt maps each encounter via BattleEngine.enemySpriteKey, uses mipmapped
+linear filtering, and drives idle breathing, staggered lunge/recoil motion, boss
+auras, and contact shadows. Legacy ../2.5d/ sprite sheets have been removed.

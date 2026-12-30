@@ -44,7 +44,7 @@ class GameUiTheme(
     private val nameplateHero = texture("images/illustrated/ui/nameplate-hero.png")
     private val nameplateEnemy = texture("images/illustrated/ui/nameplate-enemy.png")
     private val chapterBadge = texture("images/illustrated/ui/chapter-badge.png")
-    private val chapterBadgePatch = NinePatch(chapterBadge, 36, 36, 18, 18)
+    private val chapterBadgePatch = scaledPatch(chapterBadge, 36, 36, 18, 18, 0.40f)
     private val waveScorePill = texture("images/illustrated/ui/wave-score-pill.png")
     private val wordsCounterPanel = texture("images/illustrated/ui/words-counter-panel.png")
     private val hpTrack = texture("images/illustrated/ui/hp-bar-track.png")
@@ -69,15 +69,16 @@ class GameUiTheme(
     private val statusBackingTint = Color(0.025f, 0.035f, 0.04f, 0.88f)
     private val boardFrameShadowTint = Color(0.02f, 0.01f, 0.005f, 0.52f)
     private val savedColor = Color(Color.WHITE)
-    private val hpTrackPatch = NinePatch(hpTrack, 22, 22, 8, 8)
-    private val hpGreenPatch = NinePatch(hpGreen, 22, 22, 8, 8)
-    private val hpRedPatch = NinePatch(hpRed, 22, 22, 8, 8)
-    private val modalPatch: Drawable = NinePatchDrawable(NinePatch(modalPanel, 48, 48, 48, 48))
+    private val hpTrackPatch = scaledPatch(hpTrack, 22, 22, 8, 8, 0.46f)
+    private val hpGreenPatch = scaledPatch(hpGreen, 22, 22, 8, 8, 0.46f)
+    private val hpRedPatch = scaledPatch(hpRed, 22, 22, 8, 8, 0.46f)
+    private val modalPatch: Drawable = NinePatchDrawable(scaledPatch(modalPanel, 48, 48, 48, 48, 0.48f))
     private val attackGray = createGrayPillTexture(pressed = false)
     private val attackGrayPressed = createGrayPillTexture(pressed = true)
 
     val modalPanelDrawable: Drawable
         get() = modalPatch
+    val overlayPixelDrawable: Drawable = TextureRegionDrawable(TextureRegion(overlayPixel))
 
     val swordIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(crossedSwords))
     val refreshIconDrawable: Drawable = TextureRegionDrawable(TextureRegion(refreshIcon))
@@ -103,12 +104,14 @@ class GameUiTheme(
         val selectedUp = TextureRegionDrawable(tileSelectedRegion)
         val validUp = TextureRegionDrawable(tileValidRegion)
         val invalidUp = TextureRegionDrawable(tileInvalidRegion)
-        val greenUp = NinePatchDrawable(NinePatch(attackGreen, 68, 68, 32, 32))
-        val greenDown = NinePatchDrawable(NinePatch(attackGreenPressed, 68, 68, 32, 32))
-        val grayUp = NinePatchDrawable(NinePatch(attackGray, 68, 68, 32, 32))
-        val grayDown = NinePatchDrawable(NinePatch(attackGrayPressed, 68, 68, 32, 32))
-        val blueUp = NinePatchDrawable(NinePatch(blueButton, 36, 36, 26, 26))
-        val blueDown = NinePatchDrawable(NinePatch(blueButtonPressed, 36, 36, 26, 26))
+        // Scale NinePatch borders from source pixels (600x180, 240x160) into logical
+        // world units so rounded caps stay proportional on every button size.
+        val greenUp = NinePatchDrawable(scaledPatch(attackGreen, 68, 68, 32, 32, 0.36f))
+        val greenDown = NinePatchDrawable(scaledPatch(attackGreenPressed, 68, 68, 32, 32, 0.36f))
+        val grayUp = NinePatchDrawable(scaledPatch(attackGray, 68, 68, 32, 32, 0.36f))
+        val grayDown = NinePatchDrawable(scaledPatch(attackGrayPressed, 68, 68, 32, 32, 0.36f))
+        val blueUp = NinePatchDrawable(scaledPatch(blueButton, 36, 36, 26, 26, 0.40f))
+        val blueDown = NinePatchDrawable(scaledPatch(blueButtonPressed, 36, 36, 26, 26, 0.40f))
 
         tileStyle = style(tileUp, tileDown, Color(0.16f, 0.09f, 0.03f, 1f))
         pressedTileStyle = style(tileDown, tileDown, Color(0.16f, 0.09f, 0.03f, 1f))
@@ -219,9 +222,8 @@ class GameUiTheme(
         if (clamped <= 0f) return
         val fillWidth = width * clamped
         if (fillWidth <= 1f) return
-        // The 22px NinePatch side caps overlap when the remaining fill is
-        // narrower than 44px, so use a plain texture draw at low health.
-        if (fillWidth < 44f) {
+        // The scaled NinePatch side caps (~10px each) overlap below ~21px width.
+        if (fillWidth < 22f) {
             batch.draw(if (enemy) hpRed else hpGreen, x, y, fillWidth, height)
         } else {
             (if (enemy) hpRedPatch else hpGreenPatch).draw(batch, x, y, fillWidth, height)
@@ -246,6 +248,12 @@ class GameUiTheme(
 
     fun drawWordTile(batch: SpriteBatch, x: Float, y: Float, width: Float, height: Float, selected: Boolean) {
         (if (selected) selectedLetterTileDrawable else trayTileDrawable).draw(batch, x, y, width, height)
+    }
+
+    private fun scaledPatch(
+        texture: Texture, left: Int, right: Int, top: Int, bottom: Int, scale: Float
+    ): NinePatch = NinePatch(texture, left, right, top, bottom).apply {
+        scale(scale, scale)
     }
 
     private fun texture(internalPath: String): Texture =
