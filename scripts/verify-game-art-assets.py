@@ -157,6 +157,8 @@ config_source = (ROOT / "core/src/main/java/com/pogo/wordbound/config/GameConfig
 board_layout = (ROOT / "core/src/main/java/com/pogo/wordbound/ui/BoardTileLayout.kt").read_text(encoding="utf-8")
 if not re.search(r"const val BOARD_COLUMNS = 4\s+const val BOARD_ROWS = 5", config_source):
     raise SystemExit("GameConfig must define four columns and five rows")
+if "const val TILE_SIZE = 64f" not in board_layout:
+    raise SystemExit("BoardTileLayout must preserve the 64-unit square tile target")
 if not re.search(r"const val COLUMNS = GameConfig.BOARD_COLUMNS\s+const val ROWS = GameConfig.BOARD_ROWS", board_layout):
     raise SystemExit("BoardTileLayout must share GameConfig's 4x5 dimensions")
 if "const val SLOT_HEIGHT = SLOT_WIDTH" not in (ROOT / "core/src/main/java/com/pogo/wordbound/ui/WordTrayLayout.kt").read_text(encoding="utf-8"):

@@ -20,13 +20,13 @@ class BattleSceneLayoutTest {
         assertEquals(4, BoardTileLayout.COLUMNS)
         assertEquals(5, BoardTileLayout.ROWS)
         assertEquals(20, BoardTileLayout.TILE_COUNT)
-        assertEquals(242f, BoardTileLayout.BOARD_WIDTH, 0f)
-        assertEquals(304f, BoardTileLayout.BOARD_HEIGHT, 0f)
-        assertEquals(119f, BoardTileLayout.BOARD_X, 0f)
-        assertEquals(172f, BoardTileLayout.BOARD_Y, 0f)
+        assertEquals(274f, BoardTileLayout.BOARD_WIDTH, 0f)
+        assertEquals(344f, BoardTileLayout.BOARD_HEIGHT, 0f)
+        assertEquals(103f, BoardTileLayout.BOARD_X, 0f)
+        assertEquals(160f, BoardTileLayout.BOARD_Y, 0f)
         val top = BoardTileLayout.BOARD_Y + BoardTileLayout.BOARD_HEIGHT
         val trayBottom = WordTrayLayout.CENTER_Y - WordTrayLayout.SLOT_HEIGHT / 2f
-        assertEquals(61f, trayBottom - top, 0f)
+        assertEquals(33f, trayBottom - top, 0f)
         assertTrue("The board must sit below the word tray", top < trayBottom)
         assertTrue(BoardTileLayout.BOARD_X > BattleSceneLayout.BOARD_PANEL_X)
         assertTrue(BoardTileLayout.BOARD_X + BoardTileLayout.BOARD_WIDTH <

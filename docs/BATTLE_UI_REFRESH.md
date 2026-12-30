@@ -4,7 +4,7 @@
 
 - Orientation: Android portrait (`ExtendViewport`, 480 × 854 logical world).
 - Board: 4 columns × 5 rows, 20 tiles, row-major engine indexing (`BoardTileLayout`).
-- Tile cells: 56 × 56 logical units with 6-unit horizontal and vertical gutters (`BOARD_X = 119`, `BOARD_Y = 172`); the 242 × 304 grid sits centered inside the dark walnut plank well, clear of the carved gold brackets and ivy.
+- Tile cells: 64 × 64 logical units with 6-unit horizontal and vertical gutters (`BOARD_X = 103`, `BOARD_Y = 160`); the 274 × 344 grid sits centered inside the dark walnut plank well, with 20-unit vertical and 35-unit horizontal frame margins.
 - Ornate board frame: 344 × 384 logical units (`BOARD_PANEL_X = 68`, `BOARD_PANEL_Y = 140`, `board-frame-ornate.png` 523 × 640).
 - Word tray: up to 15 square 22 × 22 slots with 2-unit gaps (`WordTrayLayout.CENTER_Y = 548`) inside a 388 × 48 wooden bar; a maximum-length word spans 358 logical units.
 - Top HUD cluster (`BattleSceneLayout`), additionally raised by `topHudLift()` (`72%` of `ExtendViewport` vertical bleed) on tall displays:
