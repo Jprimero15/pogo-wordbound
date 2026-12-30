@@ -15,6 +15,19 @@ class GameAudioSfx(private val preferences: Preferences) : Disposable {
     private val confirm = load("ui-confirm.ogg")
     private val punch = load("impact-punch.ogg")
 
+    // Haptics are optional feedback. A device/backend/permission failure disables
+    // vibration for this process instead of allowing an input event to crash combat.
+    private val hapticPulseGuard = HapticPulseGuard(
+        vibrate = { duration -> Gdx.input?.vibrate(duration) },
+        onFailure = { error ->
+            Gdx.app?.error(
+                "PogoAudio",
+                "Device haptics are unavailable; disabling vibration for this session.",
+                error
+            )
+        }
+    )
+
     var isMuted: Boolean = preferences.getBoolean(KEY_MUTED, false)
         private set
 
@@ -33,7 +46,7 @@ class GameAudioSfx(private val preferences: Preferences) : Disposable {
     }
 
     private fun pulse(durationMs: Int) {
-        if (hapticsEnabled) Gdx.input.vibrate(durationMs)
+        if (hapticsEnabled) hapticPulseGuard.pulse(durationMs)
     }
 
     fun setMuted(muted: Boolean) {

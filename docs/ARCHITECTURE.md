@@ -5,7 +5,7 @@
 `PogoWordboundGame` loads the offline dictionary and `AssetManager` textures directly on startup in `create()` and opens `MainMenuScreen` immediately (with no separate loading screen flash). It owns and shares these resources for the lifetime of the app:
 - `WordDictionary` (loaded once from `assets/data/dictionary/scowl-us-60.txt`).
 - `GameProgress` (LibGDX `Preferences` wrapper for `"pogo-wordbound-save-v1"`).
-- `GameAudioSfx` (six locally bundled CC0 OGG cues with persisted mute and haptics preferences).
+- `GameAudioSfx` (six locally bundled CC0 OGG cues with persisted mute and haptics preferences; vibration is permission-declared and guarded so unavailable device haptics fail closed).
 - `SharedGameFonts` (regular + bold supersampled Roboto Condensed atlases).
 - `GameUiTheme` (illustrated UI textures, proportionally scaled `NinePatch` drawables, Pixmap-generated neutral gray idle `ATTACK` pill, and Scene2D button styles).
 - `PixorGameArt` (ruins backdrop, hero/enemy sprites, HUD portraits, combat VFX, reusing `GameUiTheme.characterShadowRegion`).
@@ -53,4 +53,4 @@ Shared geometry objects (`BattleSceneLayout`, `BoardTileLayout`, `WordTrayLayout
 
 ## CI
 
-Android CI (`.github/workflows/android-ci.yml`) runs `scripts/verify-game-art-assets.py`, `:core:testDebugUnitTest`, `:android:lintDebug`, `:android:assembleDebug`, release APK/AAB builds, libGDX native ABI checks, stable debug keystore verification, APK launch-contract smoke tests, and artifact upload. It is emulator-free.
+Android CI (`.github/workflows/android-ci.yml`) runs `scripts/verify-game-art-assets.py`, `:core:testDebugUnitTest`, `:android:lintDebug`, `:android:assembleDebug`, release APK/AAB builds, libGDX native ABI checks, stable debug keystore verification, APK launch-contract smoke tests (including the merged `android.permission.VIBRATE` declaration), and artifact upload. It is emulator-free.

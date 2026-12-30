@@ -101,6 +101,13 @@ jobs:
           APK="android/build/outputs/apk/debug/android-debug.apk"
           AAPT="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME}}/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$AAPT"
+          PERMISSIONS="$("$AAPT" dump permissions "$APK")"
+          if ! grep -Fq "android.permission.VIBRATE" <<< "$PERMISSIONS"; then
+            echo "Debug APK is missing android.permission.VIBRATE"
+            printf '%s\n' "$PERMISSIONS"
+            exit 1
+          fi
+          echo "Vibration permission is present in the packaged Android manifest."
           BADGING="$("$AAPT" dump badging "$APK")"
           printf '%s\n' "$BADGING"
           APP_VERSION_CODE="$(awk -F= '$1 == "app.versionCode" {print $2}' gradle.properties)"
