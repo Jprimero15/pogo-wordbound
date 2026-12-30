@@ -53,10 +53,10 @@ internal object BattleSceneLayout {
     const val WORD_TRAY_PANEL_HEIGHT = 48f
 
     // Ornate gilded wood 4x5 board centered over the recessed ruin arch
-    const val BOARD_PANEL_X = 68f
-    const val BOARD_PANEL_Y = 144f
-    const val BOARD_PANEL_WIDTH = 344f
-    const val BOARD_PANEL_HEIGHT = 376f
+    const val BOARD_PANEL_X = 76f
+    const val BOARD_PANEL_Y = 140f
+    const val BOARD_PANEL_WIDTH = 328f
+    const val BOARD_PANEL_HEIGHT = 384f
 
     // Glowing word/status strip directly below the board above ATTACK
     const val STATUS_PANEL_X = 42f
