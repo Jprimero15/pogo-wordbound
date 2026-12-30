@@ -72,9 +72,9 @@ class MainMenuScreen(
 
     private fun buildMenu() {
         val start = TextButton("BEGIN ADVENTURE", theme.primaryButtonStyle).apply {
-            pad(0f)
+            pad(0f, 18f, 0f, 18f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, 336f, 1.18f)
+            GameFonts.fitLabel(label, 276f, 1.08f)
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     audio.uiClick()
@@ -90,9 +90,9 @@ class MainMenuScreen(
             if (progress.hasContinue) "CONTINUE JOURNEY" else "NO SAVED JOURNEY",
             if (progress.hasContinue) theme.secondaryButtonStyle else theme.disabledButtonStyle
         ).apply {
-            pad(0f)
+            pad(0f, 18f, 0f, 18f)
             label.setAlignment(Align.center)
-            GameFonts.fitLabel(label, 336f, 1.06f)
+            GameFonts.fitLabel(label, 276f, 0.98f)
             isDisabled = !progress.hasContinue
             touchable = if (progress.hasContinue) Touchable.enabled else Touchable.disabled
             addListener(object : ClickListener() {
@@ -105,9 +105,9 @@ class MainMenuScreen(
             })
         }
         menuActions.apply {
-            defaults().pad(4f)
-            add(start).growX().height(72f).padBottom(10f).row()
-            add(continueRun).growX().height(60f)
+            defaults().center()
+            add(start).width(316f).height(68f).padBottom(12f).row()
+            add(continueRun).width(316f).height(60f)
             setBounds(
                 MenuSceneLayout.ACTIONS_X, MenuSceneLayout.ACTIONS_Y,
                 MenuSceneLayout.ACTIONS_WIDTH, MenuSceneLayout.ACTIONS_HEIGHT
@@ -147,30 +147,31 @@ class MainMenuScreen(
             MenuSceneLayout.STATS_PANEL_WIDTH, MenuSceneLayout.STATS_PANEL_HEIGHT
         )
 
-        // Bright parchment/gold text on dark walnut panels with clean vertical breathing room.
+        // Centered title text inside TITLE_PANEL (y = 350..466)
         GameFonts.drawMidlineCentered(
             batch, displayFont, "POGO",
-            240f, 434f, 320f, 2.08f, goldBright, textShadow, 2.0f
+            240f, 434f, 320f, 2.04f, goldBright, textShadow, 2.0f
         )
         GameFonts.drawMidlineCentered(
             batch, displayFont, "WORDBOUND",
-            240f, 397f, 320f, 1.08f, parchment, textShadow, 1.5f
+            240f, 398f, 320f, 1.06f, parchment, textShadow, 1.5f
         )
         GameFonts.drawMidlineCentered(
             batch, font, "WORD DUELS IN A WILD WORLD",
-            240f, 370f, 330f, 0.74f, goldBright, textShadow, 1.2f
+            240f, 372f, 330f, 0.72f, goldBright, textShadow, 1.2f
         )
+        // All three info lines centered cleanly inside STATS_PANEL (y = 55..151)
         GameFonts.drawMidlineCentered(
             batch, displayFont, "BEST WAVE ${progress.bestWave}   •   BEST SCORE ${progress.bestScore}",
-            240f, 129f, 336f, 0.86f, goldBright, textShadow, 1.2f
+            240f, 125f, 336f, 0.84f, goldBright, textShadow, 1.2f
         )
         GameFonts.drawMidlineCentered(
             batch, font, "OFFLINE DICTIONARY  •  $dictionarySize WORDS",
-            240f, 105f, 336f, 0.76f, parchment, textShadow, 1.2f
+            240f, 102f, 336f, 0.74f, parchment, textShadow, 1.2f
         )
         GameFonts.drawMidlineCentered(
             batch, font, "TAP LETTERS  •  BUILD WORDS  •  DEFEAT FOES",
-            240f, 52f, 410f, 0.78f, parchment, textShadow, 1.2f
+            240f, 79f, 336f, 0.70f, parchment, textShadow, 1.0f
         )
         batch.end()
 
@@ -269,6 +270,11 @@ class MainMenuScreen(
 
     override fun keyDown(keycode: Int): Boolean {
         if (keycode != Input.Keys.BACK) return false
+        if (confirmationLayer != null) {
+            audio.back()
+            dismissNewAdventureConfirmation()
+            return true
+        }
         Gdx.app.exit()
         return true
     }
