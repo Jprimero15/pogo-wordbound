@@ -79,8 +79,6 @@ class BattleScreen(
     private val tileOrderLabels = ArrayList<Label>(BattleEngine.TILE_COUNT)
     private lateinit var attackButton: TextButton
     private lateinit var attackIcon: Image
-    private lateinit var clearButton: TextButton
-    private lateinit var clearIcon: Image
     private lateinit var pauseButton: TextButton
     private lateinit var continueButton: TextButton
     private lateinit var pauseResumeButton: TextButton
@@ -97,6 +95,8 @@ class BattleScreen(
     private val letterInk = Color(0.16f, 0.09f, 0.03f, 1f)
     private val textShadow = Color(0.03f, 0.015f, 0.008f, 0.82f)
     private val lightShadow = Color(0.05f, 0.03f, 0.01f, 0.25f)
+    private val damageTint = Color(Color.WHITE)
+    private val damageShadow = Color(textShadow)
 
     private var overlay = BattleOverlay.NONE
     private var elapsed = 0f
@@ -385,11 +385,13 @@ class BattleScreen(
             uiRoot.addActor(orderLabel)
         }
 
-        // Circular Pause/Menu button on the left stone ruin wall
+        // Circular Pause/Menu button on the left stone ruin wall (capped clear of the board frame)
+        val maxPauseSize = (BattleSceneLayout.BOARD_PANEL_X - BattleSceneLayout.PAUSE_X - 4f)
+            .coerceAtLeast(BattleSceneLayout.PAUSE_SIZE)
         val pauseTouchSize = maxOf(
             BattleSceneLayout.PAUSE_SIZE,
             48f * Gdx.graphics.density * viewport.worldWidth / viewport.screenWidth.coerceAtLeast(1)
-        )
+        ).coerceAtMost(maxPauseSize)
         pauseButton = button(
             "", theme.pauseButtonStyle,
             BattleSceneLayout.PAUSE_X, BattleSceneLayout.PAUSE_Y,
@@ -402,31 +404,7 @@ class BattleScreen(
             lastOverlayActive = null
         }
 
-        // Bottom-left CLEAR button (returns selected tiles cleanly)
-        clearButton = button(
-            "CLEAR", theme.secondaryButtonStyle,
-            BattleSceneLayout.CLEAR_X, BattleSceneLayout.CLEAR_Y,
-            BattleSceneLayout.CLEAR_WIDTH, BattleSceneLayout.CLEAR_HEIGHT,
-            parent = actionBar,
-            playClick = false
-        ) {
-            clearSelectedWord()
-        }.apply {
-            pad(20f, 0f, 0f, 0f)
-            GameFonts.fitLabel(label, BattleSceneLayout.CLEAR_WIDTH - 14f, 0.82f)
-        }
-        clearIcon = Image(theme.refreshIconDrawable).apply {
-            // Disabled touchable so tapping the icon always triggers CLEAR.
-            touchable = Touchable.disabled
-            setBounds(
-                BattleSceneLayout.CLEAR_X + (BattleSceneLayout.CLEAR_WIDTH - 24f) / 2f,
-                BattleSceneLayout.CLEAR_Y + 30f,
-                24f, 24f
-            )
-        }
-        actionBar.addActor(clearIcon)
-
-        // Center ornate emerald ATTACK button with crossed swords icon
+        // Wide ornate ATTACK button (gray when idle, emerald when a valid word is ready)
         attackButton = button(
             "ATTACK", theme.attackIdleStyle,
             BattleSceneLayout.ATTACK_X, BattleSceneLayout.ATTACK_Y,
@@ -440,14 +418,14 @@ class BattleScreen(
                 audio.error()
             }
         }.apply {
-            pad(0f, 44f, 0f, 12f)
-            GameFonts.fitLabel(label, BattleSceneLayout.ATTACK_WIDTH - 88f, 1.48f)
+            pad(0f, 42f, 0f, 12f)
+            GameFonts.fitLabel(label, BattleSceneLayout.ATTACK_WIDTH - 110f, 1.50f)
         }
         attackIcon = Image(theme.swordIconDrawable).apply {
             // Bug fix: disable touch on sibling icon so taps always reach attackButton.
             touchable = Touchable.disabled
             setBounds(
-                BattleSceneLayout.ATTACK_X + 38f,
+                BattleSceneLayout.ATTACK_X + 68f,
                 BattleSceneLayout.ATTACK_Y + (BattleSceneLayout.ATTACK_HEIGHT - 42f) / 2f,
                 42f, 42f
             )
@@ -547,26 +525,6 @@ class BattleScreen(
         return actor
     }
 
-    private fun clearSelectedWord() {
-        if (overlay != BattleOverlay.NONE || terminalAnimation != null || engine.selectedIndices.isEmpty()) return
-        val previousPicks = engine.selectedIndices.toList()
-        val trayStart = WordTrayLayout.startX(previousPicks.size)
-        previousPicks.forEachIndexed { order, boardIndex ->
-            tileFlightAnimator.startReturn(
-                boardIndex, elapsed,
-                trayStart + order * (WordTrayLayout.SLOT_WIDTH + WordTrayLayout.SLOT_GAP) +
-                    WordTrayLayout.SLOT_WIDTH / 2f,
-                WordTrayLayout.CENTER_Y
-            )
-        }
-        engine.clearSelection()
-        invalidFlashIndices.clear()
-        invalidFlashUntil = -1f
-        audio.undoTile()
-        status = "SELECTION CLEARED"
-        statusColor = parchmentBright
-    }
-
     private fun syncControls() {
         val active = overlay == BattleOverlay.NONE && terminalAnimation == null
         tileButtons.forEachIndexed { index, actor ->
@@ -608,17 +566,19 @@ class BattleScreen(
             actor.isVisible = overlay == BattleOverlay.NONE && !tileFlightAnimator.isReturning(index)
             actor.isDisabled = !active
             actor.y = BoardTileLayout.tileY(index) + tileFlightAnimator.refillDropOffset(index, elapsed)
-            val pulse = if (selected) sin(elapsed * 7f + index) * 0.015f else 0f
-            val newScale = 1f + pulse
+            val newScale = when {
+                pressed -> 0.94f
+                selected -> 1f + sin(elapsed * 7f + index) * 0.018f
+                else -> 1f
+            }
             if (abs(actor.scaleX - newScale) > 0.0005f) actor.setScale(newScale)
         }
         if (lastOverlayActive != active) {
-            listOf(attackButton, clearButton, pauseButton).forEach {
+            listOf(attackButton, pauseButton).forEach {
                 it.isVisible = active
                 it.isDisabled = !active
             }
             attackIcon.isVisible = active
-            clearIcon.isVisible = active
             continueButton.isVisible = overlay == BattleOverlay.VICTORY
             pauseResumeButton.isVisible = overlay == BattleOverlay.PAUSE
             pauseSoundButton.isVisible = overlay == BattleOverlay.PAUSE
@@ -638,6 +598,11 @@ class BattleScreen(
         if (lastAttackReady != attackReady) {
             attackButton.style = if (attackReady) theme.attackReadyStyle else theme.attackIdleStyle
             attackButton.isDisabled = !active || !attackReady
+            if (attackReady) {
+                attackIcon.color.set(1f, 1f, 1f, 1f)
+            } else {
+                attackIcon.color.set(0.76f, 0.78f, 0.80f, 0.74f)
+            }
             lastAttackReady = attackReady
         }
     }
@@ -711,9 +676,9 @@ class BattleScreen(
             }
             WordResultKind.ATTACK -> {
                 audio.attack()
-                floatingDamage += FloatingDamage("-${result.damage}", 354f, 680f, elapsed, goldBright.cpy())
+                floatingDamage += FloatingDamage("-${result.damage}", 354f, 680f, elapsed, goldBright)
                 if (result.enemyDamage > 0) {
-                    floatingDamage += FloatingDamage("-${result.enemyDamage}", 128f, 670f, elapsed, red.cpy())
+                    floatingDamage += FloatingDamage("-${result.enemyDamage}", 128f, 670f, elapsed, red)
                 }
                 status = "${result.word} HIT FOR ${result.damage}!  (-${result.enemyDamage} HP)"
                 statusColor = green
@@ -725,7 +690,7 @@ class BattleScreen(
             }
             WordResultKind.VICTORY -> {
                 audio.victory()
-                floatingDamage += FloatingDamage("-${result.damage}", 354f, 680f, elapsed, goldBright.cpy())
+                floatingDamage += FloatingDamage("-${result.damage}", 354f, 680f, elapsed, goldBright)
                 defeatedEnemy = result.enemyName
                 lastRewardGold = result.rewardGold
                 lastRewardXp = result.rewardXp
@@ -770,39 +735,14 @@ class BattleScreen(
                 iterator.remove()
                 continue
             }
-            val tint = item.color.cpy()
-            tint.a *= 1f - progress
+            val alpha = 1f - progress
+            damageTint.set(item.color.r, item.color.g, item.color.b, item.color.a * alpha)
+            damageShadow.set(textShadow.r, textShadow.g, textShadow.b, textShadow.a * alpha)
             GameFonts.drawMidlineCentered(
                 batch, displayFont, item.text, item.x,
-                item.y + progress * 48f, 112f, 1.05f, tint, textShadow, 1f
+                item.y + progress * 48f, 112f, 1.05f, damageTint, damageShadow, 1f
             )
         }
-    }
-
-    private fun statusLine(): String = when {
-        engine.heavyStrikeWarning && engine.selectedWord.isEmpty() -> "WARNING: HEAVY STRIKE NEXT TURN"
-        engine.selectedWordAlreadyUsed -> "ALREADY USED THIS FIGHT"
-        engine.canSubmitWord -> "${engine.selectedWord}  •  ${engine.pendingDamage} DMG!"
-        engine.selectedWord.isNotEmpty() && engine.selectedWord.length < 3 -> "ADD ${3 - engine.selectedWord.length} MORE LETTER${if (3 - engine.selectedWord.length == 1) "" else "S"}"
-        engine.selectedWord.isNotEmpty() -> "NOT IN WORD LIST"
-        engine.combo > 0 -> "COMBO x${engine.combo}  •  $status"
-        else -> status
-    }
-
-    private fun statusDisplayColor(): Color = when {
-        engine.heavyStrikeWarning && engine.selectedWord.isEmpty() -> red
-        engine.selectedWordAlreadyUsed -> red
-        engine.canSubmitWord -> goldBright
-        engine.selectedWord.isNotEmpty() && engine.selectedWord.length < 3 -> parchmentBright
-        engine.selectedWord.isNotEmpty() -> red
-        else -> statusColor
-    }
-
-    private fun chapterName(wave: Int): String = when ((wave - 1) / BattleEngine.WAVES_PER_CHAPTER) {
-        0 -> "Forgotten Ruins"
-        1 -> "Rootbound Marsh"
-        2 -> "Sunken Library"
-        else -> "Moonlit Spire"
     }
 
     private fun updateCompositionLayout() {

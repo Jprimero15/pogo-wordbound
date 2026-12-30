@@ -64,7 +64,7 @@ internal object BattleSceneLayout {
     const val STATUS_PANEL_WIDTH = 396f
     const val STATUS_PANEL_HEIGHT = 44f
 
-    // Bottom action bar: CLEAR (left), ATTACK (center), WORDS counter (right)
+    // Bottom action bar: ATTACK (left/center), WORDS counter (right)
     const val FOOTER_PANEL_X = 12f
     const val FOOTER_PANEL_Y = 12f
     const val FOOTER_PANEL_WIDTH = 456f
@@ -75,17 +75,12 @@ internal object BattleSceneLayout {
     const val ACTION_BAR_WIDTH = 456f
     const val ACTION_BAR_HEIGHT = 78f
 
-    const val CLEAR_X = 4f
-    const val CLEAR_Y = 8f
-    const val CLEAR_WIDTH = 86f
-    const val CLEAR_HEIGHT = 62f
-
-    const val ATTACK_X = 96f
+    const val ATTACK_X = 8f
     const val ATTACK_Y = 2f
-    const val ATTACK_WIDTH = 264f
+    const val ATTACK_WIDTH = 342f
     const val ATTACK_HEIGHT = 74f
 
-    const val WORDS_PANEL_X = 378f
+    const val WORDS_PANEL_X = 374f
     const val WORDS_PANEL_Y = 20f
     const val WORDS_PANEL_WIDTH = 86f
     const val WORDS_PANEL_HEIGHT = 62f

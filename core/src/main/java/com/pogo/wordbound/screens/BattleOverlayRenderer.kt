@@ -21,6 +21,8 @@ internal class BattleOverlayRenderer(
     private val green = Color(0.54f, 0.98f, 0.62f, 1f)
     private val parchmentBright = Color(1.00f, 0.97f, 0.88f, 1f)
     private val textShadow = Color(0.03f, 0.015f, 0.008f, 0.82f)
+    private val fadeText = Color(Color.WHITE)
+    private val fadeShadow = Color(textShadow)
 
     fun drawPanel(batch: SpriteBatch, theme: GameUiTheme, elapsed: Float) {
         val fade = (elapsed / 0.20f).coerceIn(0f, 1f)
@@ -35,6 +37,9 @@ internal class BattleOverlayRenderer(
         )
     }
 
+    private fun tinted(base: Color, fade: Float): Color =
+        fadeText.set(base.r, base.g, base.b, base.a * fade)
+
     fun drawText(
         batch: SpriteBatch,
         overlay: BattleOverlay,
@@ -47,54 +52,53 @@ internal class BattleOverlayRenderer(
     ) {
         if (overlay == BattleOverlay.NONE) return
         val fade = (elapsed / 0.20f).coerceIn(0f, 1f)
-        batch.setColor(1f, 1f, 1f, fade)
+        fadeShadow.set(textShadow.r, textShadow.g, textShadow.b, textShadow.a * fade)
         when (overlay) {
             BattleOverlay.VICTORY -> {
                 GameFonts.drawMidlineCentered(
                     batch, displayFont, "VICTORY!",
-                    240f, 486f, 340f, 1.72f, goldBright, textShadow
+                    240f, 486f, 340f, 1.72f, tinted(goldBright, fade), fadeShadow
                 )
                 GameFonts.drawMidlineCentered(
                     batch, font, "$defeatedEnemy defeated",
-                    240f, 448f, 340f, 0.98f, parchmentBright, textShadow
+                    240f, 448f, 340f, 0.98f, tinted(parchmentBright, fade), fadeShadow
                 )
                 GameFonts.drawMidlineCentered(
                     batch, displayFont, "REWARDS: +$rewardGold GOLD  •  +$rewardXp XP",
-                    240f, 421f, 340f, 0.82f, gold, textShadow
+                    240f, 421f, 340f, 0.82f, tinted(gold, fade), fadeShadow
                 )
                 if (levelUps > 0) {
                     GameFonts.drawMidlineCentered(
                         batch, displayFont, "LEVEL UP! NOW LV $heroLevel",
-                        240f, 397f, 340f, 0.86f, green, textShadow
+                        240f, 397f, 340f, 0.86f, tinted(green, fade), fadeShadow
                     )
                 }
             }
             BattleOverlay.PAUSE -> {
                 GameFonts.drawMidlineCentered(
                     batch, displayFont, "PAUSED",
-                    240f, 486f, 340f, 1.72f, goldBright, textShadow
+                    240f, 486f, 340f, 1.72f, tinted(goldBright, fade), fadeShadow
                 )
                 GameFonts.drawMidlineCentered(
                     batch, font, "Your journey is safely paused.",
-                    240f, 448f, 340f, 0.90f, parchmentBright, textShadow
+                    240f, 448f, 340f, 0.90f, tinted(parchmentBright, fade), fadeShadow
                 )
             }
             BattleOverlay.DEFEAT -> {
                 GameFonts.drawMidlineCentered(
                     batch, displayFont, "THE JOURNEY ENDS",
-                    240f, 486f, 340f, 1.32f, goldBright, textShadow
+                    240f, 486f, 340f, 1.32f, tinted(goldBright, fade), fadeShadow
                 )
                 GameFonts.drawMidlineCentered(
                     batch, font, "Pogo has fallen. Your discoveries remain.",
-                    240f, 446f, 340f, 0.86f, parchmentBright, textShadow
+                    240f, 446f, 340f, 0.86f, tinted(parchmentBright, fade), fadeShadow
                 )
                 GameFonts.drawMidlineCentered(
                     batch, displayFont, "BEST WAVE ${progress.bestWave}  •  SCORE ${progress.bestScore}",
-                    240f, 418f, 340f, 0.84f, gold, textShadow
+                    240f, 418f, 340f, 0.84f, tinted(gold, fade), fadeShadow
                 )
             }
             BattleOverlay.NONE -> Unit
         }
-        batch.setColor(1f, 1f, 1f, 1f)
     }
 }

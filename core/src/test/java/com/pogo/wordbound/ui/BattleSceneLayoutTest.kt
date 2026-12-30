@@ -47,15 +47,12 @@ class BattleSceneLayoutTest {
     }
 
     @Test
-    fun footerPlacesClearAttackAndWordsCounterCleanlyWithoutOverlap() {
-        val clearLeft = BattleSceneLayout.ACTION_BAR_X + BattleSceneLayout.CLEAR_X
-        val clearRight = clearLeft + BattleSceneLayout.CLEAR_WIDTH
+    fun footerPlacesAttackAndWordsCounterCleanlyWithoutOverlap() {
         val attackLeft = BattleSceneLayout.ACTION_BAR_X + BattleSceneLayout.ATTACK_X
         val attackRight = attackLeft + BattleSceneLayout.ATTACK_WIDTH
         val wordsLeft = BattleSceneLayout.WORDS_PANEL_X
         val wordsRight = wordsLeft + BattleSceneLayout.WORDS_PANEL_WIDTH
-        assertTrue(clearLeft >= 0f)
-        assertTrue(clearRight < attackLeft)
+        assertTrue(attackLeft >= 0f)
         assertTrue(attackRight < wordsLeft)
         assertTrue(wordsRight <= 480f)
         assertTrue(BattleSceneLayout.ACTION_BAR_Y >= 0f)
