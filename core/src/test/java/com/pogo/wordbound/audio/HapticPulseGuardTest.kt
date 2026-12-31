@@ -11,7 +11,7 @@ class HapticPulseGuardTest {
         var failureType: Class<out RuntimeException>? = null
 
         val guard = HapticPulseGuard(
-            vibrate = {
+            vibrate = { _, _ ->
                 attempts++
                 throw SecurityException("VIBRATE permission unavailable")
             },
@@ -21,8 +21,8 @@ class HapticPulseGuardTest {
             }
         )
 
-        guard.pulse(8)
-        guard.pulse(14)
+        guard.pulse(34, 220)
+        guard.pulse(50, 235)
 
         assertEquals(1, attempts)
         assertEquals(1, failures)
@@ -30,29 +30,42 @@ class HapticPulseGuardTest {
     }
 
     @Test
-    fun vibrationDurationIsAlwaysPositive() {
-        var requestedDuration = 0
+    fun pulseUsesPerceptibleMinimumDurationAndValidAmplitude() {
+        var requestedPulse: Pair<Int, Int>? = null
         val guard = HapticPulseGuard(
-            vibrate = { requestedDuration = it },
+            vibrate = { duration, amplitude -> requestedPulse = duration to amplitude },
             onFailure = { throw AssertionError("Unexpected vibration failure", it) }
         )
 
-        guard.pulse(0)
+        guard.pulse(1, 0)
 
-        assertEquals(1, requestedDuration)
+        assertEquals(24 to 1, requestedPulse)
+    }
+
+    @Test
+    fun pulseClampsLongDurationAndAmplitudeToPlatformRange() {
+        var requestedPulse: Pair<Int, Int>? = null
+        val guard = HapticPulseGuard(
+            vibrate = { duration, amplitude -> requestedPulse = duration to amplitude },
+            onFailure = { throw AssertionError("Unexpected vibration failure", it) }
+        )
+
+        guard.pulse(500, 300)
+
+        assertEquals(120 to 255, requestedPulse)
     }
 
     @Test
     fun successfulVibrationRemainsAvailableForLaterPulses() {
-        val durations = mutableListOf<Int>()
+        val pulses = mutableListOf<Pair<Int, Int>>()
         val guard = HapticPulseGuard(
-            vibrate = { durations.add(it); Unit },
+            vibrate = { duration, amplitude -> pulses.add(duration to amplitude) },
             onFailure = { throw AssertionError("Unexpected vibration failure", it) }
         )
 
-        guard.pulse(6)
-        guard.pulse(12)
+        guard.pulse(34, 220)
+        guard.pulse(50, 235)
 
-        assertEquals(listOf(6, 12), durations)
+        assertEquals(listOf(34 to 220, 50 to 235), pulses)
     }
 }

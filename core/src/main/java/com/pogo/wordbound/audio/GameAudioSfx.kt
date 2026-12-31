@@ -1,6 +1,7 @@
 package com.pogo.wordbound.audio
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.Input
 import com.badlogic.gdx.Preferences
 import com.badlogic.gdx.audio.Sound
 import com.badlogic.gdx.utils.Disposable
@@ -15,18 +16,31 @@ class GameAudioSfx(private val preferences: Preferences) : Disposable {
     private val confirm = load("ui-confirm.ogg")
     private val punch = load("impact-punch.ogg")
 
-    // Haptics are optional feedback. A device/backend/permission failure disables
-    // vibration for this process instead of allowing an input event to crash combat.
+    private val vibratorAvailable = runCatching {
+        Gdx.input?.isPeripheralAvailable(Input.Peripheral.Vibrator) == true
+    }.getOrDefault(false)
+
+    // The amplitude-aware LibGDX overload falls back to ordinary vibration on
+    // devices without amplitude control. Keep optional feedback fail-safe.
     private val hapticPulseGuard = HapticPulseGuard(
-        vibrate = { duration -> Gdx.input?.vibrate(duration) },
+        vibrate = { duration, amplitude ->
+            val input = Gdx.input ?: throw IllegalStateException("LibGDX input is unavailable.")
+            input.vibrate(duration, amplitude, true)
+        },
         onFailure = { error ->
             Gdx.app?.error(
                 "PogoAudio",
-                "Device haptics are unavailable; disabling vibration for this session.",
+                "Device haptics failed; disabling vibration for this session.",
                 error
             )
         }
     )
+
+    init {
+        if (!vibratorAvailable) {
+            Gdx.app?.log("PogoAudio", "The active input backend did not report a vibrator.")
+        }
+    }
 
     var isMuted: Boolean = preferences.getBoolean(KEY_MUTED, false)
         private set
@@ -45,8 +59,13 @@ class GameAudioSfx(private val preferences: Preferences) : Disposable {
         if (!isMuted) sound?.play(volume.coerceIn(0f, 1f))
     }
 
-    private fun pulse(durationMs: Int) {
-        if (hapticsEnabled) hapticPulseGuard.pulse(durationMs)
+    private fun pulse(durationMs: Int, amplitude: Int = TILE_AMPLITUDE) {
+        if (hapticsEnabled) hapticPulseGuard.pulse(durationMs, amplitude)
+    }
+
+    /** Plays a clear preview immediately after the player enables haptics. */
+    fun previewHaptics() {
+        pulse(56, 230)
     }
 
     fun setMuted(muted: Boolean) {
@@ -66,28 +85,28 @@ class GameAudioSfx(private val preferences: Preferences) : Disposable {
     fun uiClick() = play(click, 0.34f)
     fun selectTile() {
         play(select, 0.40f)
-        pulse(8)
+        pulse(34, 220)
     }
     fun undoTile() {
         play(drop, 0.40f)
-        pulse(6)
+        pulse(28, 195)
     }
     fun error() {
         play(errorTone, 0.46f)
-        pulse(10)
+        pulse(44, 230)
     }
     fun victory() {
         play(confirm, 0.62f)
-        pulse(18)
+        pulse(66, 245)
     }
     fun back() = play(drop, 0.40f)
     fun attack() {
         play(punch, 0.62f)
-        pulse(14)
+        pulse(50, 235)
     }
     fun defeat() {
         play(punch, 0.72f)
-        pulse(24)
+        pulse(82, 255)
     }
 
     override fun dispose() {
@@ -98,5 +117,6 @@ class GameAudioSfx(private val preferences: Preferences) : Disposable {
     private companion object {
         const val KEY_MUTED = "settingsMuted"
         const val KEY_HAPTICS = "settingsHaptics"
+        const val TILE_AMPLITUDE = 220
     }
 }

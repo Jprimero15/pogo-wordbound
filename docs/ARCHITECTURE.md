@@ -16,7 +16,7 @@ Each screen owns and disposes only its own `Stage` and input multiplexer.
 ## Domain layer
 
 `BattleEngine` is renderer-independent and owns:
-- 4 × 5 board generation (20 row-major cells with 64-unit square presentation tiles), including an embedded valid seed word and consumed-cell-only random refills.
+- 4 × 5 board generation (20 row-major cells), including an embedded valid seed word and consumed-cell-only random refills.
 - Tap-ordered, non-adjacent letter selection and duplicate-word rules.
 - Word-validity caching, equal base value per letter, word-length damage, and combo progression (capped at 8).
 - Enemy turns, heavy-strike warnings (`enemyTurnsForSave`), wave/chapter scaling (`WAVES_PER_CHAPTER = 5`), fifth-wave bosses, rewards, `checkpointWave`, and level-ups (`MAX_LEVEL = 100`, `MAX_WAVE = 500`).

@@ -454,6 +454,7 @@ class BattleScreen(
         ) {
             audio.setHapticsEnabled(!audio.hapticsEnabled)
             pauseHapticsButton.setText(if (audio.hapticsEnabled) "HAPTICS: ON" else "HAPTICS: OFF")
+            if (audio.hapticsEnabled) audio.previewHaptics()
         }
         retryButton = button("RETRY", theme.primaryButtonStyle, 66f, 322f, 162f, 60f) {
             onNewAdventure()
